@@ -1,0 +1,114 @@
+type: scenario
+description: |
+  regsvr32.exe silently registers a file with a non-DLL extension from the
+  user's temporary folder. Sysmon EID 1 (Process Create) records cmd.exe
+  starting regsvr32.exe with the /s switch and the path of a file under
+  AppData\Local\Temp, for example shell32.jpg, at High integrity under a
+  user account, for example Administrator. The /s switch suppresses message
+  boxes. The event records the launch and its command line, not whether the
+  registration succeeded or what code the file holds.
+tags: [eid1]
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1218.010]
+
+state:
+  domain_short:        CORP
+  domain_tld:          local
+  domain_short_lower:  fn.lower(ref.domain_short)
+  domain_fqdn:         "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:            gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  sysmon_pid:          gen.int(min=1000, max=4000)
+  sysmon_tid:          gen.int(min=1000, max=9999)
+  event_record_id:     gen.int(min=5000, max=9999999)
+  user_name:           Administrator
+  user:                "${ref.domain_short}\\${ref.user_name}"
+  guid_head:           gen.hex(len=8, case=lower)
+  guid_tail:           gen.hex(len=4, case=lower)
+  process_guid_mid1:   gen.hex(len=4, case=lower)
+  process_guid_mid2:   gen.hex(len=4, case=lower)
+  process_guid_seq:    gen.hex(len=4, case=lower)
+  process_guid:        "{${ref.guid_head}-${ref.process_guid_mid1}-${ref.process_guid_mid2}-${ref.process_guid_seq}-00000000${ref.guid_tail}}"
+  process_id:          gen.int(min=5000, max=9999)
+  parent_guid_seq:     gen.hex(len=4, case=lower)
+  parent_process_guid: "{${ref.guid_head}-${ref.process_guid_mid1}-${ref.process_guid_mid2}-${ref.parent_guid_seq}-00000000${ref.guid_tail}}"
+  parent_process_id:   gen.int(min=1000, max=4999)
+  logon_guid_mid1:     gen.hex(len=4, case=lower)
+  logon_guid:          "{${ref.guid_head}-${ref.logon_guid_mid1}-${ref.process_guid_mid2}-b5aa-3d0000000000}"
+  # LogonGuid's last 8 bytes embed the LogonId little-endian, so the two stay paired.
+  logon_id:            "0x3daab5"
+  current_directory:   'C:\Users\ADMINI~1\AppData\Local\Temp\'
+  command_line:        'C:\Windows\system32\regsvr32.exe  /s C:\Users\ADMINI~1\AppData\Local\Temp\shell32.jpg '
+  parent_command_line: '"C:\Windows\system32\cmd.exe" /c "C:\Windows\system32\regsvr32.exe /s %temp%\shell32.jpg" '
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Sysmon
+            "@Guid": "{5770385f-c22a-43e0-bf4c-06f5698ffbd9}"
+          EventID: 1
+          Version: 5
+          Level: 4
+          Task: 1
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_tid
+          Channel: Microsoft-Windows-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.process_guid
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": Image
+              "#text": 'C:\Windows\System32\regsvr32.exe'
+            - "@Name": FileVersion
+              "#text": "10.0.18362.1 (WinBuild.160101.0800)"
+            - "@Name": Description
+              "#text": "Microsoft(C) Register Server"
+            - "@Name": Product
+              "#text": "Microsoft® Windows® Operating System"
+            - "@Name": Company
+              "#text": Microsoft Corporation
+            - "@Name": OriginalFileName
+              "#text": REGSVR32.EXE
+            - "@Name": CommandLine
+              "#text": ref.command_line
+            - "@Name": CurrentDirectory
+              "#text": ref.current_directory
+            - "@Name": User
+              "#text": ref.user
+            - "@Name": LogonGuid
+              "#text": ref.logon_guid
+            - "@Name": LogonId
+              "#text": ref.logon_id
+            - "@Name": TerminalSessionId
+              "#text": 2
+            - "@Name": IntegrityLevel
+              "#text": High
+            - "@Name": Hashes
+              "#text": "MD5=578BAB56836A3FE455FFC7883041825B,SHA256=8FFC7F80EFBF746E49F37EA3D140F042CF71EF20B4DA2A8F02688E79295DA11D,IMPHASH=0235FF9A007804882636BCCCFB4D1A2F"
+            - "@Name": ParentProcessGuid
+              "#text": ref.parent_process_guid
+            - "@Name": ParentProcessId
+              "#text": ref.parent_process_id
+            - "@Name": ParentImage
+              "#text": 'C:\Windows\System32\cmd.exe'
+            - "@Name": ParentCommandLine
+              "#text": ref.parent_command_line
