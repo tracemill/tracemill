@@ -1,0 +1,42 @@
+type: job
+name: Detect Remote Access Software Usage File
+detection:
+  source: escu
+  name: "ESCU - Detect Remote Access Software Usage File - Rule"
+  id: 3bf5541a-6a45-4fdc-b01d-59b899fff961
+description: |
+  Validates detection of a remote-access tool's executable written to disk.
+  Sysmon EID 11 (File Create) records a process, for example the ClickOnce
+  deployment service dfsvc.exe, writing a remote-support agent binary, for
+  example ScreenConnect.ClientService.exe, into a directory, for example the
+  user's application store.
+
+mitre:
+  tactics: [command-and-control]
+  techniques: [T1219]
+
+state:
+  domain_short:        CORP
+  domain_tld:          local
+  domain_short_lower:  fn.lower(ref.domain_short)
+  domain_fqdn:         "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:            gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  agent_guid_raw:      fn.upper(gen.uuid())
+  agent_process_guid:  "{${ref.agent_guid_raw}}"
+  agent_record_id:     gen.int(min=527000, max=527499)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/file-create/remote-access-agent-binary-write
+    bindings:
+      computer:         ref.computer
+      event_record_id:  ref.agent_record_id
+      process_guid_raw: ref.agent_guid_raw
+    expectation:
+      expected: alert
+      summary: "A remote-support agent binary is written into the user's application store"
+      mitre:
+        tactics: [command-and-control]
+        techniques: [T1219]
+      correlation:
+        process_guid: ref.agent_process_guid
+        dest:         ref.computer
