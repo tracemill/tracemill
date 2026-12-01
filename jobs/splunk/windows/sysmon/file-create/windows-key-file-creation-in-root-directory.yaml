@@ -1,0 +1,37 @@
+type: job
+name: Windows .Key File Creation in Root Directory
+detection:
+  source: escu
+  name: "ESCU - Windows .Key File Creation in Root Directory - Rule"
+  id: 90e71722-8c0f-43b4-937a-6222325976c2
+description: |
+  Validates detection of a .key file written to the root of the system drive.
+  Sysmon EID 11 (File Create) records a process, for example a Hive
+  executable located on a user's Desktop, creating a file with a random name
+  and a .key extension, for example YdMiK89A.key, directly in C:\. The event
+  is evidence of the write, not of encryption.
+tags: [hive]
+
+mitre:
+  tactics: [impact]
+  techniques: [T1486]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/file-create/hive-root-key-file-write
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "A Hive executable on the Desktop writes YdMiK89A.key into C:\\"
+      mitre:
+        tactics: [impact]
+        techniques: [T1486]
