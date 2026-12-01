@@ -1,0 +1,35 @@
+type: job
+name: Shim Database Installation With Suspicious Parameters
+detection:
+  source: escu
+  name: "ESCU - Shim Database Installation With Suspicious Parameters - Rule"
+  id: 404620de-46d8-48b6-90cc-8a8d7b0876a3
+description: |
+  Validates detection of the Application Compatibility Database Installer
+  started to install a custom shim database: Sysmon EID 1 (Process Create)
+  records a parent process, for example cmd.exe, starting
+  C:\Windows\System32\sdbinst.exe with the path of a shim database file,
+  for example AtomicShimx86.sdb, as its only argument.
+mitre:
+  tactics: [persistence, privilege-escalation]
+  techniques: [T1546.011]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/sdbinst-install-shim-database
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "cmd.exe starts sdbinst.exe to install a custom shim database"
+      mitre:
+        tactics: [persistence, privilege-escalation]
+        techniques: [T1546.011]
