@@ -1,0 +1,33 @@
+type: job
+name: Process Execution via WMI
+detection:
+  source: escu
+  name: "ESCU - Process Execution via WMI - Rule"
+  id: 24869767-8579-485d-9a4f-d9ddfd8f0cac
+description: |
+  Validates detection of a process started through WMI: Sysmon EID 1
+  (Process Create) records the WMI provider host WmiPrvSE.exe starting a
+  program, for example notepad.exe, as a domain user at High integrity.
+mitre:
+  tactics: [execution]
+  techniques: [T1047]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/wmi-provider-host-starts-process
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "WmiPrvSE.exe starts notepad.exe"
+      mitre:
+        tactics: [execution]
+        techniques: [T1047]
