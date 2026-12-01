@@ -1,0 +1,49 @@
+type: job
+name: XSL Script Execution With WMIC
+detection:
+  source: escu
+  name: "ESCU - XSL Script Execution With WMIC - Rule"
+  id: 004e32e2-146d-11ec-a83f-acde48001122
+description: |
+  Validates detection of wmic.exe loading an XSL style sheet as the output
+  format of an operating system query: Sysmon EID 1 (Process Create)
+  records an Office application, for example Excel, starting a copy of
+  wmic.exe stored under another name, for example
+  C:\Users\Public\fewuhofe.exe, with a command line, for example
+  `os get /format:"<file>.xsl"`. A benign control models a management agent
+  running the same query with a built-in format keyword instead of an XSL
+  file.
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1220]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  control_record_id:  gen.int(min=100000, max=199999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/office-spawns-wmic-copy-xsl-format
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "Excel starts a copy of wmic.exe that runs os get with /format: naming an XSL file"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1220]
+
+  - scenario: scenarios/windows/sysmon/process-create/agent-wmic-os-query-builtin-format
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      event_record_id: ref.control_record_id
+    expectation:
+      expected: none
+      summary: "wmic.exe runs os get with /format:list, a built-in format keyword, not an XSL file"
