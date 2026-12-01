@@ -1,0 +1,41 @@
+type: job
+name: Windows Admin Permission Discovery
+detection:
+  source: escu
+  name: "ESCU - Windows Admin Permission Discovery - Rule"
+  id: e08620cb-9488-4052-832d-97bcc0afd414
+description: |
+  Validates detection of a test file written to the root of the C: drive.
+  Sysmon EID 11 (File Create) records a process, for example cmd.exe,
+  creating a file, for example win.dat, directly in C:\. With the default
+  permissions on the system drive's root, only an elevated administrator
+  can create files there, so a successful write tells the writer it holds
+  administrative rights. The event is evidence of the write, not of what the
+  process does next.
+
+mitre:
+  tactics: [discovery]
+  techniques: [T1069.001]
+
+state:
+  domain_short:        CORP
+  domain_tld:          local
+  domain_short_lower:  fn.lower(ref.domain_short)
+  domain_fqdn:         "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:            gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/file-create/c-drive-root-admin-check-write
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+      user_name:    Administrator
+      image:        "C:\\Windows\\system32\\cmd.exe"
+      file_name:    win.dat
+    expectation:
+      expected: alert
+      summary: "cmd.exe writes win.dat to the root of drive C:"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1069.001]
