@@ -1,0 +1,55 @@
+type: job
+name: Wsmprovhost LOLBAS Execution Process Spawn
+detection:
+  source: escu
+  name: "ESCU - Wsmprovhost LOLBAS Execution Process Spawn - Rule"
+  id: 2eed004c-4c0d-11ec-93e8-3e22fbd008af
+description: |
+  Validates detection of a command run over Windows Remote Management starting
+  a signed system binary. Sysmon EID 1 (Process Create) records
+  wsmprovhost.exe, the WinRM plug-in host, starting a listed binary, for
+  example rundll32.exe with a DLL path such as C:\evil.dll, under an
+  account, for example a domain Administrator, at an integrity level, for
+  example High. A benign control models another parent, for example the
+  COM launcher service svchost.exe -k DcomLaunch, starting the same kind of
+  binary, for example rundll32.exe hosting a Windows shell COM server.
+
+mitre:
+  tactics: [lateral-movement]
+  techniques: [T1021.006]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  control_record_id:  gen.int(min=100000, max=199999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/wsmprovhost-spawned-lolbas
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "wsmprovhost.exe starts rundll32.exe with a DLL path"
+      mitre:
+        tactics: [lateral-movement]
+        techniques: [T1021.006]
+
+  - scenario: scenarios/windows/sysmon/process-create/wsmprovhost-spawned-lolbas
+    bindings:
+      domain_short:        ref.domain_short
+      domain_tld:          ref.domain_tld
+      computer:            ref.computer
+      event_record_id:     ref.control_record_id
+      command_line:        'C:\Windows\System32\rundll32.exe shell32.dll,SHCreateLocalServerRunDll {24AC8F2B-4D4A-4C17-9607-6A4B14068F97} -Embedding'
+      current_directory:   'C:\Windows\system32\'
+      terminal_session_id: "2"
+      parent_image:        'C:\Windows\System32\svchost.exe'
+      parent_command_line: 'C:\Windows\system32\svchost.exe -k DcomLaunch'
+    expectation:
+      expected: none
+      summary: "svchost.exe -k DcomLaunch starts rundll32.exe as a shell COM server"

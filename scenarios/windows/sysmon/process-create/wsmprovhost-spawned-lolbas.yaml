@@ -1,0 +1,133 @@
+type: scenario
+description: |
+  A command run over Windows Remote Management starts a signed system
+  binary. Sysmon EID 1 (Process Create) records a parent process, for
+  example wsmprovhost.exe, the WinRM plug-in host that runs a remote
+  session's commands on the target, starting a signed Windows binary, for
+  example rundll32.exe with a DLL path such as C:\evil.dll on its command
+  line, under an account, for example a domain Administrator, at an
+  integrity level, for example High. The event records the launch from the
+  remote session's host process, not how the session was opened or whether
+  the DLL loaded or ran.
+tags: [eid1]
+mitre:
+  tactics: [lateral-movement]
+  techniques: [T1021.006]
+
+state:
+  domain_short:        CORP
+  domain_tld:          local
+  domain_short_lower:  fn.lower(ref.domain_short)
+  domain_fqdn:         "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:            gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  sysmon_pid:          gen.int(min=1000, max=4000)
+  sysmon_tid:          gen.int(min=1000, max=9999)
+  event_record_id:     gen.int(min=5000, max=99999)
+  guid_head:           gen.hex(len=8, case=upper)
+  guid_tail:           gen.hex(len=4, case=upper)
+  guid_time:           gen.hex(len=4, case=upper)
+  process_guid_mid:    gen.hex(len=4, case=upper)
+  process_guid_seq:    gen.hex(len=4, case=upper)
+  process_guid:        "{${ref.guid_head}-${ref.process_guid_mid}-${ref.guid_time}-${ref.process_guid_seq}-01000000${ref.guid_tail}}"
+  process_id:          gen.int(min=1000, max=9999)
+  parent_guid_mid:     gen.hex(len=4, case=upper)
+  parent_guid_seq:     gen.hex(len=4, case=upper)
+  parent_process_guid: "{${ref.guid_head}-${ref.parent_guid_mid}-${ref.guid_time}-${ref.parent_guid_seq}-01000000${ref.guid_tail}}"
+  parent_process_id:   gen.int(min=1000, max=9999)
+  # Sysmon's LogonGuid ends with the LogonId's bytes in little-endian order.
+  logon_b1:            gen.hex(len=2, case=lower)
+  logon_b2:            gen.hex(len=2, case=lower)
+  logon_b3:            gen.hex(len=2, case=lower)
+  logon_b4:            gen.hex(len=1, case=lower)
+  logon_id:            "0x${ref.logon_b4}${ref.logon_b3}${ref.logon_b2}${ref.logon_b1}"
+  logon_guid_mid:      gen.hex(len=4, case=upper)
+  logon_guid_end:      "${ref.logon_b1}${ref.logon_b2}-${ref.logon_b3}0${ref.logon_b4}"
+  logon_guid_end_up:   fn.upper(ref.logon_guid_end)
+  logon_guid:          "{${ref.guid_head}-${ref.parent_guid_mid}-${ref.guid_time}-${ref.logon_guid_end_up}00000000}"
+  user_name:           Administrator
+  user:                "${ref.domain_short}\\${ref.user_name}"
+  terminal_session_id: 0
+  integrity_level:     High
+  image:               'C:\Windows\System32\rundll32.exe'
+  original_file_name:  RUNDLL32.EXE
+  file_version:        "10.0.14393.4169 (rs1_release.210107-1130)"
+  file_description:    Windows host process (Rundll32)
+  file_product:        "Microsoft® Windows® Operating System"
+  file_company:        Microsoft Corporation
+  file_hash:           "MD5=23DB802097F7B7E520E40068A7E68B14,SHA256=28DE7D3E8BF4B19E44063A4BFC2E7C30AE488CD9A1F63320ED374E14AAECA667,IMPHASH=7D1CE1BAFE48B63D9D19E8E0E5DF3E6C"
+  command_line:        '"C:\Windows\System32\rundll32.exe" C:\evil.dll'
+  current_directory:   'C:\Users\${ref.user_name}.${ref.domain_short}\Documents\'
+  parent_image:        'C:\Windows\System32\wsmprovhost.exe'
+  parent_command_line: 'C:\Windows\system32\wsmprovhost.exe -Embedding'
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Sysmon
+            "@Guid": "{5770385F-C22A-43E0-BF4C-06F5698FFBD9}"
+          EventID: 1
+          Version: 5
+          Level: 4
+          Task: 1
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_tid
+          Channel: Microsoft-Windows-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.process_guid
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": Image
+              "#text": ref.image
+            - "@Name": FileVersion
+              "#text": ref.file_version
+            - "@Name": Description
+              "#text": ref.file_description
+            - "@Name": Product
+              "#text": ref.file_product
+            - "@Name": Company
+              "#text": ref.file_company
+            - "@Name": OriginalFileName
+              "#text": ref.original_file_name
+            - "@Name": CommandLine
+              "#text": ref.command_line
+            - "@Name": CurrentDirectory
+              "#text": ref.current_directory
+            - "@Name": User
+              "#text": ref.user
+            - "@Name": LogonGuid
+              "#text": ref.logon_guid
+            - "@Name": LogonId
+              "#text": ref.logon_id
+            - "@Name": TerminalSessionId
+              "#text": ref.terminal_session_id
+            - "@Name": IntegrityLevel
+              "#text": ref.integrity_level
+            - "@Name": Hashes
+              "#text": ref.file_hash
+            - "@Name": ParentProcessGuid
+              "#text": ref.parent_process_guid
+            - "@Name": ParentProcessId
+              "#text": ref.parent_process_id
+            - "@Name": ParentImage
+              "#text": ref.parent_image
+            - "@Name": ParentCommandLine
+              "#text": ref.parent_command_line
