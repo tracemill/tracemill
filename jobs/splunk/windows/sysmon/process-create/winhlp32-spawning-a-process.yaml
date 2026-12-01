@@ -1,0 +1,38 @@
+type: job
+name: Winhlp32 Spawning a Process
+detection:
+  source: escu
+  name: "ESCU - Winhlp32 Spawning a Process - Rule"
+  id: d17dae9e-2618-11ec-b9f5-acde48001122
+description: |
+  Validates detection of the Windows Help stub starting a process on a
+  file in the user's Temp folder. Sysmon EID 1 (Process Create) records
+  winhlp32.exe from C:\Windows starting the 32-bit wscript.exe at High
+  integrity with a command line that runs a VBScript file from
+  AppData\Local\Temp, for example `"C:\Windows\System32\WScript.exe"
+  "C:\Users\ADMINI~1\AppData\Local\Temp\2\rmfgfpdhwdikg.vbs"`. The event
+  records the script host launch from winhlp32.exe, not how winhlp32.exe
+  came to start it.
+tags: [remcos]
+
+mitre:
+  tactics: [defense-evasion, privilege-escalation]
+  techniques: [T1055]
+
+state:
+  domain_short: CORP
+  domain_tld:   local
+  host_short:   gen.hostname(class=windows-workstation)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/winhlp32-spawns-script-host
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      host_short:   ref.host_short
+    expectation:
+      expected: alert
+      summary: "winhlp32.exe starts wscript.exe on a VBScript file in AppData\\Local\\Temp"
+      mitre:
+        tactics: [defense-evasion, privilege-escalation]
+        techniques: [T1055]
