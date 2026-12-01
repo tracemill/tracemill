@@ -1,0 +1,43 @@
+type: job
+name: Windows Office Product Dropped Uncommon File
+detection:
+  source: escu
+  name: "ESCU - Windows Office Product Dropped Uncommon File - Rule"
+  id: 7ac0fced-9eae-4381-a748-90dcd1aa9393
+description: |
+  Validates detection of an executable file written by an Office
+  application. Sysmon EID 1 (Process Create) records a parent process, for
+  example explorer.exe, starting an Office application, for example
+  EXCEL.EXE, to open a workbook, and Sysmon EID 11 (File Create) records the
+  same process writing an executable file, for example fewuhofe.exe, into a
+  user-writable directory, for example C:\Users\Public. The events are
+  evidence of the write, not of the file being run.
+mitre:
+  tactics: [initial-access]
+  techniques: [T1566.001]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  process_guid_raw:   fn.upper(gen.uuid())
+  process_guid:       "{${ref.process_guid_raw}}"
+
+workloads:
+  - scenario: scenarios/windows/sysmon/file-create/excel-executable-file-write
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+      process_guid: ref.process_guid
+    expectation:
+      expected: alert
+      summary: "EXCEL.EXE opens a workbook and writes fewuhofe.exe into C:\\Users\\Public"
+      mitre:
+        tactics: [initial-access]
+        techniques: [T1566.001]
+      correlation:
+        dest:         ref.computer
+        process_guid: ref.process_guid
