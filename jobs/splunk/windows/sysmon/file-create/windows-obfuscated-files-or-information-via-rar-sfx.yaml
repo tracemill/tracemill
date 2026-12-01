@@ -1,0 +1,39 @@
+type: job
+name: Windows Obfuscated Files or Information via RAR SFX
+detection:
+  source: escu
+  name: "ESCU - Windows Obfuscated Files or Information via RAR SFX - Rule"
+  id: 4ab6862b-ce88-4223-96c0-f6da2cffb898
+description: |
+  Validates detection of a WinRAR self-extracting archive checking write
+  access to a folder. Sysmon EID 11 (File Create) records a process, for
+  example C:\programdata\migrate.exe, creating a file named
+  __tmp_rar_sfx_access_check_ followed by a number in a folder, for example
+  C:\Windows\Tasks. WinRAR's self-extracting module writes this file when the
+  archive runs, whether the archive is malicious or not.
+
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1027.013]
+
+state:
+  domain_short:        CORP
+  domain_tld:          local
+  domain_short_lower:  fn.lower(ref.domain_short)
+  domain_fqdn:         "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:            gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/file-create/winrar-sfx-access-check-write
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+      image:        "C:\\programdata\\migrate.exe"
+      file_dir:     "C:\\Windows\\Tasks"
+    expectation:
+      expected: alert
+      summary: "migrate.exe writes a WinRAR SFX access-check file in C:\\Windows\\Tasks"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1027.013]
