@@ -1,0 +1,53 @@
+type: job
+name: Windows File Without Extension In Critical Folder
+detection:
+  source: escu
+  name: "ESCU - Windows File Without Extension In Critical Folder - Rule"
+  id: 0dbcac64-963c-11ec-bf04-acde48001122
+description: |
+  Validates detection of a file with no extension written into a Windows
+  driver directory. Sysmon EID 11 (File Create) records a process, for
+  example c.exe running from C:\Temp, creating a file whose name has no
+  extension, for example fndr, in a directory, for example
+  C:\Windows\System32\drivers, as HermeticWiper malware does. A benign
+  control models a driver installation process, for example DrvInst.exe,
+  writing a file with an extension, for example drvstore.tmp, into a
+  directory, for example C:\Windows\System32\DriverStore.
+
+mitre:
+  tactics: [impact]
+  techniques: [T1485]
+
+state:
+  domain_short:        CORP
+  domain_tld:          local
+  domain_short_lower:  fn.lower(ref.domain_short)
+  domain_fqdn:         "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:            gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  control_record_id:   gen.int(min=100000, max=199999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/file-create/hermetic-wiper-extensionless-file-write
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "c.exe writes fndr, a file with no extension, into C:\\Windows\\System32\\drivers"
+      mitre:
+        tactics: [impact]
+        techniques: [T1485]
+
+  - scenario: scenarios/windows/sysmon/file-create/system32-text-file-write
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      event_record_id: ref.control_record_id
+      image:           "C:\\Windows\\system32\\DrvInst.exe"
+      file_dir:        "C:\\Windows\\System32\\DriverStore"
+      file_name:       drvstore.tmp
+    expectation:
+      expected: none
+      summary: "DrvInst.exe writing drvstore.tmp into C:\\Windows\\System32\\DriverStore has an extension and does not match"
