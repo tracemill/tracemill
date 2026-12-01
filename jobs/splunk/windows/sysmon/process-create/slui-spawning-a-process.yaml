@@ -1,0 +1,45 @@
+type: job
+name: SLUI Spawning a Process
+detection:
+  source: escu
+  name: "ESCU - SLUI Spawning a Process - Rule"
+  id: 879c4330-b3e0-11eb-b1b1-acde48001122
+description: |
+  Validates detection of the Windows Activation Client starting a process
+  other than itself: Sysmon EID 1 (Process Create) records slui.exe
+  starting cmd.exe at High integrity for a local administrator. A benign
+  control models slui.exe starting a second instance of itself with the
+  argument 0x03 on the same host.
+
+mitre:
+  tactics: [privilege-escalation, defense-evasion]
+  techniques: [T1548.002]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  host_short:         gen.hostname(class=windows-workstation)
+  control_record_id:  gen.int(min=100000, max=199999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/slui-spawns-cmd
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      host_short:   ref.host_short
+    expectation:
+      expected: alert
+      summary: "slui.exe starts cmd.exe at High integrity"
+      mitre:
+        tactics: [privilege-escalation, defense-evasion]
+        techniques: [T1548.002]
+
+  - scenario: scenarios/windows/sysmon/process-create/slui-relaunches-itself
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      host_short:      ref.host_short
+      event_record_id: ref.control_record_id
+    expectation:
+      expected: none
+      summary: "slui.exe starts a second slui.exe instance with the argument 0x03"
