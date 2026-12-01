@@ -1,0 +1,48 @@
+type: job
+name: Windows NirSoft Tool Bundle File Created
+detection:
+  source: escu
+  name: "ESCU - Windows NirSoft Tool Bundle File Created - Rule"
+  id: a2c8e8f8-18d6-4ad4-acf4-f58903bebe41
+description: |
+  Validates detection of a NirSoft tool bundle archive write. Sysmon EID 11
+  (File Create) records a process, for example firefox.exe, creating an
+  archive named like one of NirSoft's tool bundles, for example
+  passreccommandline.zip, in a directory, for example the user's Downloads
+  folder. The event is evidence of the archive write, not of its extraction
+  or of any tool in it running.
+tags: [nirsoft]
+
+mitre:
+  tactics: [resource-development]
+  techniques: [T1588.002]
+
+state:
+  domain_short:     CORP
+  domain_tld:       local
+  host_short:       gen.hostname(class=windows-workstation)
+  process_guid_raw: gen.uuid()
+  process_guid:     "{${ref.process_guid_raw}}"
+  process_id:       gen.int(min=1000, max=9999)
+  sysmon_pid:       gen.int(min=1000, max=4000)
+  sysmon_tid:       gen.int(min=1000, max=9999)
+  event_record_id:  gen.int(min=100000, max=999999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/file-create/nirsoft-bundle-archive-write
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      host_short:      ref.host_short
+      process_guid:    ref.process_guid
+      process_id:      ref.process_id
+      sysmon_pid:      ref.sysmon_pid
+      sysmon_tid:      ref.sysmon_tid
+      event_record_id: ref.event_record_id
+      file_name:       "passreccommandline.zip"
+    expectation:
+      expected: alert
+      summary: "firefox.exe writes passreccommandline.zip into the user's Downloads folder"
+      mitre:
+        tactics: [resource-development]
+        techniques: [T1588.002]
