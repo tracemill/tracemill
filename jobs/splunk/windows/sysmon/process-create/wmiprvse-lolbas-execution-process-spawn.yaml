@@ -1,0 +1,55 @@
+type: job
+name: Wmiprvse LOLBAS Execution Process Spawn
+detection:
+  source: escu
+  name: "ESCU - Wmiprvse LOLBAS Execution Process Spawn - Rule"
+  id: b7e11721-08b1-4d8b-9628-813bb2380514
+description: |
+  Validates detection of the WMI provider host starting a signed system
+  binary that can proxy code execution: Sysmon EID 1 (Process Create)
+  records WmiPrvSE.exe starting a binary, for example rundll32.exe with a
+  DLL path on its command line. A benign control models Windows Explorer
+  started by userinit.exe at logon, the same kind of binary under a parent
+  other than the provider host.
+
+mitre:
+  tactics: [execution]
+  techniques: [T1047]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  control_record_id:  gen.int(min=100000, max=199999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/wmi-provider-host-starts-process
+    bindings:
+      domain_short:       ref.domain_short
+      domain_tld:         ref.domain_tld
+      computer:           ref.computer
+      image:              'C:\Windows\System32\rundll32.exe'
+      file_version:       "10.0.14393.4169 (rs1_release.210107-1130)"
+      file_description:   Windows host process (Rundll32)
+      original_file_name: RUNDLL32.EXE
+      command_line:       'C:\Windows/system32/rundll32.exe evil.dll'
+      current_directory:  'C:\Windows\system32\'
+      hashes:             "MD5=23DB802097F7B7E520E40068A7E68B14,SHA256=28DE7D3E8BF4B19E44063A4BFC2E7C30AE488CD9A1F63320ED374E14AAECA667,IMPHASH=7D1CE1BAFE48B63D9D19E8E0E5DF3E6C"
+    expectation:
+      expected: alert
+      summary: "WmiPrvSE.exe starts rundll32.exe"
+      mitre:
+        tactics: [execution]
+        techniques: [T1047]
+
+  - scenario: scenarios/windows/sysmon/process-create/userinit-starts-explorer
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      event_record_id: ref.control_record_id
+    expectation:
+      expected: none
+      summary: "userinit.exe starts explorer.exe at logon"
