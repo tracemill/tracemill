@@ -1,0 +1,40 @@
+type: job
+name: Windows Universal Data Link File Creation
+detection:
+  source: escu
+  name: "ESCU - Windows Universal Data Link File Creation - Rule"
+  id: aac9ade1-dc8b-4f15-9586-4665d01b8645
+description: |
+  Validates detection of a Universal Data Link (.udl) file being written.
+  Sysmon EID 11 (File Create) records a process, for example Explorer.EXE,
+  creating a .udl file, for example Important - Copy.udl, in a user folder,
+  for example the Desktop. Opening a .udl file shows the Data Link Properties dialog, whose
+  connection test connects to the server the file names with the credentials
+  the user enters. The event is evidence of the file write, not of the file
+  being opened or of any connection being made.
+
+mitre:
+  tactics: [execution, initial-access]
+  techniques: [T1204.002, T1566.001]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/file-create/udl-file-write
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+      image:        "C:\\Windows\\Explorer.EXE"
+      file_name:    "Important - Copy.udl"
+    expectation:
+      expected: alert
+      summary: "Explorer.EXE writes Important - Copy.udl to the user's Desktop"
+      mitre:
+        tactics: [execution, initial-access]
+        techniques: [T1204.002, T1566.001]
