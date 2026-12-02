@@ -1,0 +1,36 @@
+type: job
+name: Executables Or Script Creation In Suspicious Path
+detection:
+  source: escu
+  name: "ESCU - Executables Or Script Creation In Suspicious Path - Rule"
+  id: a7e3f0f0-ae42-11eb-b245-acde48001122
+description: |
+  Validates detection of an executable written into a directory that rarely
+  holds programs. Sysmon EID 11 (File Create) records a process, for example
+  C:\Users\Public\mspaint.exe, writing an executable file, for example
+  MicrosotShared.exe, into a directory, for example the all-users shared
+  folder C:\Users\Public. The event is evidence of the write, not that the
+  file is ever run.
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1036]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/file-create/public-folder-executable-write
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "C:\\Users\\Public\\mspaint.exe writes MicrosotShared.exe into C:\\Users\\Public"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1036]
