@@ -1,0 +1,41 @@
+type: job
+name: Email files written outside of the Outlook directory
+detection:
+  source: escu
+  name: "ESCU - Email files written outside of the Outlook directory - Rule"
+  id: 8d52cf03-ba25-4101-aa78-07994aed4f74
+description: |
+  Validates detection of an Outlook data file written outside the Outlook
+  folders. Sysmon EID 11 (File Create) records a process, for example
+  notepad.exe, creating a file with an Outlook data file extension (.ost or
+  .pst) in a directory outside the user's Outlook data folders, for example
+  C:\Temp. The event is evidence of a file written under that name, not that
+  the file holds mailbox content or that it leaves the host.
+
+mitre:
+  tactics: [collection]
+  techniques: [T1114.001]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  file_dir:           "C:\\Temp"
+  file_name:          user@cisco.com.ost
+
+workloads:
+  - scenario: scenarios/windows/sysmon/file-create/outlook-data-file-write
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+      file_dir:     ref.file_dir
+      file_name:    ref.file_name
+    expectation:
+      expected: alert
+      summary: "notepad.exe writes an .ost file into C:\\Temp"
+      mitre:
+        tactics: [collection]
+        techniques: [T1114.001]
