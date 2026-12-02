@@ -1,0 +1,53 @@
+type: job
+name: SchCache Change By App Connect And Create ADSI Object
+detection:
+  source: escu
+  name: "ESCU - SchCache Change By App Connect And Create ADSI Object - Rule"
+  id: 991eb510-0fc6-11ec-82d3-acde48001122
+description: |
+  Validates detection of a process writing an Active Directory schema cache
+  file. Sysmon EID 11 (File Create) records a process, for example
+  blackmatter.exe running from the user's Downloads folder, writing a .sch
+  file named after a directory server into a directory, for example the
+  user's AppData\Local\Microsoft\Windows\SchCache folder. A benign control models
+  the Microsoft Management Console, mmc.exe, writing the same schema cache
+  file.
+
+mitre:
+  tactics: [discovery]
+  techniques: [T1087.002]
+
+state:
+  domain_short:        CORP
+  domain_tld:          local
+  domain_short_lower:  fn.lower(ref.domain_short)
+  domain_fqdn:         "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:            gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  control_record_id:   gen.int(min=100000, max=199999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/file-create/adsi-schema-cache-write
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+      user_name:    Administrator
+      image:        "C:\\Users\\Administrator\\Downloads\\blackmatter.exe"
+    expectation:
+      expected: alert
+      summary: "blackmatter.exe writes a .sch schema cache file into the user's SchCache folder"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1087.002]
+
+  - scenario: scenarios/windows/sysmon/file-create/adsi-schema-cache-write
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      event_record_id: ref.control_record_id
+      user_name:       Administrator
+      image:           "C:\\Windows\\system32\\mmc.exe"
+    expectation:
+      expected: none
+      summary: "mmc.exe writing the schema cache file is excluded and does not match"
