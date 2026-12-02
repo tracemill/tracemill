@@ -1,0 +1,82 @@
+type: scenario
+description: |
+  A process deletes a Jump List file from the user's AutomaticDestinations
+  folder. Sysmon EID 23 (File Delete) records a process, for example cmd.exe,
+  deleting an .automaticDestinations-ms file under
+  AppData\Roaming\Microsoft\Windows\Recent\AutomaticDestinations in the
+  user's profile, for example 1bc392b8e104a00e.automaticDestinations-ms, the
+  Jump List of Remote Desktop Connection, along with the MD5 and SHA256 of
+  the deleted file. Windows keeps one such file per application, listing the
+  files, folders or remote computers recently opened with it. The event
+  records one file's deletion, not what the Jump List held.
+tags: [eid23]
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1070.004]
+
+state:
+  domain_short:        CORP
+  domain_tld:          local
+  domain_short_lower:  fn.lower(ref.domain_short)
+  domain_fqdn:         "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:            gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  sysmon_pid:          gen.int(min=1000, max=4000)
+  sysmon_tid:          gen.int(min=1000, max=9999)
+  user_name:           Administrator
+  user:                "${ref.domain_short}\\${ref.user_name}"
+  process_guid_raw:    fn.upper(gen.uuid())
+  process_guid:        "{${ref.process_guid_raw}}"
+  process_id:          gen.int(min=1000, max=9999)
+  event_record_id:     gen.int(min=5000, max=99999)
+  image:               "C:\\Windows\\system32\\cmd.exe"
+  jump_list_file:      1bc392b8e104a00e.automaticDestinations-ms
+  target_filename:     "C:\\Users\\${ref.user_name}\\AppData\\Roaming\\Microsoft\\Windows\\Recent\\AutomaticDestinations\\${ref.jump_list_file}"
+  file_hashes:         "MD5=8FEC005685D0DBB19938E4CECF59480F,SHA256=163A4FE1A39E5E8D3C72FEF2CA37AAD6CFB922521310ADA6514B1FD5863F57C8,IMPHASH=00000000000000000000000000000000"
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Sysmon
+            "@Guid": "{5770385F-C22A-43E0-BF4C-06F5698FFBD9}"
+          EventID: 23
+          Version: 5
+          Level: 4
+          Task: 23
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_tid
+          Channel: Microsoft-Windows-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.process_guid
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": User
+              "#text": ref.user
+            - "@Name": Image
+              "#text": ref.image
+            - "@Name": TargetFilename
+              "#text": ref.target_filename
+            - "@Name": Hashes
+              "#text": ref.file_hashes
+            - "@Name": IsExecutable
+              "#text": "false"
+            - "@Name": Archived
+              "#text": "true"

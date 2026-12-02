@@ -1,0 +1,40 @@
+type: job
+name: Windows Rdp AutomaticDestinations Deletion
+detection:
+  source: escu
+  name: "ESCU - Windows Rdp AutomaticDestinations Deletion - Rule"
+  id: e40a40a1-9fea-4554-abdf-b164422f0627
+description: |
+  Validates detection of Jump List files being deleted: Sysmon EID 23 (File
+  Delete) records a process, for example cmd.exe, deleting an
+  .automaticDestinations-ms file from the user's
+  Recent\AutomaticDestinations folder, for example the Jump List of Remote
+  Desktop Connection, which lists the remote computers recently connected
+  to from that profile. The event shows the file's deletion, not what the
+  Jump List held.
+
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1070.004]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  user_name:          Administrator
+
+workloads:
+  - scenario: scenarios/windows/sysmon/file-delete/jump-list-file-delete
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+      user_name:    ref.user_name
+    expectation:
+      expected: alert
+      summary: "cmd.exe deletes the Remote Desktop Connection Jump List from AutomaticDestinations"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1070.004]
