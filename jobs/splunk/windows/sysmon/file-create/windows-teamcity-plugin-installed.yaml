@@ -1,0 +1,38 @@
+type: job
+name: Windows TeamCity Plugin Installed
+detection:
+  source: escu
+  name: "ESCU - Windows TeamCity Plugin Installed - Rule"
+  id: 2fd33fb6-8c72-4e88-869f-b3b516f9f37e
+description: |
+  Validates detection of a plugin archive written into the plugins directory
+  of a JetBrains TeamCity server. Sysmon EID 11 (File Create) records the Java
+  runtime bundled with TeamCity, for example c:\TeamCity\jre\bin\java.exe,
+  creating a zip archive, for example ED6gWxnM.zip, in
+  C:\ProgramData\JetBrains\TeamCity\plugins.
+
+mitre:
+  tactics: [persistence, execution, initial-access]
+  techniques: [T1505.003, T1059, T1190]
+
+state:
+  domain_short:        CORP
+  domain_tld:          local
+  domain_short_lower:  fn.lower(ref.domain_short)
+  domain_fqdn:         "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:            gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/file-create/teamcity-plugin-archive-write
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+      image:        "c:\\TeamCity\\jre\\bin\\java.exe"
+      file_name:    ED6gWxnM.zip
+    expectation:
+      expected: alert
+      summary: "TeamCity's java.exe writes ED6gWxnM.zip into C:\\ProgramData\\JetBrains\\TeamCity\\plugins"
+      mitre:
+        tactics: [persistence]
+        techniques: [T1505.003]

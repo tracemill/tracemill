@@ -1,0 +1,76 @@
+type: scenario
+description: |
+  A plugin archive is written into the plugins directory of a JetBrains
+  TeamCity server. Sysmon EID 11 (File Create) records the Java runtime
+  bundled with TeamCity, for example c:\TeamCity\jre\bin\java.exe, running as
+  a service account, for example NT AUTHORITY\SYSTEM, creating a zip archive,
+  for example ED6gWxnM.zip, in C:\ProgramData\JetBrains\TeamCity\plugins.
+  TeamCity keeps the server plugins installed through its administration
+  interface in this directory. The event is evidence of the write; it does
+  not show who uploaded the plugin, the archive's content or the plugin being
+  loaded.
+tags: [eid11]
+mitre:
+  tactics: [persistence]
+  techniques: [T1505.003]
+
+state:
+  domain_short:        CORP
+  domain_tld:          local
+  domain_short_lower:  fn.lower(ref.domain_short)
+  domain_fqdn:         "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:            gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  sysmon_pid:          gen.int(min=1000, max=9999)
+  sysmon_tid:          gen.int(min=1000, max=9999)
+  process_guid_raw:    fn.upper(gen.uuid())
+  process_guid:        "{${ref.process_guid_raw}}"
+  process_id:          gen.int(min=1000, max=9999)
+  event_record_id:     gen.int(min=100, max=9999999)
+  user:                "NT AUTHORITY\\SYSTEM"
+  image:               "c:\\TeamCity\\jre\\bin\\java.exe"
+  file_name:           ED6gWxnM.zip
+  target_filename:     "C:\\ProgramData\\JetBrains\\TeamCity\\plugins\\${ref.file_name}"
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Sysmon
+            "@Guid": "{5770385F-C22A-43E0-BF4C-06F5698FFBD9}"
+          EventID: 11
+          Version: 2
+          Level: 4
+          Task: 11
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_tid
+          Channel: Microsoft-Windows-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.process_guid
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": Image
+              "#text": ref.image
+            - "@Name": TargetFilename
+              "#text": ref.target_filename
+            - "@Name": CreationUtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": User
+              "#text": ref.user
