@@ -1,0 +1,64 @@
+type: job
+name: Process Creating LNK file in Suspicious Location
+detection:
+  source: escu
+  name: "ESCU - Process Creating LNK file in Suspicious Location - Rule"
+  id: 5d814af1-1041-47b5-a9ac-d754e82e9a26
+description: |
+  Validates detection of a Windows shortcut (.lnk) file written into a temp
+  directory. Sysmon EID 11 (File Create) records a process, for example
+  C:\Windows\Explorer.EXE, creating a shortcut file, for example
+  "splunkuf - Shortcut.lnk", in a directory, for example C:\Temp. The event
+  is evidence of the write, not of what the shortcut points to or of it ever
+  being opened. A benign control models the same process creating a taskbar
+  pin shortcut in a directory, for example the user's Quick Launch\User
+  Pinned\TaskBar folder.
+mitre:
+  tactics: [initial-access]
+  techniques: [T1566.002]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  sysmon_pid:         gen.int(min=1000, max=4000)
+  sysmon_tid:         gen.int(min=1000, max=9999)
+  process_guid_raw:   fn.upper(gen.uuid())
+  process_guid:       "{${ref.process_guid_raw}}"
+  process_id:         gen.int(min=1000, max=9999)
+  control_record_id:  gen.int(min=100000, max=199999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/file-create/shortcut-file-write
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+      sysmon_pid:   ref.sysmon_pid
+      sysmon_tid:   ref.sysmon_tid
+      process_guid: ref.process_guid
+      process_id:   ref.process_id
+    expectation:
+      expected: alert
+      summary: "Explorer.EXE writes a shortcut file into C:\\Temp"
+      mitre:
+        tactics: [initial-access]
+        techniques: [T1566.002]
+
+  - scenario: scenarios/windows/sysmon/file-create/shortcut-file-write
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      sysmon_pid:      ref.sysmon_pid
+      sysmon_tid:      ref.sysmon_tid
+      process_guid:    ref.process_guid
+      process_id:      ref.process_id
+      event_record_id: ref.control_record_id
+      target_dir:      'C:\Users\Administrator\AppData\Roaming\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar'
+      file_name:       File Explorer (7).lnk
+    expectation:
+      expected: none
+      summary: "Explorer.EXE writes a taskbar pin shortcut under the user's Quick Launch folder"
