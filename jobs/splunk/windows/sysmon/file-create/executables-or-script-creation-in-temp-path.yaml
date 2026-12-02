@@ -1,0 +1,49 @@
+type: job
+name: Executables Or Script Creation In Temp Path
+detection:
+  source: escu
+  name: "ESCU - Executables Or Script Creation In Temp Path - Rule"
+  id: e0422b71-2c05-4f32-8754-01fb415f49c9
+description: |
+  Validates detection of an executable written into a temporary folder.
+  Sysmon EID 11 (File Create) records a process, for example the 32-bit
+  command prompt C:\Windows\SysWOW64\cmd.exe, writing an executable file, for
+  example cry.exe, into a temporary folder, for example C:\Windows\Temp. The
+  event is evidence of the write, not that the file is ever run. A benign
+  control models Windows PowerShell writing its script-policy test file, for
+  example __PSScriptPolicyTest_ozpymafe.10u.ps1, into a user's temporary
+  folder.
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1036]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  control_record_id:  gen.int(min=100000, max=199999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/file-create/temp-folder-executable-write
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "C:\\Windows\\SysWOW64\\cmd.exe writes cry.exe into C:\\Windows\\Temp"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1036]
+
+  - scenario: scenarios/windows/sysmon/file-create/powershell-script-policy-test-write
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      event_record_id: ref.control_record_id
+    expectation:
+      expected: none
+      summary: "powershell.exe writing __PSScriptPolicyTest_ozpymafe.10u.ps1 into a user's temporary folder is excluded"
