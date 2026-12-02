@@ -1,0 +1,49 @@
+type: job
+name: Python PTH File Creation During Package Installation
+detection:
+  source: escu
+  name: "ESCU - Python PTH File Creation During Package Installation - Rule"
+  id: bf581b86-39cd-48b7-9312-d9affb48a8bc
+description: |
+  Validates detection of a Python path configuration file written during a
+  package installation: Sysmon EID 1 (Process Create) records a Python
+  interpreter, for example python.exe, running pip install on a package, for
+  example a local source archive, and Sysmon EID 11 (File Create) records the
+  same process writing a .pth file, for example redpy.pth, into a
+  site-packages directory, for example a virtual environment's
+  Lib\site-packages. If the file holds lines that start with import, Python
+  normally runs them when an interpreter using that environment starts with
+  site initialization enabled. The events show neither the file's contents
+  nor their execution.
+
+mitre:
+  tactics: [initial-access, persistence, privilege-escalation]
+  techniques: [T1546, T1195.002]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  user_name:          Administrator
+  venv_dir:           "C:\\Users\\${ref.user_name}\\Desktop\\redpy"
+  package:            ".\\redpy_demo-1.0.2.tar.gz"
+  hook_file_name:     redpy.pth
+
+workloads:
+  - scenario: scenarios/windows/sysmon/file-create/python-site-hook-write
+    bindings:
+      domain_short:   ref.domain_short
+      domain_tld:     ref.domain_tld
+      computer:       ref.computer
+      user_name:      ref.user_name
+      venv_dir:       ref.venv_dir
+      package:        ref.package
+      hook_file_name: ref.hook_file_name
+    expectation:
+      expected: alert
+      summary: "python.exe runs pip install and the same process writes redpy.pth into the environment's Lib\\site-packages"
+      mitre:
+        tactics: [initial-access, persistence, privilege-escalation]
+        techniques: [T1546, T1195.002]

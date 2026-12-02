@@ -6,12 +6,14 @@ description: |
   python.exe launcher to run pip install on a package, for example the local
   source archive .\redpy_demo-1.0.3.tar.gz, and Sysmon EID 11 (File Create)
   records the same process writing a site hook file, for example
-  sitecustomize.py, into that environment's Lib\site-packages directory.
-  Python's site module imports sitecustomize.py when an interpreter starts
-  (https://docs.python.org/3/library/site.html), so the file's code runs
-  whenever a Python interpreter using that environment starts with the site
-  module enabled, which is the default. The events record the write, not the
-  hook running.
+  sitecustomize.py or a .pth path configuration file, into that environment's
+  Lib\site-packages directory. When an interpreter starts, Python's site
+  module imports sitecustomize.py and executes each line of a .pth file in
+  site-packages that starts with import
+  (https://docs.python.org/3/library/site.html), so that code runs whenever a
+  Python interpreter using that environment starts with the site module
+  enabled, which is the default. The events record the write, not the hook
+  running.
 tags: [eid1, eid11]
 mitre:
   tactics: [initial-access, persistence, privilege-escalation]
