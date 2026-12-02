@@ -1,0 +1,36 @@
+type: job
+name: Windows CAB File on Disk
+detection:
+  source: escu
+  name: "ESCU - Windows CAB File on Disk - Rule"
+  id: 622f08d0-69ef-42c2-8139-66088bc25acd
+description: |
+  Validates detection of a cabinet (.cab) archive written outside the Windows,
+  program and package-cache directories. Sysmon EID 11 (File Create) records
+  a process, for example Explorer.EXE, creating a cabinet file, for example
+  thisisyourinvoice.cab, in a user folder, for example the Desktop of a
+  local account such as Administrator. The event is evidence of the file write, not of what the
+  archive holds or of the archive being opened or extracted.
+tags: [darkgate]
+
+mitre:
+  tactics: [initial-access]
+  techniques: [T1566.001]
+
+state:
+  domain_short: CORP
+  domain_tld:   local
+  host_short:   gen.hostname(class=windows-workstation)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/file-create/cabinet-file-write
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      host_short:   ref.host_short
+    expectation:
+      expected: alert
+      summary: "Explorer.EXE writes thisisyourinvoice.cab to the Administrator's Desktop"
+      mitre:
+        tactics: [initial-access]
+        techniques: [T1566.001]
