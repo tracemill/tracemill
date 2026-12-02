@@ -1,0 +1,42 @@
+type: job
+name: Windows Unusual File Creation in Confluence Directory
+detection:
+  source: escu
+  name: "ESCU - Windows Unusual File Creation in Confluence Directory - Rule"
+  id: aa9d80d9-ed47-44da-aceb-2909ca4dc19e
+description: |
+  Validates detection of a script file staged in the installation directory of
+  an Atlassian Confluence server. Sysmon EID 11 (File Create) records a
+  process, for example curl.exe, running as a service account, for example
+  NT AUTHORITY\NETWORK SERVICE, creating a PowerShell script, for example
+  mini-reverse.ps1, in the Confluence directory, for example
+  C:\Program Files\Atlassian\Confluence. The event is evidence of the write;
+  it does not show the download's source or the script being run.
+
+mitre:
+  tactics: [initial-access, resource-development]
+  techniques: [T1190, T1608.001, T1608.002]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/file-create/confluence-directory-script-download
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+      image:        "C:\\Windows\\SYSTEM32\\curl.exe"
+      user:         "NT AUTHORITY\\NETWORK SERVICE"
+      file_dir:     "C:\\Program Files\\Atlassian\\Confluence"
+      file_name:    mini-reverse.ps1
+    expectation:
+      expected: alert
+      summary: "curl.exe writes mini-reverse.ps1 into C:\\Program Files\\Atlassian\\Confluence"
+      mitre:
+        tactics: [command-and-control]
+        techniques: [T1105]
