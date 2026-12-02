@@ -1,0 +1,41 @@
+type: job
+name: Windows Potential Web Shell Creation For VMware Workspace ONE
+detection:
+  source: escu
+  name: "ESCU - Windows Potential Web Shell Creation For VMware Workspace ONE - Rule"
+  id: 7d15f645-58cc-4cb7-a9bf-2dcf15bc4b28
+description: |
+  Validates detection of a JSP file written into the web applications
+  directory of a VMware Workspace ONE Access installation. Sysmon EID 11 (File
+  Create) records a process, for example powershell.exe, creating a JSP file,
+  for example cmd.jsp, in a directory under
+  opt\vmware\horizon\workspace\webapps, for example webapps\cas\static. The event is evidence of the write; it does not show the file's
+  content or any request for it.
+
+mitre:
+  tactics: [persistence]
+  techniques: [T1505.003]
+
+state:
+  domain_short:        CORP
+  domain_tld:          local
+  domain_short_lower:  fn.lower(ref.domain_short)
+  domain_fqdn:         "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:            gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/file-create/workspace-one-webapps-jsp-write
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+      user:         "NT AUTHORITY\\SYSTEM"
+      image:        "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+      file_dir:     "C:\\VMware\\VMwareIdentityManager\\opt\\vmware\\horizon\\workspace\\webapps\\cas\\static"
+      file_name:    cmd.jsp
+    expectation:
+      expected: alert
+      summary: "powershell.exe writes cmd.jsp into the Workspace ONE Access webapps\\cas\\static directory"
+      mitre:
+        tactics: [persistence]
+        techniques: [T1505.003]
