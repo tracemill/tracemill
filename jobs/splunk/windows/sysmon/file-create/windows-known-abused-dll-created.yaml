@@ -1,0 +1,47 @@
+type: job
+name: Windows Known Abused DLL Created
+detection:
+  source: escu
+  name: "ESCU - Windows Known Abused DLL Created - Rule"
+  id: ea91651a-772a-4b02-ac3d-985b364a5f07
+description: |
+  Validates detection of a DLL named after a Windows system library written
+  into the user's temp folder. Sysmon EID 11 (File Create) records a process,
+  for example an installer run from the user's Downloads folder, creating a
+  DLL with a system library's name, for example version.dll, in a folder
+  under the user's AppData\Local\Temp directory, outside the Windows
+  directories that hold the system copy. The event records the write, not a
+  load.
+
+mitre:
+  tactics: [persistence, privilege-escalation, defense-evasion]
+  techniques: [T1574.001]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  process_guid_raw:   gen.uuid()
+  process_guid:       "{${ref.process_guid_raw}}"
+
+workloads:
+  - scenario: scenarios/windows/sysmon/file-create/system-library-name-dll-temp-write
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+      process_guid: ref.process_guid
+      file_name:    version.dll
+    expectation:
+      expected: alert
+      summary: "An installer run from Downloads writes version.dll into a folder under the user's temp directory"
+      mitre:
+        tactics: [persistence, privilege-escalation, defense-evasion]
+        techniques: [T1574.001]
+      # The rule filters on its post-stats lookup outputs, so the workload is
+      # credited by the alert row's process_guid.
+      correlation:
+        process_guid: ref.process_guid
+        dest:         ref.computer
