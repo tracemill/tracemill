@@ -1,0 +1,48 @@
+type: job
+name: Windows Archived Collected Data In TEMP Folder
+detection:
+  source: escu
+  name: "ESCU - Windows Archived Collected Data In TEMP Folder - Rule"
+  id: cb56a1ea-e0b1-46d5-913f-e024cba40cbe
+description: |
+  Validates detection of an archive written into the Temp folder: Sysmon
+  EID 11 (File Create) records a process, for example python.exe, creating
+  a ZIP archive, for example one named after the host's country code,
+  public IP address and the local time, in a directory, for example a
+  folder under the user's AppData\Local\Temp directory. The event is evidence of the archive
+  write, not of its content or of any transfer off the host.
+tags: [braodo]
+
+mitre:
+  tactics: [collection]
+  techniques: [T1560]
+
+state:
+  domain_short:     CORP
+  domain_tld:       local
+  host_short:       gen.hostname(class=windows-workstation)
+  process_guid_raw: fn.upper(gen.uuid())
+  process_guid:     "{${ref.process_guid_raw}}"
+  process_id:       gen.int(min=1000, max=9999)
+  sysmon_pid:       gen.int(min=1000, max=4000)
+  sysmon_tid:       gen.int(min=1000, max=9999)
+  event_record_id:  gen.int(min=100000, max=999999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/file-create/collected-data-archive-temp-write
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      host_short:      ref.host_short
+      process_guid:    ref.process_guid
+      process_id:      ref.process_id
+      sysmon_pid:      ref.sysmon_pid
+      sysmon_tid:      ref.sysmon_tid
+      event_record_id: ref.event_record_id
+      file_name:       "US 13.52.167.115 9h33m55s-24-9-2024.zip"
+    expectation:
+      expected: alert
+      summary: "python.exe writes a ZIP archive named after the host's country, IP and time into the user's Temp directory"
+      mitre:
+        tactics: [collection]
+        techniques: [T1560]
