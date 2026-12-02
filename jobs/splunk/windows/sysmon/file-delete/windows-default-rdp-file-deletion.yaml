@@ -1,0 +1,39 @@
+type: job
+name: Windows Default Rdp File Deletion
+detection:
+  source: escu
+  name: "ESCU - Windows Default Rdp File Deletion - Rule"
+  id: 30a334c1-f9a5-4fbd-8958-5b65a8435cb2
+description: |
+  Validates detection of Remote Desktop connection settings being erased:
+  Sysmon EID 23 (File Delete) records a process, for example cmd.exe,
+  deleting Default.rdp, the file in the user's Documents folder where the
+  Remote Desktop Connection client saves the settings of the last
+  connection, including the remote computer name. The event is evidence that
+  the file was deleted, not of the Remote Desktop session it described.
+
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1070.004]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  user_name:          Administrator
+
+workloads:
+  - scenario: scenarios/windows/sysmon/file-delete/rdp-default-file-delete
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+      user_name:    ref.user_name
+    expectation:
+      expected: alert
+      summary: "cmd.exe deletes Default.rdp from the user's Documents folder"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1070.004]
