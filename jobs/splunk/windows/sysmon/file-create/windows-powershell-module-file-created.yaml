@@ -1,0 +1,33 @@
+type: job
+name: Windows PowerShell Module File Created
+detection:
+  source: escu
+  name: "ESCU - Windows PowerShell Module File Created - Rule"
+  id: ef018634-8999-4854-9344-bde9593468e7
+description: |
+  Validates detection of a DLL written into a Windows PowerShell module
+  directory. Sysmon EID 11 (File Create) records a process, for example
+  explorer.exe, writing a DLL, for example SmugglingCmdlet.dll, into a module
+  folder under a directory, for example a user's
+  Documents\WindowsPowerShell\Modules directory. The
+  event is evidence of the write, not that the module is ever imported.
+tags: [scriptblock-smuggling]
+
+mitre:
+  tactics: [execution, persistence, privilege-escalation, defense-evasion]
+  techniques: [T1129, T1059.001, T1574]
+
+state:
+  host_short: gen.hostname(class=windows-workstation)
+  computer:   fn.upper(ref.host_short)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/file-create/powershell-module-dll-write
+    bindings:
+      computer: ref.computer
+    expectation:
+      expected: alert
+      summary: "explorer.exe writes SmugglingCmdlet.dll into the user's Documents\\WindowsPowershell\\Modules\\SmugglingCmdlet folder"
+      mitre:
+        tactics: [execution, persistence, privilege-escalation, defense-evasion]
+        techniques: [T1129, T1059.001, T1574]

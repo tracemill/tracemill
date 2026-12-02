@@ -1,0 +1,74 @@
+type: scenario
+description: |
+  A process writes a DLL into a Windows PowerShell module directory. Sysmon
+  EID 11 (File Create) records a process, for example explorer.exe, writing a
+  DLL, for example SmugglingCmdlet.dll, into a module folder, for example
+  SmugglingCmdlet, under a directory, for example a user's
+  Documents\WindowsPowerShell\Modules directory. Windows PowerShell searches that directory for modules by name
+  for the user's sessions. The event is evidence of the write, not that the
+  module is ever imported.
+tags: [eid11, scriptblock-smuggling]
+mitre:
+  tactics: [execution, persistence, privilege-escalation, defense-evasion]
+  techniques: [T1129, T1059.001, T1574]
+
+state:
+  host_short:          gen.hostname(class=windows-workstation)
+  computer:            fn.upper(ref.host_short)
+  sysmon_pid:          gen.int(min=1000, max=9999)
+  sysmon_tid:          gen.int(min=1000, max=9999)
+  event_record_id:     gen.int(min=1000, max=999999)
+  user_name:           Administrator
+  user:                "${ref.computer}\\${ref.user_name}"
+  process_guid_raw:    fn.upper(gen.uuid())
+  process_guid:        "{${ref.process_guid_raw}}"
+  process_id:          gen.int(min=1000, max=9999)
+  image:               'C:\Windows\explorer.exe'
+  modules_dir:         'C:\Users\${ref.user_name}\Documents\WindowsPowershell\Modules'
+  module_name:         SmugglingCmdlet
+  file_name:           SmugglingCmdlet.dll
+  target_filename:     '${ref.modules_dir}\${ref.module_name}\${ref.file_name}'
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Sysmon
+            "@Guid": "{5770385F-C22A-43E0-BF4C-06F5698FFBD9}"
+          EventID: 11
+          Version: 2
+          Level: 4
+          Task: 11
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_tid
+          Channel: Microsoft-Windows-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.process_guid
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": Image
+              "#text": ref.image
+            - "@Name": TargetFilename
+              "#text": ref.target_filename
+            - "@Name": CreationUtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": User
+              "#text": ref.user
