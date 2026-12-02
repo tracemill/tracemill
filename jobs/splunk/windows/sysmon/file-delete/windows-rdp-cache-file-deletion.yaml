@@ -1,0 +1,39 @@
+type: job
+name: Windows RDP Cache File Deletion
+detection:
+  source: escu
+  name: "ESCU - Windows RDP Cache File Deletion - Rule"
+  id: f3e86ff3-b1f9-4382-8924-6913385f1019
+description: |
+  Validates detection of Remote Desktop bitmap cache removal: Sysmon EID 23
+  (File Delete) records a process, for example cmd.exe, deleting a bitmap
+  cache file, for example bcache24.bmc, from the Terminal Server Client\Cache
+  folder in the user's profile, where the Remote Desktop client stores image
+  tiles from remote sessions. The event is evidence that the cache file was
+  deleted, not of the session it came from.
+
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1070.004]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  user_name:          Administrator
+
+workloads:
+  - scenario: scenarios/windows/sysmon/file-delete/rdp-bitmap-cache-file-delete
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+      user_name:    ref.user_name
+    expectation:
+      expected: alert
+      summary: "cmd.exe deletes a Remote Desktop bitmap cache file from the user's Terminal Server Client\\Cache folder"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1070.004]
