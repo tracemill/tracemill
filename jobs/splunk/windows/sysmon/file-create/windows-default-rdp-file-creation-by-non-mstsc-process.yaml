@@ -1,0 +1,46 @@
+type: job
+name: Windows Default RDP File Creation By Non MSTSC Process
+detection:
+  source: escu
+  name: "ESCU - Windows Default RDP File Creation By Non MSTSC Process - Rule"
+  id: 692226f1-84e3-4f63-a747-d53e65699608
+description: |
+  Validates detection of a Remote Desktop connection file named Default.rdp
+  written by a process other than the Remote Desktop Connection client:
+  Sysmon EID 1 (Process Create) records cmd.exe running a batch script, for
+  example C:\Temp\test_rdp.bat, and Sysmon EID 11 (File Create) records the
+  same process creating default.rdp in a directory, for example C:\Temp. The
+  events record the write, not the file's contents or any Remote Desktop
+  session.
+
+mitre:
+  tactics: [lateral-movement]
+  techniques: [T1021.001]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  user_name:          Administrator
+  process_guid_raw:   fn.upper(gen.uuid())
+  process_guid:       "{${ref.process_guid_raw}}"
+
+workloads:
+  - scenario: scenarios/windows/sysmon/file-create/rdp-default-file-write
+    bindings:
+      domain_short:     ref.domain_short
+      domain_tld:       ref.domain_tld
+      computer:         ref.computer
+      user_name:        ref.user_name
+      process_guid_raw: ref.process_guid_raw
+    expectation:
+      expected: alert
+      summary: "cmd.exe runs test_rdp.bat and the same process writes default.rdp into C:\\Temp"
+      mitre:
+        tactics: [lateral-movement]
+        techniques: [T1021.001]
+      correlation:
+        dest:      ref.computer
+        proc_guid: ref.process_guid
