@@ -1,0 +1,39 @@
+type: job
+name: Windows Error Report Created in ReportQueue Manually
+detection:
+  source: escu
+  name: "ESCU - Windows Error Report Created in ReportQueue Manually - Rule"
+  id: c3b33d42-dd28-41bc-8abd-407654a5c9bc
+description: |
+  Validates detection of an error report written into the Windows Error
+  Reporting queue by a process outside Windows Error Reporting. Sysmon EID 11
+  (File Create) records a process, for example ShieldBreak.exe run from the
+  user's Desktop, creating Report.wer in a report folder under
+  C:\ProgramData\Microsoft\Windows\WER\ReportQueue. The error reporting
+  manager, wermgr.exe, processes queued reports when the QueueReporting
+  scheduled task runs; the event records the report being written, not the
+  task being run.
+
+mitre:
+  tactics: [execution, persistence, privilege-escalation]
+  techniques: [T1068, T1053.005]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/file-create/wer-report-queue-file-write
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "ShieldBreak.exe writes Report.wer into the WER ReportQueue folder"
+      mitre:
+        tactics: [privilege-escalation]
+        techniques: [T1068]
