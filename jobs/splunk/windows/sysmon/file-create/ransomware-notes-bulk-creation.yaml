@@ -1,0 +1,129 @@
+type: job
+name: Ransomware Notes bulk creation
+detection:
+  source: escu
+  name: "ESCU - Ransomware Notes bulk creation - Rule"
+  id: eff7919a-8330-11eb-83f8-acde48001122
+description: |
+  Validates detection of ransomware writing the same ransom note into many
+  folders: Sysmon EID 11 (File Create) records one process, for example
+  clop.exe running from C:\Users\Public, creating a ransom note with one
+  file name, for example ClopReadMe.txt, in fifteen or more folders on one
+  host within ten seconds, for example the root of C: and folders under
+  C:\Boot. The events show the notes being written, not encryption. A benign
+  control models a search application, for example Cortana's SearchUI.exe,
+  writing many differently named cache text files into one app-cache folder.
+
+mitre:
+  tactics: [impact]
+  techniques: [T1486]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  sysmon_pid:         gen.int(min=1000, max=4000)
+  sysmon_tid:         gen.int(min=1000, max=9999)
+  clop_guid_raw:      fn.upper(gen.uuid())
+  clop_pid:           gen.int(min=1000, max=19999)
+  clop_record_base:   gen.int(min=1000, max=4999)
+  control_guid_raw:   fn.upper(gen.uuid())
+  control_pid:        gen.int(min=1000, max=19999)
+  control_record_base: gen.int(min=5000, max=9999)
+
+pools:
+  - id: clop-note-folders
+    sampling:
+      mode: round_robin
+    csv:
+      data: |
+        record_seq,file_dir
+        01,C:
+        02,C:\Boot
+        03,C:\Boot\bg-BG
+        04,C:\Boot\cs-CZ
+        05,C:\Boot\da-DK
+        06,C:\Boot\de-DE
+        07,C:\Boot\el-GR
+        08,C:\Boot\en-GB
+        09,C:\Boot\en-US
+        10,C:\Boot\es-ES
+        11,C:\Boot\es-MX
+        12,C:\Boot\et-EE
+        13,C:\Boot\fi-FI
+        14,C:\Boot\Fonts
+        15,C:\Boot\fr-CA
+        16,C:\Boot\fr-FR
+        17,C:\Boot\hr-HR
+        18,C:\Boot\hu-HU
+        19,C:\Boot\it-IT
+        20,C:\Boot\ja-JP
+  - id: cortana-cache-files
+    sampling:
+      mode: round_robin
+    csv:
+      data: |
+        record_seq,file_name
+        01,C__Windows_SystemApps_Microsoft.Windows.Cortana_cw5n1h2txyewy_cache_Desktop_2[1].txt
+        02,C__Windows_SystemApps_Microsoft.Windows.Cortana_cw5n1h2txyewy_cache_Desktop_3[1].txt
+        03,C__Windows_SystemApps_Microsoft.Windows.Cortana_cw5n1h2txyewy_cache_Desktop_4[1].txt
+        04,C__Windows_SystemApps_Microsoft.Windows.Cortana_cw5n1h2txyewy_cache_Desktop_5[1].txt
+        05,C__Windows_SystemApps_Microsoft.Windows.Cortana_cw5n1h2txyewy_cache_Desktop_6[1].txt
+        06,C__Windows_SystemApps_Microsoft.Windows.Cortana_cw5n1h2txyewy_cache_Desktop_7[1].txt
+        07,C__Windows_SystemApps_Microsoft.Windows.Cortana_cw5n1h2txyewy_cache_Desktop_8[1].txt
+        08,C__Windows_SystemApps_Microsoft.Windows.Cortana_cw5n1h2txyewy_cache_Desktop_9[1].txt
+        09,C__Windows_SystemApps_Microsoft.Windows.Cortana_cw5n1h2txyewy_cache_Desktop_10[1].txt
+        10,C__Windows_SystemApps_Microsoft.Windows.Cortana_cw5n1h2txyewy_cache_Desktop_11[1].txt
+        11,C__Windows_SystemApps_Microsoft.Windows.Cortana_cw5n1h2txyewy_cache_Desktop_12[1].txt
+        12,C__Windows_SystemApps_Microsoft.Windows.Cortana_cw5n1h2txyewy_cache_Desktop_13[1].txt
+        13,C__Windows_SystemApps_Microsoft.Windows.Cortana_cw5n1h2txyewy_cache_Desktop_14[1].txt
+        14,C__Windows_SystemApps_Microsoft.Windows.Cortana_cw5n1h2txyewy_cache_Desktop_15[1].txt
+        15,C__Windows_SystemApps_Microsoft.Windows.Cortana_cw5n1h2txyewy_cache_Desktop_16[1].txt
+        16,C__Windows_SystemApps_Microsoft.Windows.Cortana_cw5n1h2txyewy_cache_Desktop_17[1].txt
+        17,C__Windows_SystemApps_Microsoft.Windows.Cortana_cw5n1h2txyewy_cache_Desktop_18[1].txt
+        18,C__Windows_SystemApps_Microsoft.Windows.Cortana_cw5n1h2txyewy_cache_Desktop_19[1].txt
+        19,C__Windows_SystemApps_Microsoft.Windows.Cortana_cw5n1h2txyewy_cache_Desktop_20[1].txt
+        20,C__Windows_SystemApps_Microsoft.Windows.Cortana_cw5n1h2txyewy_cache_Desktop_21[1].txt
+        21,C__Windows_SystemApps_Microsoft.Windows.Cortana_cw5n1h2txyewy_cache_Desktop_22[1].txt
+
+workloads:
+  - scenario: scenarios/windows/sysmon/file-create/clop-ransom-note-write
+    loop: 20
+    bindings:
+      domain_short:     ref.domain_short
+      domain_tld:       ref.domain_tld
+      computer:         ref.computer
+      sysmon_pid:       ref.sysmon_pid
+      sysmon_tid:       ref.sysmon_tid
+      process_guid_raw: ref.clop_guid_raw
+      process_id:       ref.clop_pid
+      note_folder:      pool.clop-note-folders
+      record_id:        "${ref.clop_record_base}${ref.note_folder.record_seq}"
+      event_record_id:  gen.int(min=ref.record_id, max=ref.record_id)
+      file_dir:         ref.note_folder.file_dir
+    expectation:
+      expected: alert
+      summary: "clop.exe writes ClopReadMe.txt into 20 folders on one host"
+      mitre:
+        tactics: [impact]
+        techniques: [T1486]
+
+  - scenario: scenarios/windows/sysmon/file-create/search-app-cache-text-write
+    loop: 21
+    bindings:
+      domain_short:     ref.domain_short
+      domain_tld:       ref.domain_tld
+      computer:         ref.computer
+      sysmon_pid:       ref.sysmon_pid
+      sysmon_tid:       ref.sysmon_tid
+      process_guid_raw: ref.control_guid_raw
+      process_id:       ref.control_pid
+      cache_file:       pool.cortana-cache-files
+      record_id:        "${ref.control_record_base}${ref.cache_file.record_seq}"
+      event_record_id:  gen.int(min=ref.record_id, max=ref.record_id)
+      file_name:        ref.cache_file.file_name
+    expectation:
+      expected: none
+      summary: "SearchUI.exe writes 21 differently named cache text files into one folder"
