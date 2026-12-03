@@ -1,0 +1,39 @@
+type: job
+name: Windows XLL File Creation Outside of Typical Location
+detection:
+  source: escu
+  name: "ESCU - Windows XLL File Creation Outside of Typical Location - Rule"
+  id: 7cdbe5e2-878d-4020-94f3-52938760155e
+description: |
+  Validates detection of an Excel add-in (.xll) file being written outside
+  the Office installation and user add-in directories. Sysmon EID 11 (File
+  Create) records a process, for example pybas.exe running from the user's
+  roaming AppData folder, creating an .xll file, for example
+  excelxll_x64.xll, in a directory, for example a folder under the user's
+  temporary directory. An .xll file is a DLL that Excel loads as an add-in.
+  The event is evidence of the file write, not of Excel loading the add-in.
+
+mitre:
+  tactics: [execution]
+  techniques: [T1129, T1059]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/file-create/excel-xll-addin-write
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+      file_name:    excelxll_x64.xll
+    expectation:
+      expected: alert
+      summary: "pybas.exe writes excelxll_x64.xll to a folder under the user's temporary directory"
+      mitre:
+        tactics: [execution]
+        techniques: [T1129, T1059]
