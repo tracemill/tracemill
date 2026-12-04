@@ -1,0 +1,38 @@
+type: job
+name: MS Scripting Process Loading WMI Module
+detection:
+  source: escu
+  name: "ESCU - MS Scripting Process Loading WMI Module - Rule"
+  id: 2eba3d36-14a6-11ec-a682-acde48001122
+description: |
+  Validates detection of a script host loading the WMI scripting libraries:
+  Sysmon EID 7 (Image Load) records a script host process, for example
+  C:\Windows\System32\wscript.exe, loading wbemdisp.dll, wbemcomn.dll,
+  wbemprox.dll, wmiutils.dll, wbemsvc.dll and fastprox.dll from
+  C:\Windows\System32 and its wbem subdirectory.
+
+tags: [fin7]
+mitre:
+  tactics: [execution]
+  techniques: [T1059.007]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/image-load/script-host-wmi-module-load
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+      image:        "C:\\Windows\\System32\\wscript.exe"
+    expectation:
+      expected: alert
+      summary: "wscript.exe loads the WMI scripting libraries"
+      mitre:
+        tactics: [execution]
+        techniques: [T1059.007]
