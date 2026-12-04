@@ -1,0 +1,38 @@
+type: job
+name: Windows Remote Access Software BRC4 Loaded Dll
+detection:
+  source: escu
+  name: "ESCU - Windows Remote Access Software BRC4 Loaded Dll - Rule"
+  id: 73cf5dcb-cf36-4167-8bbe-384fe5384d05
+description: |
+  Validates detection of one process loading the set of Windows libraries a
+  Brute Ratel C4 badger loads when it starts: Sysmon EID 7 (Image Load)
+  records a process, for example D:\Onedrive_fotos.exe, loading samcli.dll,
+  dbghelp.dll, winhttp.dll and credui.dll within a few milliseconds, all
+  signed by Microsoft and loaded from System32. The events are evidence of
+  the loads, not of which functions code in that process then called.
+tags: [brute-ratel]
+
+mitre:
+  tactics: [command-and-control, credential-access]
+  techniques: [T1219, T1003]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/image-load/brute-ratel-badger-library-load
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "D:\\Onedrive_fotos.exe loads samcli.dll, dbghelp.dll, winhttp.dll and credui.dll"
+      mitre:
+        tactics: [command-and-control, credential-access]
+        techniques: [T1219, T1003]

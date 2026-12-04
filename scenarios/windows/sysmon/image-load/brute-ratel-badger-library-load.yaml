@@ -1,0 +1,262 @@
+type: scenario
+description: |
+  Brute Ratel C4 badger start-up library loads: one process loads four
+  Windows libraries within a few milliseconds. Sysmon EID 7 (Image Load)
+  records a process, for example D:\Onedrive_fotos.exe, loading samcli.dll,
+  the Security Accounts Manager Client DLL, dbghelp.dll, the Windows Image
+  Helper, winhttp.dll, Windows HTTP Services, and credui.dll, the Credential
+  Manager User Interface, all signed by Microsoft and loaded from System32.
+  A Brute Ratel C4 badger loads this set of libraries when it starts. The
+  events show the libraries mapped into the process, not which functions
+  code in that process then called.
+tags: [eid7, brute-ratel]
+mitre:
+  tactics: [command-and-control, credential-access]
+  techniques: [T1219, T1003]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  sysmon_pid:         gen.int(min=1000, max=4000)
+  sysmon_tid:         gen.int(min=1000, max=9999)
+  credui_tid:         gen.int(min=1000, max=9999)
+  process_guid_raw:   fn.upper(gen.uuid())
+  process_guid:       "{${ref.process_guid_raw}}"
+  process_id:         gen.int(min=1000, max=9999)
+  samcli_record_id:   gen.int(min=5000, max=2499999)
+  dbghelp_record_id:  gen.int(min=2500000, max=4999999)
+  winhttp_record_id:  gen.int(min=5000000, max=7499999)
+  credui_record_id:   gen.int(min=7500000, max=9999999)
+  image:              "D:\\Onedrive_fotos.exe"
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Sysmon
+            "@Guid": "{5770385F-C22A-43E0-BF4C-06F5698FFBD9}"
+          EventID: 7
+          Version: 3
+          Level: 4
+          Task: 7
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.samcli_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_tid
+          Channel: Microsoft-Windows-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.process_guid
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": Image
+              "#text": ref.image
+            - "@Name": ImageLoaded
+              "#text": "C:\\Windows\\System32\\samcli.dll"
+            - "@Name": FileVersion
+              "#text": "10.0.14393.0 (rs1_release.160715-1616)"
+            - "@Name": Description
+              "#text": "Security Accounts Manager Client DLL"
+            - "@Name": Product
+              "#text": "Microsoft® Windows® Operating System"
+            - "@Name": Company
+              "#text": "Microsoft Corporation"
+            - "@Name": OriginalFileName
+              "#text": "SAMCLI.DLL"
+            - "@Name": Hashes
+              "#text": "MD5=AEF1161232D111EEA93F64B203F131AE,SHA256=C1DA3DF389A414AAA26FEEEA28F35AAC202CE3A5CC3AF26B7C0C14EBBC2157F9,IMPHASH=D27BDFF964B5FDB8A5E9B0599333826B"
+            - "@Name": Signed
+              "#text": "true"
+            - "@Name": Signature
+              "#text": "Microsoft Windows"
+            - "@Name": SignatureStatus
+              "#text": "Valid"
+
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Sysmon
+            "@Guid": "{5770385F-C22A-43E0-BF4C-06F5698FFBD9}"
+          EventID: 7
+          Version: 3
+          Level: 4
+          Task: 7
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.dbghelp_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_tid
+          Channel: Microsoft-Windows-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.process_guid
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": Image
+              "#text": ref.image
+            - "@Name": ImageLoaded
+              "#text": "C:\\Windows\\System32\\dbghelp.dll"
+            - "@Name": FileVersion
+              "#text": "10.0.14321.1024 (rs1_release.160715-1616)"
+            - "@Name": Description
+              "#text": "Windows Image Helper"
+            - "@Name": Product
+              "#text": "Microsoft® Windows® Operating System"
+            - "@Name": Company
+              "#text": "Microsoft"
+            - "@Name": OriginalFileName
+              "#text": "DBGHELP.DLL"
+            - "@Name": Hashes
+              "#text": "MD5=2C92DF5D32661FB4B81B08B72B2102A7,SHA256=BCEF4DEBDE7D8D6916EE3D3E5E63A725E03A058AABCD7DD49DF9D48B16E96D1A,IMPHASH=E7FD2920222985E31019D022BB39EFBE"
+            - "@Name": Signed
+              "#text": "true"
+            - "@Name": Signature
+              "#text": "Microsoft Windows"
+            - "@Name": SignatureStatus
+              "#text": "Valid"
+
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Sysmon
+            "@Guid": "{5770385F-C22A-43E0-BF4C-06F5698FFBD9}"
+          EventID: 7
+          Version: 3
+          Level: 4
+          Task: 7
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.winhttp_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_tid
+          Channel: Microsoft-Windows-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.process_guid
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": Image
+              "#text": ref.image
+            - "@Name": ImageLoaded
+              "#text": "C:\\Windows\\System32\\winhttp.dll"
+            - "@Name": FileVersion
+              "#text": "10.0.14393.5127 (rs1_release_inmarket.220514-1756)"
+            - "@Name": Description
+              "#text": "Windows HTTP Services"
+            - "@Name": Product
+              "#text": "Microsoft® Windows® Operating System"
+            - "@Name": Company
+              "#text": "Microsoft Corporation"
+            - "@Name": OriginalFileName
+              "#text": "winhttp.dll"
+            - "@Name": Hashes
+              "#text": "MD5=44DF25F229E9374FA1290BE1CA03026B,SHA256=A446A296E85934FD9D10D7BD5B086FE6B4972FD7E93D4CC0ADC1068DD7A5AD81,IMPHASH=35501E61EE90F9745FCEA0F1F844350F"
+            - "@Name": Signed
+              "#text": "true"
+            - "@Name": Signature
+              "#text": "Microsoft Windows"
+            - "@Name": SignatureStatus
+              "#text": "Valid"
+
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Sysmon
+            "@Guid": "{5770385F-C22A-43E0-BF4C-06F5698FFBD9}"
+          EventID: 7
+          Version: 3
+          Level: 4
+          Task: 7
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.credui_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.credui_tid
+          Channel: Microsoft-Windows-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.process_guid
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": Image
+              "#text": ref.image
+            - "@Name": ImageLoaded
+              "#text": "C:\\Windows\\System32\\credui.dll"
+            - "@Name": FileVersion
+              "#text": "10.0.14393.2879 (rs1_release_inmarket.190313-1855)"
+            - "@Name": Description
+              "#text": "Credential Manager User Interface"
+            - "@Name": Product
+              "#text": "Microsoft® Windows® Operating System"
+            - "@Name": Company
+              "#text": "Microsoft Corporation"
+            - "@Name": OriginalFileName
+              "#text": "credui.dll"
+            - "@Name": Hashes
+              "#text": "MD5=F3EA67955C81EDC0351A4E7418EEEAF4,SHA256=1DC9FF6C665A376789094BF59DCF125A7BE0280D798C74C0853AD1D808104F5D,IMPHASH=4559CD65117B2CEA951EAA739A2320C9"
+            - "@Name": Signed
+              "#text": "true"
+            - "@Name": Signature
+              "#text": "Microsoft Windows"
+            - "@Name": SignatureStatus
+              "#text": "Valid"
