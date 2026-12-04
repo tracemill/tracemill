@@ -1,0 +1,37 @@
+type: job
+name: MS Scripting Process Loading Ldap Module
+detection:
+  source: escu
+  name: "ESCU - MS Scripting Process Loading Ldap Module - Rule"
+  id: 0b0c40dc-14a6-11ec-b267-acde48001122
+description: |
+  Validates detection of a Windows script host loading the LDAP client
+  libraries: Sysmon EID 7 (Image Load) records a script host process, for
+  example C:\Windows\System32\wscript.exe, loading adsldp.dll, Wldap32.dll
+  and adsldpc.dll from C:\Windows\System32.
+
+tags: [fin7]
+mitre:
+  tactics: [execution]
+  techniques: [T1059.007]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/image-load/script-host-ldap-module-load
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+      image:        "C:\\Windows\\System32\\wscript.exe"
+    expectation:
+      expected: alert
+      summary: "wscript.exe loads the LDAP client libraries adsldp.dll, Wldap32.dll and adsldpc.dll"
+      mitre:
+        tactics: [execution]
+        techniques: [T1059.007]
