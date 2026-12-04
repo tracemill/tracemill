@@ -1,0 +1,88 @@
+type: scenario
+description: |
+  A process loads the Windows Credential Vault client library. Sysmon EID 7
+  (Image Load) records a process, for example C:\Temp\meduza_payload.exe,
+  loading C:\Windows\System32\vaultcli.dll, the Microsoft-signed Credential
+  Vault Client Library. The event carries the library's original file name,
+  signature and hashes. The load shows the process can call the Credential
+  Vault API, not which stored credentials it then read.
+tags: [eid7, meduza-stealer]
+mitre:
+  tactics: [credential-access]
+  techniques: [T1555.004]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  user:               Administrator
+  user_qualified:     "${ref.domain_short}\\${ref.user}"
+  sysmon_pid:         gen.int(min=1000, max=4000)
+  sysmon_tid:         gen.int(min=1000, max=9999)
+  process_guid_raw:   fn.upper(gen.uuid())
+  process_guid:       "{${ref.process_guid_raw}}"
+  process_id:         gen.int(min=1000, max=9999)
+  event_record_id:    gen.int(min=5000, max=99999)
+  image:              "C:\\Temp\\meduza_payload.exe"
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Sysmon
+            "@Guid": "{5770385F-C22A-43E0-BF4C-06F5698FFBD9}"
+          EventID: 7
+          Version: 3
+          Level: 4
+          Task: 7
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_tid
+          Channel: Microsoft-Windows-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.process_guid
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": Image
+              "#text": ref.image
+            - "@Name": ImageLoaded
+              "#text": "C:\\Windows\\System32\\vaultcli.dll"
+            - "@Name": FileVersion
+              "#text": "10.0.14393.7426 (rs1_release.240926-1524)"
+            - "@Name": Description
+              "#text": Credential Vault Client Library
+            - "@Name": Product
+              "#text": "Microsoft® Windows® Operating System"
+            - "@Name": Company
+              "#text": Microsoft Corporation
+            - "@Name": OriginalFileName
+              "#text": vaultcli.dll
+            - "@Name": Hashes
+              "#text": "MD5=D419CF093B6A879FC175D7D7F3836ACC,SHA256=3EA476D9EB97AA620E91AC658D4830A24D8AC463D5C01A149BA3BF174F82CA44,IMPHASH=E0B17C1B749544B11E7164BC8880263E"
+            - "@Name": Signed
+              "#text": "true"
+            - "@Name": Signature
+              "#text": Microsoft Windows
+            - "@Name": SignatureStatus
+              "#text": Valid
+            - "@Name": User
+              "#text": ref.user_qualified
