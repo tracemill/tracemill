@@ -1,0 +1,36 @@
+type: job
+name: Windows Known GraphicalProton Loaded Modules
+detection:
+  source: escu
+  name: "ESCU - Windows Known GraphicalProton Loaded Modules - Rule"
+  id: bf471c94-0324-4b19-a113-d02749b969bc
+description: |
+  Validates detection of a DLL with a known GraphicalProton module name being
+  loaded: Sysmon EID 7 (Image Load) records a process, for example
+  regsvr32.exe, loading an unsigned DLL whose file name is one the
+  GraphicalProton backdoor uses, for example AclNumsInvertHost.dll from
+  C:\Temp.
+
+mitre:
+  tactics: [persistence, privilege-escalation, defense-evasion]
+  techniques: [T1574.001]
+
+state:
+  domain_short: CORP
+  domain_tld:   local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:  "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:     gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/image-load/graphicalproton-module-name-load
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "regsvr32.exe loads an unsigned DLL with a GraphicalProton module name"
+      mitre:
+        tactics: [persistence, privilege-escalation, defense-evasion]
+        techniques: [T1574.001]
