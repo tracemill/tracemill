@@ -1,0 +1,32 @@
+type: job
+name: Windows MMC Loaded Script Engine DLL
+detection:
+  source: escu
+  name: "ESCU - Windows MMC Loaded Script Engine DLL - Rule"
+  id: 785bbfb5-d404-42d1-ab9d-45c37a2c75cd
+description: |
+  Validates detection of the Microsoft Management Console loading a Windows
+  script engine library. Sysmon EID 7 (Image Load) records mmc.exe loading
+  C:\Windows\System32\jscript9.dll and then
+  C:\Windows\System32\jscript.dll, both Microsoft-signed JScript engine
+  libraries, into one mmc.exe process.
+
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1620]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+
+workloads:
+  - scenario: scenarios/windows/sysmon/image-load/mmc-script-engine-load
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+    expectation:
+      expected: alert
+      summary: "mmc.exe loads the JScript engines jscript9.dll and jscript.dll"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1620]
