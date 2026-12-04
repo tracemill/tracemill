@@ -1,0 +1,72 @@
+type: job
+name: Windows Suspicious Defender Update Activity in INetCache
+detection:
+  source: escu
+  name: "ESCU - Windows Suspicious Defender Update Activity in INetCache - Rule"
+  id: 3e25f906-6319-44ad-ab9a-22d162eb3925
+description: |
+  Validates detection of a process outside the Defender directories writing
+  and deleting mpam-fe[1].exe in the user's INetCache. Sysmon EID 11 (File
+  Create) records a process, for example FunnyApp.exe on the user's Desktop,
+  writing mpam-fe[1].exe into a folder of
+  AppData\Local\Microsoft\Windows\INetCache\IE, and Sysmon EID 23 (File
+  Delete) records the same process deleting that file. The events record the
+  write and the deletion, not the file being run.
+
+mitre:
+  tactics: [privilege-escalation, command-and-control]
+  techniques: [T1068, T1105]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  user_name:          gen.username()
+  process_guid_raw:   gen.uuid()
+  process_guid:       "{${ref.process_guid_raw}}"
+  process_id:         gen.int(min=1000, max=19999)
+  write_record_id:    gen.int(min=5000, max=49999)
+  delete_record_id:   gen.int(min=50000, max=99999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/file-create/defender-update-package-inetcache-write
+    bindings:
+      domain_short:     ref.domain_short
+      domain_tld:       ref.domain_tld
+      computer:         ref.computer
+      user_name:        ref.user_name
+      process_guid_raw: ref.process_guid_raw
+      process_id:       ref.process_id
+      event_record_id:  ref.write_record_id
+    expectation:
+      expected: alert
+      summary: "FunnyApp.exe writes mpam-fe[1].exe into the user's INetCache"
+      mitre:
+        tactics: [privilege-escalation, command-and-control]
+        techniques: [T1068, T1105]
+      correlation:
+        dest:         ref.computer
+        process_guid: ref.process_guid
+        EventID:      "11"
+
+  - scenario: scenarios/windows/sysmon/file-delete/defender-update-package-inetcache-delete
+    bindings:
+      domain_short:     ref.domain_short
+      domain_tld:       ref.domain_tld
+      computer:         ref.computer
+      user_name:        ref.user_name
+      process_guid_raw: ref.process_guid_raw
+      process_id:       ref.process_id
+      event_record_id:  ref.delete_record_id
+    expectation:
+      expected: alert
+      summary: "FunnyApp.exe deletes mpam-fe[1].exe from the user's INetCache"
+      mitre:
+        tactics: [privilege-escalation, command-and-control]
+        techniques: [T1068, T1105]
+      correlation:
+        dest:         ref.computer
+        process_guid: ref.process_guid
+        EventID:      "23"
