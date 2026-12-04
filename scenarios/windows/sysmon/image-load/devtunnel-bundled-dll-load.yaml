@@ -1,0 +1,95 @@
+type: scenario
+description: |
+  The Microsoft Dev Tunnels command-line client starts and loads its own
+  bundled library. Sysmon EID 7 (Image Load) records devtunnel.exe, for
+  example installed per user by WinGet under the user's
+  AppData\Local\Microsoft\WinGet\Packages folder, loading devtunnel.dll from
+  the .NET single-file extraction folder under the user's temp directory
+  (AppData\Local\Temp\.net\devtunnel\<bundle id>), and the user the process
+  runs as. The library's version information names it devtunnel, product
+  Microsoft Visual Studio SaaS, company Microsoft, and the file is unsigned.
+  The event shows the client running, not which command it ran or whether a
+  tunnel was opened.
+tags: [eid7, devtunnel]
+mitre:
+  tactics: [command-and-control]
+  techniques: [T1090]
+
+state:
+  domain_short:        CORP
+  domain_tld:          local
+  domain_short_lower:  fn.lower(ref.domain_short)
+  domain_fqdn:         "${ref.domain_short_lower}.${ref.domain_tld}"
+  host_short:          gen.hostname(class=windows-workstation)
+  computer:            "${ref.host_short}.${ref.domain_fqdn}"
+  user_name:           localuser
+  user_short_name:     LOCALU~1
+  user:                "${ref.host_short}\\${ref.user_name}"
+  sysmon_pid:          gen.int(min=1000, max=4000)
+  sysmon_tid:          gen.int(min=1000, max=9999)
+  process_guid_raw:    fn.upper(gen.uuid())
+  process_guid:        "{${ref.process_guid_raw}}"
+  process_id:          gen.int(min=1000, max=9999)
+  event_record_id:     gen.int(min=100000, max=999999)
+  image:               "C:\\Users\\${ref.user_name}\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Microsoft.devtunnel_Microsoft.Winget.Source_8wekyb3d8bbwe\\devtunnel.exe"
+  image_loaded:        "C:\\Users\\${ref.user_short_name}\\AppData\\Local\\Temp\\.net\\devtunnel\\8ZUAWkQdgHLcrdOM4WIbDDZvRGKRiWM=\\devtunnel.dll"
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Sysmon
+            "@Guid": "{5770385F-C22A-43E0-BF4C-06F5698FFBD9}"
+          EventID: 7
+          Version: 3
+          Level: 4
+          Task: 7
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_tid
+          Channel: Microsoft-Windows-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.process_guid
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": Image
+              "#text": ref.image
+            - "@Name": ImageLoaded
+              "#text": ref.image_loaded
+            - "@Name": FileVersion
+              "#text": 1.0.1338.8851
+            - "@Name": Description
+              "#text": devtunnel
+            - "@Name": Product
+              "#text": Microsoft Visual Studio SaaS
+            - "@Name": Company
+              "#text": Microsoft
+            - "@Name": OriginalFileName
+              "#text": devtunnel.dll
+            - "@Name": Hashes
+              "#text": "MD5=4FD6E35DFDD1B993CE03BDB0AC47FD33,SHA256=C0513783D569051BDC230587729B1DA881F7032C2AD6E8FEDBBDCC61D813DA25,IMPHASH=00000000000000000000000000000000"
+            - "@Name": Signed
+              "#text": "false"
+            - "@Name": Signature
+              "#text": "-"
+            - "@Name": SignatureStatus
+              "#text": Unavailable
+            - "@Name": User
+              "#text": ref.user
