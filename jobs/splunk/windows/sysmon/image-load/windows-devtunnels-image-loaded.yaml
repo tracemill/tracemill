@@ -1,0 +1,34 @@
+type: job
+name: Windows Devtunnels Image Loaded
+detection:
+  source: escu
+  name: "ESCU - Windows Devtunnels Image Loaded - Rule"
+  id: 15bb8eb7-8e68-490b-9032-18f7adce53c7
+description: |
+  Validates detection of the Microsoft Dev Tunnels client running on a host:
+  Sysmon EID 7 (Image Load) records devtunnel.exe, for example installed per
+  user by WinGet, loading devtunnel.dll from the .NET single-file extraction
+  folder AppData\Local\Temp\.net\devtunnel under the user's profile.
+
+tags: [devtunnel]
+mitre:
+  tactics: [command-and-control]
+  techniques: [T1090]
+
+state:
+  domain_short: CORP
+  domain_tld:   local
+  host_short:   gen.hostname(class=windows-workstation)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/image-load/devtunnel-bundled-dll-load
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      host_short:   ref.host_short
+    expectation:
+      expected: alert
+      summary: "devtunnel.exe loads devtunnel.dll from its .NET extraction folder under Temp"
+      mitre:
+        tactics: [command-and-control]
+        techniques: [T1090]
