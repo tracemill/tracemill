@@ -1,0 +1,35 @@
+type: job
+name: Windows Unsigned DLL Side-Loading
+detection:
+  source: escu
+  name: "ESCU - Windows Unsigned DLL Side-Loading - Rule"
+  id: 5a83ce44-8e0f-4786-a775-8249a525c879
+description: |
+  Validates detection of an unsigned DLL loaded from a Windows system
+  directory: Sysmon EID 7 (Image Load) records a system program, for example
+  Dism.exe in C:\Windows\SysWOW64, loading a DLL from that directory, for
+  example dismcore.dll, that is unsigned (SignatureStatus Unavailable) and
+  carries no original file name.
+
+tags: [warzone-rat]
+mitre:
+  tactics: [persistence, privilege-escalation, defense-evasion]
+  techniques: [T1574.001]
+
+state:
+  domain_short: CORP
+  domain_tld:   local
+  host_short:   gen.hostname(class=windows-server)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/image-load/system-directory-unsigned-dll-load
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      host_short:   ref.host_short
+    expectation:
+      expected: alert
+      summary: "Dism.exe loads an unsigned dismcore.dll with no original file name from C:\\Windows\\SysWOW64"
+      mitre:
+        tactics: [persistence, privilege-escalation, defense-evasion]
+        techniques: [T1574.001]
