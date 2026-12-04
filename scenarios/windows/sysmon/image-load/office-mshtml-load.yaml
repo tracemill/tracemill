@@ -1,0 +1,85 @@
+type: scenario
+description: |
+  An Office application loads the MSHTML browser engine. Sysmon EID 7 (Image
+  Load) records an Office process, for example
+  C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE, loading
+  C:\Windows\System32\mshtml.dll, the Microsoft-signed HTML rendering library
+  of Internet Explorer. The event carries the library's original file name,
+  signature and hashes. The load shows that the process can render HTML
+  content, not what content it rendered or what that content did.
+tags: [eid7]
+mitre:
+  tactics: [initial-access]
+  techniques: [T1566.001]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  sysmon_pid:         gen.int(min=1000, max=4000)
+  sysmon_tid:         gen.int(min=1000, max=9999)
+  process_guid_raw:   fn.upper(gen.uuid())
+  process_guid:       "{${ref.process_guid_raw}}"
+  process_id:         gen.int(min=1000, max=9999)
+  event_record_id:    gen.int(min=5000, max=99999)
+  image:              "C:\\Program Files\\Microsoft Office\\root\\Office16\\WINWORD.EXE"
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Sysmon
+            "@Guid": "{5770385F-C22A-43E0-BF4C-06F5698FFBD9}"
+          EventID: 7
+          Version: 3
+          Level: 4
+          Task: 7
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_tid
+          Channel: Microsoft-Windows-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.process_guid
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": Image
+              "#text": ref.image
+            - "@Name": ImageLoaded
+              "#text": "C:\\Windows\\System32\\mshtml.dll"
+            - "@Name": FileVersion
+              "#text": "11.00.14393.4583 (rs1_release.210730-1850)"
+            - "@Name": Description
+              "#text": Microsoft (R) HTML Viewer
+            - "@Name": Product
+              "#text": Internet Explorer
+            - "@Name": Company
+              "#text": Microsoft Corporation
+            - "@Name": OriginalFileName
+              "#text": MSHTML.DLL
+            - "@Name": Hashes
+              "#text": "MD5=9FE307A03D416BAD04E4900A7204D6F6,SHA256=50E9F9F9BA859E2F8F3DB5452134B0D26444AC5EB3FD03F4A00FB303C58431BE"
+            - "@Name": Signed
+              "#text": "true"
+            - "@Name": Signature
+              "#text": Microsoft Windows
+            - "@Name": SignatureStatus
+              "#text": Valid
