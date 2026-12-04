@@ -1,0 +1,149 @@
+type: scenario
+description: |
+  The Microsoft Management Console loads the Windows JScript script engines.
+  Sysmon EID 7 (Image Load) records mmc.exe loading
+  C:\Windows\System32\jscript9.dll and then
+  C:\Windows\System32\jscript.dll, both Microsoft-signed JScript engine
+  libraries, into one mmc.exe process. The events show the script engines
+  mapped into mmc.exe, not what made mmc.exe load them or what script ran.
+tags: [eid7]
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1620]
+
+state:
+  domain_short:        CORP
+  domain_tld:          local
+  domain_short_lower:  fn.lower(ref.domain_short)
+  domain_fqdn:         "${ref.domain_short_lower}.${ref.domain_tld}"
+  host_short:          gen.hostname(class=windows-workstation)
+  host_short_lower:    fn.lower(ref.host_short)
+  host_short_upper:    fn.upper(ref.host_short)
+  computer:            "${ref.host_short_lower}.${ref.domain_fqdn}"
+  sysmon_pid:          gen.int(min=1000, max=4000)
+  sysmon_tid:          gen.int(min=1000, max=9999)
+  process_guid_raw:    fn.lower(gen.uuid())
+  process_guid:        "{${ref.process_guid_raw}}"
+  process_id:          gen.int(min=1000, max=9999)
+  jscript9_record_id:  gen.int(min=5000, max=49999)
+  jscript_record_id:   gen.int(min=50000, max=99999)
+  user_name:           Administrator
+  user:                "${ref.host_short_upper}\\${ref.user_name}"
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Sysmon
+            "@Guid": "{5770385f-c22a-43e0-bf4c-06f5698ffbd9}"
+          EventID: 7
+          Version: 3
+          Level: 4
+          Task: 7
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.jscript9_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_tid
+          Channel: Microsoft-Windows-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.process_guid
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": Image
+              "#text": "C:\\Windows\\System32\\mmc.exe"
+            - "@Name": ImageLoaded
+              "#text": "C:\\Windows\\System32\\jscript9.dll"
+            - "@Name": FileVersion
+              "#text": "11.00.20348.4050 (WinBuild.160101.0800)"
+            - "@Name": Description
+              "#text": "Microsoft ® JScript"
+            - "@Name": Product
+              "#text": "Internet Explorer"
+            - "@Name": Company
+              "#text": Microsoft Corporation
+            - "@Name": OriginalFileName
+              "#text": jscript9.dll
+            - "@Name": Hashes
+              "#text": "MD5=9A9A28484A6F5B70D4FEC9AEDA0B9781,SHA256=EDF2D16FDAE4F8A1E46D62F2CE42893DCB8A286B6C496973C0C3366D3EA1FDFA,IMPHASH=2859C6415FC9F0157214C4C7D9A0A4DC"
+            - "@Name": Signed
+              "#text": "true"
+            - "@Name": Signature
+              "#text": Microsoft Windows
+            - "@Name": SignatureStatus
+              "#text": Valid
+            - "@Name": User
+              "#text": ref.user
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Sysmon
+            "@Guid": "{5770385f-c22a-43e0-bf4c-06f5698ffbd9}"
+          EventID: 7
+          Version: 3
+          Level: 4
+          Task: 7
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.jscript_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_tid
+          Channel: Microsoft-Windows-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.process_guid
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": Image
+              "#text": "C:\\Windows\\System32\\mmc.exe"
+            - "@Name": ImageLoaded
+              "#text": "C:\\Windows\\System32\\jscript.dll"
+            - "@Name": FileVersion
+              "#text": "10.0.20348.4294"
+            - "@Name": Description
+              "#text": "Microsoft ® JScript"
+            - "@Name": Product
+              "#text": "Microsoft ® JScript"
+            - "@Name": Company
+              "#text": Microsoft Corporation
+            - "@Name": OriginalFileName
+              "#text": jscript.dll
+            - "@Name": Hashes
+              "#text": "MD5=CCEE03E1EF3CDFBBB47F775A3067E14A,SHA256=7F89E837E5EA3422EBD52200B9AC1EA48BB9D5403445A8D9C19EE548429AAB11,IMPHASH=4F653F4D3DC5B2A370D1BD0477434074"
+            - "@Name": Signed
+              "#text": "true"
+            - "@Name": Signature
+              "#text": Microsoft Windows
+            - "@Name": SignatureStatus
+              "#text": Valid
+            - "@Name": User
+              "#text": ref.user
