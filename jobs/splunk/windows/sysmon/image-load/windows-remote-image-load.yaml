@@ -1,0 +1,36 @@
+type: job
+name: Windows Remote Image Load
+detection:
+  source: escu
+  name: "ESCU - Windows Remote Image Load - Rule"
+  id: 041aaae4-03de-465c-b9cb-9ed0d1e10454
+description: |
+  Validates detection of an image loaded from a remote file share: Sysmon
+  EID 7 (Image Load) records a program, for example the Conti ransomware
+  executable, Conti.exe, loading its own unsigned executable image from a
+  UNC path, for example the SYSVOL scripts folder of a domain controller.
+tags: [conti]
+
+mitre:
+  tactics: [execution, privilege-escalation]
+  techniques: [T1129, T1059, T1068, T1203]
+
+state:
+  domain_short: CORP
+  domain_tld:   local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:  "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:     gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/image-load/remote-share-executable-image-load
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "Conti.exe is recorded loading its own image from the SYSVOL scripts share"
+      mitre:
+        tactics: [execution]
+        techniques: [T1129]
