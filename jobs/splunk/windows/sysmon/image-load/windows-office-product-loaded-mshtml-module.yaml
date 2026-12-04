@@ -1,0 +1,36 @@
+type: job
+name: Windows Office Product Loaded MSHTML Module
+detection:
+  source: escu
+  name: "ESCU - Windows Office Product Loaded MSHTML Module - Rule"
+  id: 4cc015c9-687c-40d2-adcc-46350f66e10c
+description: |
+  Validates detection of an Office application loading the MSHTML browser
+  engine: Sysmon EID 7 (Image Load) records an Office process, for example
+  C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE, loading
+  C:\Windows\System32\mshtml.dll, the Microsoft-signed HTML rendering library
+  of Internet Explorer.
+
+mitre:
+  tactics: [initial-access]
+  techniques: [T1566.001]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/image-load/office-mshtml-load
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "WINWORD.EXE loads the MSHTML library mshtml.dll"
+      mitre:
+        tactics: [initial-access]
+        techniques: [T1566.001]
