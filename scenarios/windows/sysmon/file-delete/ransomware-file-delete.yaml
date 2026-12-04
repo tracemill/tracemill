@@ -1,0 +1,83 @@
+type: scenario
+description: |
+  A ransomware process deletes a file from a user profile or another folder,
+  one file at a time. Sysmon EID 23 (File Delete) records a process, for
+  example clop.exe running from C:\Users\Public, deleting a document, image,
+  script, archive, log or settings file, for example desktop.ini in a user's
+  Documents folder, along with the user the process runs as, the MD5,
+  SHA256 and import hash of the deleted file, whether the file is an
+  executable, and whether Sysmon archived a copy of it. Each event records a
+  single deletion; a bulk run shows up as many of these events from one
+  process.
+tags: [eid23, clop]
+mitre:
+  tactics: [impact]
+  techniques: [T1485]
+
+state:
+  domain_short:        CORP
+  domain_tld:          local
+  domain_short_lower:  fn.lower(ref.domain_short)
+  domain_fqdn:         "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:            gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  sysmon_pid:          gen.int(min=1000, max=4000)
+  sysmon_tid:          gen.int(min=1000, max=9999)
+  process_guid_raw:    fn.upper(gen.uuid())
+  process_guid:        "{${ref.process_guid_raw}}"
+  process_id:          gen.int(min=1000, max=9999)
+  event_record_id:     gen.int(min=5000, max=999999)
+  user_name:           Administrator
+  user:                "${ref.domain_short}\\${ref.user_name}"
+  image:               "C:\\Users\\Public\\clop.exe"
+  target_filename:     "C:\\Users\\Administrator\\Documents\\desktop.ini"
+  file_hashes:         "MD5=ECF88F261853FE08D58E2E903220DA14,SHA256=CAFEC240D998E4B6E92AD1329CD417E8E9CBD73157488889FD93A542DE4A4844,IMPHASH=00000000000000000000000000000000"
+  is_executable:       "false"
+  archived:            "true"
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Sysmon
+            "@Guid": "{5770385F-C22A-43E0-BF4C-06F5698FFBD9}"
+          EventID: 23
+          Version: 5
+          Level: 4
+          Task: 23
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_tid
+          Channel: Microsoft-Windows-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.process_guid
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": User
+              "#text": ref.user
+            - "@Name": Image
+              "#text": ref.image
+            - "@Name": TargetFilename
+              "#text": ref.target_filename
+            - "@Name": Hashes
+              "#text": ref.file_hashes
+            - "@Name": IsExecutable
+              "#text": ref.is_executable
+            - "@Name": Archived
+              "#text": ref.archived
