@@ -1,0 +1,47 @@
+type: job
+name: Windows Hijack Execution Flow Version Dll Side Load
+detection:
+  source: escu
+  name: "ESCU - Windows Hijack Execution Flow Version Dll Side Load - Rule"
+  id: 8351340b-ac0e-41ec-8b07-dd01bf32d6ea
+description: |
+  Validates detection of version.dll side-loading: Sysmon EID 7 (Image Load)
+  records a process, for example D:\Onedrive_fotos.exe, running from a
+  directory outside the Windows system directories, loading an unsigned
+  version.dll from that same directory. A benign control models
+  C:\Windows\System32\svchost.exe loading the Microsoft-signed version.dll
+  from C:\Windows\System32.
+
+tags: [brute-ratel]
+mitre:
+  tactics: [persistence, privilege-escalation, defense-evasion]
+  techniques: [T1574.001]
+
+state:
+  domain_short: CORP
+  domain_tld:   local
+  host_short:   gen.hostname(class=windows-workstation)
+  control_record_id: gen.int(min=100000, max=199999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/image-load/version-dll-side-load
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      host_short:   ref.host_short
+    expectation:
+      expected: alert
+      summary: "D:\\Onedrive_fotos.exe loads an unsigned version.dll from its own directory"
+      mitre:
+        tactics: [persistence, privilege-escalation, defense-evasion]
+        techniques: [T1574.001]
+
+  - scenario: scenarios/windows/sysmon/image-load/system32-version-dll-load
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      host_short:   ref.host_short
+      event_record_id: ref.control_record_id
+    expectation:
+      expected: none
+      summary: "svchost.exe loads the signed version.dll from C:\\Windows\\System32"
