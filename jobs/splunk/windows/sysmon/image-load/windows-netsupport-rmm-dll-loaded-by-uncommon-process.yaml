@@ -1,0 +1,35 @@
+type: job
+name: Windows NetSupport RMM DLL Loaded By Uncommon Process
+detection:
+  source: escu
+  name: "ESCU - Windows NetSupport RMM DLL Loaded By Uncommon Process - Rule"
+  id: 125f96f9-6f34-418b-b868-c4a8d7fb865f
+description: |
+  Validates detection of the NetSupport Manager client loading its modules
+  outside Program Files: Sysmon EID 7 (Image Load) records the client, for
+  example client32.exe running from a Microsoft_Corporation folder under the
+  user's AppData\Local, loading PCICL32.DLL, PCICHEK.DLL, pcicapi.dll and
+  HTCTL32.DLL from that folder, each signed by NetSupport Ltd.
+
+tags: [netsupport]
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1036]
+
+state:
+  domain_short: CORP
+  domain_tld:   local
+  host_short:   gen.hostname(class=windows-workstation)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/image-load/netsupport-client-module-load
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      host_short:   ref.host_short
+    expectation:
+      expected: alert
+      summary: "client32.exe under AppData\\Local\\Microsoft_Corporation loads four NetSupport Ltd-signed modules"
+      mitre:
+        tactics: [command-and-control, defense-evasion]
+        techniques: [T1219, T1036]
