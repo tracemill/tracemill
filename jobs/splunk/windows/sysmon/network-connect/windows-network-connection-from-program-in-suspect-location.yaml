@@ -1,0 +1,36 @@
+type: job
+name: Windows Network Connection From Program In Suspect Location
+detection:
+  source: escu
+  name: "ESCU - Windows Network Connection From Program In Suspect Location - Rule"
+  id: 90fd571b-78d4-409e-a2de-0f0a80c75a84
+description: |
+  Validates detection of a program opening a network connection from an
+  unusual directory, for example a shared folder under C:\Users\Public. Sysmon
+  EID 3 (Network Connect) records the process at an image path, for example
+  C:\Users\Public\Documents\dsquery.exe, opening a connection, for example
+  TCP, to a destination port, for example 389 on the same host.
+
+mitre:
+  tactics: [exfiltration]
+  techniques: [T1011]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/network-connect/suspect-folder-program-connect
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "The process at C:\\Users\\Public\\Documents\\dsquery.exe opens a TCP connection to port 389 on the same host"
+      mitre:
+        tactics: [exfiltration]
+        techniques: [T1011]
