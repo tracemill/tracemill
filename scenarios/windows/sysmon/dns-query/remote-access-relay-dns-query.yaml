@@ -1,0 +1,77 @@
+type: scenario
+description: |
+  A remote-access agent resolves its vendor's relay host. Sysmon EID 22
+  (DnsQuery) records a remote-support client service, for example
+  ScreenConnect.ClientService.exe run from the user's application store under
+  AppData\Local\Apps\2.0, querying a relay host name, for example
+  instance-ffx0xs-relay.screenconnect.com, and the alias and address the
+  lookup returned.
+tags: [eid22, screenconnect]
+mitre:
+  tactics: [command-and-control]
+  techniques: [T1219]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  sysmon_pid:         gen.int(min=1000, max=4000)
+  sysmon_tid:         gen.int(min=1000, max=9999)
+  event_record_id:    gen.int(min=5000, max=9999999)
+  process_pid:        gen.int(min=4001, max=9999)
+  process_guid_raw:   fn.upper(gen.uuid())
+  process_guid:       "{${ref.process_guid_raw}}"
+  username:           gen.username()
+  user:               "NT AUTHORITY\\SYSTEM"
+  image:              "C:\\Users\\${ref.username}\\AppData\\Local\\Apps\\2.0\\570TKK0R.QDR\\28H545QZ.BH8\\scre..tion_25b0fbb6ef7eb094_0017.0009_86a5358e17526f84\\ScreenConnect.ClientService.exe"
+  query_name:         instance-ffx0xs-relay.screenconnect.com
+  query_status:       "0"
+  query_results:      "type:  5 server-nix3a88ddf7-relay.screenconnect.com;::ffff:147.28.146.44;"
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Sysmon
+            "@Guid": "{5770385F-C22A-43E0-BF4C-06F5698FFBD9}"
+          EventID: 22
+          Version: 5
+          Level: 4
+          Task: 22
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_tid
+          Channel: Microsoft-Windows-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.process_guid
+            - "@Name": ProcessId
+              "#text": ref.process_pid
+            - "@Name": QueryName
+              "#text": ref.query_name
+            - "@Name": QueryStatus
+              "#text": ref.query_status
+            - "@Name": QueryResults
+              "#text": ref.query_results
+            - "@Name": Image
+              "#text": ref.image
+            - "@Name": User
+              "#text": ref.user
