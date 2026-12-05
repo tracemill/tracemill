@@ -1,0 +1,37 @@
+type: job
+name: Windows Terminating Lsass Process
+detection:
+  source: escu
+  name: "ESCU - Windows Terminating Lsass Process - Rule"
+  id: 7ab3c319-a4e7-4211-9e8c-40a049d0dba6
+description: |
+  Validates detection of a process opening lsass.exe with the right to
+  terminate it. Sysmon EID 10 (ProcessAccess) records a program, for example
+  C:\Temp\doublezero_s.exe, opening C:\Windows\system32\lsass.exe with
+  PROCESS_TERMINATE access (0x1). The event shows the handle being granted
+  with the terminate right, not that lsass.exe was ended.
+tags: [double-zero-destructor]
+
+mitre:
+  tactics: [defense-impairment]
+  techniques: [T1685]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-access/lsass-terminate-access
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "doublezero_s.exe opens lsass.exe with PROCESS_TERMINATE access (0x1)"
+      mitre:
+        tactics: [defense-impairment]
+        techniques: [T1685]
