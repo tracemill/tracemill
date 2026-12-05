@@ -1,0 +1,57 @@
+type: job
+name: Windows Handle Duplication in Known UAC-Bypass Binaries
+detection:
+  source: escu
+  name: "ESCU - Windows Handle Duplication in Known UAC-Bypass Binaries - Rule"
+  id: d7369bf5-1315-4138-b927-2dd8bb8c1da7
+description: |
+  Validates detection of a process outside the excluded system and
+  application directories, for example C:\Temp\castlerat_SEMIFIX.exe,
+  requesting duplicate-handle access to a Windows binary known from UAC
+  bypasses: Sysmon EID 10 (ProcessAccess) records the process opening a
+  binary, for example C:\Windows\System32\ComputerDefaults.exe, with access
+  mask 0x12367b, which includes PROCESS_DUP_HANDLE (0x40). A benign control models
+  C:\Windows\system32\SppExtComObj.exe opening SLUI.exe with full access
+  (0x1fffff), a request from a source under the System32 directory.
+tags: [castle-rat]
+
+mitre:
+  tactics: [defense-evasion, privilege-escalation]
+  techniques: [T1134.001]
+
+state:
+  domain_short:      CORP
+  domain_tld:        local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:       "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:          gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  sysmon_pid:        gen.int(min=1000, max=4000)
+  sysmon_tid:        gen.int(min=1000, max=9999)
+  control_record_id: gen.int(min=100000, max=199999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-access/uac-bypass-binary-duplicate-handle-access
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+      sysmon_pid:   ref.sysmon_pid
+      sysmon_tid:   ref.sysmon_tid
+    expectation:
+      expected: alert
+      summary: "castlerat_SEMIFIX.exe opens ComputerDefaults.exe with GrantedAccess 0x12367b"
+      mitre:
+        tactics: [defense-evasion, privilege-escalation]
+        techniques: [T1134.001]
+
+  - scenario: scenarios/windows/sysmon/process-access/sppextcomobj-slui-access
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      sysmon_pid:      ref.sysmon_pid
+      sysmon_tid:      ref.sysmon_tid
+      event_record_id: ref.control_record_id
+    expectation:
+      expected: none
+      summary: "SppExtComObj.exe opens SLUI.exe with GrantedAccess 0x1fffff"
