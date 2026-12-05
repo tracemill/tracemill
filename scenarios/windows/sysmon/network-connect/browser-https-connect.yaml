@@ -1,0 +1,94 @@
+type: scenario
+description: |
+  A web browser connects to port 443 on a remote host. Sysmon EID 3
+  (Network Connect) records a browser process, for example
+  C:\Program Files\Mozilla Firefox\firefox.exe, opening an outbound
+  connection over TCP or UDP to port 443 (https) on a remote address, for
+  example 34.117.237.239. Each event records a single connection.
+tags: [eid3]
+
+state:
+  domain_short:        CORP
+  domain_tld:          local
+  domain_short_lower:  fn.lower(ref.domain_short)
+  domain_fqdn:         "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:            gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  sysmon_pid:          gen.int(min=1000, max=4000)
+  sysmon_tid:          gen.int(min=1000, max=4999)
+  process_guid_raw:    fn.upper(gen.uuid())
+  process_guid:        "{${ref.process_guid_raw}}"
+  process_id:          gen.int(min=5000, max=9999)
+  event_record_id:     gen.int(min=5000, max=999999)
+  user_name:           gen.username()
+  user:                "${ref.domain_short}\\${ref.user_name}"
+  image:               "C:\\Program Files\\Mozilla Firefox\\firefox.exe"
+  source_ip_octet:     gen.int(min=10, max=250)
+  source_ip:           "10.0.1.${ref.source_ip_octet}"
+  source_port:         gen.int(min=49152, max=65535)
+  protocol:            tcp
+  dest_ip:             "34.117.237.239"
+  dest_hostname:       "239.237.117.34.bc.googleusercontent.com"
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Sysmon
+            "@Guid": "{5770385F-C22A-43E0-BF4C-06F5698FFBD9}"
+          EventID: 3
+          Version: 5
+          Level: 4
+          Task: 3
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_tid
+          Channel: Microsoft-Windows-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.process_guid
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": Image
+              "#text": ref.image
+            - "@Name": User
+              "#text": ref.user
+            - "@Name": Protocol
+              "#text": ref.protocol
+            - "@Name": Initiated
+              "#text": "true"
+            - "@Name": SourceIsIpv6
+              "#text": "false"
+            - "@Name": SourceIp
+              "#text": ref.source_ip
+            - "@Name": SourceHostname
+              "#text": ref.computer
+            - "@Name": SourcePort
+              "#text": ref.source_port
+            - "@Name": SourcePortName
+              "#text": "-"
+            - "@Name": DestinationIsIpv6
+              "#text": "false"
+            - "@Name": DestinationIp
+              "#text": ref.dest_ip
+            - "@Name": DestinationHostname
+              "#text": ref.dest_hostname
+            - "@Name": DestinationPort
+              "#text": 443
+            - "@Name": DestinationPortName
+              "#text": https
