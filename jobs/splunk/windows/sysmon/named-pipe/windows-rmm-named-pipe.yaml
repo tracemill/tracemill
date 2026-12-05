@@ -1,0 +1,88 @@
+type: job
+name: Windows RMM Named Pipe
+detection:
+  source: escu
+  name: "ESCU - Windows RMM Named Pipe - Rule"
+  id: c07c7138-edf5-4a16-8b24-3842599235bf
+description: |
+  Validates detection of named pipes that remote monitoring and management
+  products use. Sysmon EID 17 (Pipe Created) records an AnyDesk binary, for
+  example AnyDesk-ad_b8144d09.exe, creating \adprinterpipe and a Parsec
+  service binary, for example pservice.exe, creating a named pipe, for
+  example \PARSEC-NP, and Sysmon EID 18 (Pipe Connected) records
+  parsecd.exe connecting to \PARSEC-NP. The events show local pipes, not a
+  remote session to the host.
+
+mitre:
+  tactics: [execution, defense-evasion, privilege-escalation, lateral-movement]
+  techniques: [T1559, T1021.002, T1055]
+
+state:
+  domain_short:            CORP
+  domain_tld:              local
+  domain_short_lower:      fn.lower(ref.domain_short)
+  domain_fqdn:             "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:                gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  sysmon_pid:              gen.int(min=1000, max=3999)
+  sysmon_tid:              gen.int(min=1000, max=9999)
+  anydesk_pid:             gen.int(min=4000, max=6999)
+  anydesk_guid:            fn.upper(gen.uuid())
+  anydesk_record_id:       gen.int(min=5000, max=34999)
+  service_pid:             gen.int(min=7000, max=9499)
+  service_guid:            fn.upper(gen.uuid())
+  service_record_id:       gen.int(min=35000, max=64999)
+  client_pid:              gen.int(min=9500, max=12000)
+  client_guid:             fn.upper(gen.uuid())
+  client_record_id:        gen.int(min=65000, max=99999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/named-pipe/anydesk-pipe-create
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      sysmon_pid:      ref.sysmon_pid
+      sysmon_tid:      ref.sysmon_tid
+      process_pid:     ref.anydesk_pid
+      process_guid:    ref.anydesk_guid
+      event_record_id: ref.anydesk_record_id
+    expectation:
+      expected: alert
+      summary: "An AnyDesk binary creates \\adprinterpipe"
+      mitre:
+        tactics: [command-and-control]
+        techniques: [T1219]
+
+  - scenario: scenarios/windows/sysmon/named-pipe/parsec-service-pipe-create
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      sysmon_pid:      ref.sysmon_pid
+      sysmon_tid:      ref.sysmon_tid
+      process_pid:     ref.service_pid
+      process_guid:    ref.service_guid
+      event_record_id: ref.service_record_id
+    expectation:
+      expected: alert
+      summary: "pservice.exe creates \\PARSEC-NP"
+      mitre:
+        tactics: [execution]
+        techniques: [T1559]
+
+  - scenario: scenarios/windows/sysmon/named-pipe/parsec-client-pipe-connect
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      sysmon_pid:      ref.sysmon_pid
+      sysmon_tid:      ref.sysmon_tid
+      process_pid:     ref.client_pid
+      process_guid:    ref.client_guid
+      event_record_id: ref.client_record_id
+    expectation:
+      expected: alert
+      summary: "parsecd.exe connects to \\PARSEC-NP"
+      mitre:
+        tactics: [execution]
+        techniques: [T1559]
