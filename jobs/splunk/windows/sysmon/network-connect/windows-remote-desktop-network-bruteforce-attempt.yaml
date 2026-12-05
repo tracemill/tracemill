@@ -1,0 +1,49 @@
+type: job
+name: Windows Remote Desktop Network Bruteforce Attempt
+detection:
+  source: escu
+  name: "ESCU - Windows Remote Desktop Network Bruteforce Attempt - Rule"
+  id: 908bf0d5-0983-4afd-b6a4-e9eb5d361a7d
+description: |
+  Validates detection of a burst of Remote Desktop connections from one
+  address to one host: Sysmon EID 3 (Network Connect) records svchost.exe,
+  running as NETWORK SERVICE, accepting more than ten inbound TCP connections
+  on port 3389 from the same remote address, for example a public internet
+  address, using ephemeral source ports, in a short window.
+
+mitre:
+  tactics: [credential-access]
+  techniques: [T1110.001]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  target_host:        gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  target_ip:          gen.ipv4(class=private)
+  attacker_ip:        gen.ipv4()
+  sysmon_pid:         gen.int(min=500, max=1500)
+  sysmon_tid:         gen.int(min=2000, max=9999)
+  rdp_guid_raw:       gen.uuid()
+  rdp_process_id:     gen.int(min=300, max=499)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/network-connect/rdp-inbound-connection
+    loop: 15
+    bindings:
+      domain_short:     ref.domain_short
+      domain_tld:       ref.domain_tld
+      computer:         ref.target_host
+      dest_ip:          ref.target_ip
+      source_ip:        ref.attacker_ip
+      sysmon_pid:       ref.sysmon_pid
+      sysmon_tid:       ref.sysmon_tid
+      process_guid_raw: ref.rdp_guid_raw
+      process_id:       ref.rdp_process_id
+    expectation:
+      expected: alert
+      summary: "More than ten inbound RDP connections on port 3389 from one address to one host"
+      mitre:
+        tactics: [credential-access]
+        techniques: [T1110.001]
