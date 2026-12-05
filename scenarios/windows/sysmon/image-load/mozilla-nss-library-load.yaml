@@ -1,6 +1,6 @@
 type: scenario
 description: |
-  A process that is not a Mozilla application loads Mozilla's NSS libraries
+  A process that is not a Mozilla application loads mozglue.dll and nss3.dll
   from the Firefox install directory. Sysmon EID 7 (Image Load) records one
   process, for example C:\Windows\System32\regsvr32.exe, loading
   mozglue.dll and then nss3.dll from C:\Program Files\Mozilla Firefox, both
