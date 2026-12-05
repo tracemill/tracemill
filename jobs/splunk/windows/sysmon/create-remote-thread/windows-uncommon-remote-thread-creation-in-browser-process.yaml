@@ -1,0 +1,55 @@
+type: job
+name: Windows Uncommon Remote Thread Creation In Browser Process
+detection:
+  source: escu
+  name: "ESCU - Windows Uncommon Remote Thread Creation In Browser Process - Rule"
+  id: 634cce27-a3a6-4079-b0d6-3ced361a0aa9
+description: |
+  Validates detection of a Windows host process creating a thread inside a
+  web browser: Sysmon EID 8 (CreateRemoteThread) records a source process,
+  for example a 32-bit wermgr.exe running from SysWOW64 or
+  C:\Windows\System32\rundll32.exe, starting a new thread inside a browser
+  process, for example the Firefox browser firefox.exe, with no start module
+  or start function resolved for the thread's start address.
+tags: [qakbot, icedid]
+
+mitre:
+  tactics: [defense-evasion, privilege-escalation]
+  techniques: [T1055.001]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  attack_record_id_2: gen.int(min=200000, max=299999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/create-remote-thread/wermgr-remote-thread-injection
+    bindings:
+      domain_short:  ref.domain_short
+      domain_tld:    ref.domain_tld
+      computer:      ref.computer
+      target_image:  "C:\\Program Files\\Mozilla Firefox\\firefox.exe"
+      start_address: "0x0000000000500000"
+    expectation:
+      expected: alert
+      summary: "wermgr.exe creates a remote thread inside firefox.exe"
+      mitre:
+        tactics: [defense-evasion, privilege-escalation]
+        techniques: [T1055.002]
+
+  - scenario: scenarios/windows/sysmon/create-remote-thread/rundll32-remote-thread
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      target_image:    "C:\\Program Files\\Mozilla Firefox\\firefox.exe"
+      event_record_id: ref.attack_record_id_2
+    expectation:
+      expected: alert
+      summary: "rundll32.exe creates a remote thread inside firefox.exe"
+      mitre:
+        tactics: [defense-evasion, privilege-escalation]
+        techniques: [T1055]
