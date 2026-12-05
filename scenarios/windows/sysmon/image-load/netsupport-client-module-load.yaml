@@ -1,0 +1,271 @@
+type: scenario
+description: |
+  A NetSupport Manager client loads four signed modules from its own
+  directory outside Program Files. For example, client32.exe runs from the
+  Microsoft_Corporation folder under the user's AppData\Local, a name that
+  imitates a Microsoft folder. Sysmon
+  EID 7 (Image Load) records the client loading four NetSupport modules from
+  that same folder (PCICL32.DLL, PCICHEK.DLL, pcicapi.dll and HTCTL32.DLL),
+  each from company NetSupport Ltd with a valid NetSupport Ltd signature,
+  and the user the process runs as, for example localuser. The events show
+  the client running with its modules loaded, not which connections it then
+  made or who controlled it.
+tags: [eid7, netsupport]
+mitre:
+  tactics: [command-and-control, defense-evasion]
+  techniques: [T1219, T1036]
+
+state:
+  domain_short:        CORP
+  domain_tld:          local
+  domain_short_lower:  fn.lower(ref.domain_short)
+  domain_fqdn:         "${ref.domain_short_lower}.${ref.domain_tld}"
+  host_short:          gen.hostname(class=windows-workstation)
+  computer:            "${ref.host_short}.${ref.domain_fqdn}"
+  user_name:           localuser
+  user:                "${ref.host_short}\\${ref.user_name}"
+  sysmon_pid:          gen.int(min=1000, max=4000)
+  sysmon_tid:          gen.int(min=1000, max=9999)
+  process_guid_raw:    fn.upper(gen.uuid())
+  process_guid:        "{${ref.process_guid_raw}}"
+  process_id:          gen.int(min=1000, max=9999)
+  pcicl32_record_id:   gen.int(min=5000, max=2499999)
+  pcichek_record_id:   gen.int(min=2500000, max=4999999)
+  pcicapi_record_id:   gen.int(min=5000000, max=7499999)
+  htctl32_record_id:   gen.int(min=7500000, max=9999999)
+  client_dir:          "C:\\Users\\${ref.user_name}\\AppData\\Local\\Microsoft_Corporation"
+  image:               "${ref.client_dir}\\client32.exe"
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Sysmon
+            "@Guid": "{5770385F-C22A-43E0-BF4C-06F5698FFBD9}"
+          EventID: 7
+          Version: 3
+          Level: 4
+          Task: 7
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.pcicl32_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_tid
+          Channel: Microsoft-Windows-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.process_guid
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": Image
+              "#text": ref.image
+            - "@Name": ImageLoaded
+              "#text": "${ref.client_dir}\\PCICL32.DLL"
+            - "@Name": FileVersion
+              "#text": V12.01F14
+            - "@Name": Description
+              "#text": NetSupport Client DLL
+            - "@Name": Product
+              "#text": NetSupport Manager
+            - "@Name": Company
+              "#text": NetSupport Ltd
+            - "@Name": OriginalFileName
+              "#text": pcicl32.dll
+            - "@Name": Hashes
+              "#text": "MD5=E7B92529EA10176FE35BA73FA4EDEF74,SHA256=B6D4AD0231941E0637485AC5833E0FDC75DB35289B54E70F3858B70D36D04C80,IMPHASH=7F297F58F58327BC427917A932AA9F1D"
+            - "@Name": Signed
+              "#text": "true"
+            - "@Name": Signature
+              "#text": NetSupport Ltd
+            - "@Name": SignatureStatus
+              "#text": Valid
+            - "@Name": User
+              "#text": ref.user
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Sysmon
+            "@Guid": "{5770385F-C22A-43E0-BF4C-06F5698FFBD9}"
+          EventID: 7
+          Version: 3
+          Level: 4
+          Task: 7
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.pcichek_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_tid
+          Channel: Microsoft-Windows-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.process_guid
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": Image
+              "#text": ref.image
+            - "@Name": ImageLoaded
+              "#text": "${ref.client_dir}\\PCICHEK.DLL"
+            - "@Name": FileVersion
+              "#text": V12.01D
+            - "@Name": Description
+              "#text": NetSupport pcichek
+            - "@Name": Product
+              "#text": NetSupport Manager
+            - "@Name": Company
+              "#text": NetSupport Ltd
+            - "@Name": OriginalFileName
+              "#text": pcichek.dll
+            - "@Name": Hashes
+              "#text": "MD5=3AABCD7C81425B3B9327A2BF643251C6,SHA256=0CFF893B1E7716D09FB74B7A0313B78A09F3F48C586D31FC5F830BD72CE8331F,IMPHASH=56E17186EFEB24A70224BC24DCED0A14"
+            - "@Name": Signed
+              "#text": "true"
+            - "@Name": Signature
+              "#text": NetSupport Ltd
+            - "@Name": SignatureStatus
+              "#text": Valid
+            - "@Name": User
+              "#text": ref.user
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Sysmon
+            "@Guid": "{5770385F-C22A-43E0-BF4C-06F5698FFBD9}"
+          EventID: 7
+          Version: 3
+          Level: 4
+          Task: 7
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.pcicapi_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_tid
+          Channel: Microsoft-Windows-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.process_guid
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": Image
+              "#text": ref.image
+            - "@Name": ImageLoaded
+              "#text": "${ref.client_dir}\\pcicapi.dll"
+            - "@Name": FileVersion
+              "#text": V12.01
+            - "@Name": Description
+              "#text": NetSupport pcicapi
+            - "@Name": Product
+              "#text": NetSupport Manager
+            - "@Name": Company
+              "#text": NetSupport Ltd
+            - "@Name": OriginalFileName
+              "#text": pcicapi.dll
+            - "@Name": Hashes
+              "#text": "MD5=67C53A770390E8C038060A1921C20DA9,SHA256=2DFDC169DFC27462ADC98DDE39306DE8D0526DCF4577A1A486C2EEF447300689,IMPHASH=ED0CE27E638FBBCEE69202081B0DEE2D"
+            - "@Name": Signed
+              "#text": "true"
+            - "@Name": Signature
+              "#text": NetSupport Ltd
+            - "@Name": SignatureStatus
+              "#text": Valid
+            - "@Name": User
+              "#text": ref.user
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Sysmon
+            "@Guid": "{5770385F-C22A-43E0-BF4C-06F5698FFBD9}"
+          EventID: 7
+          Version: 3
+          Level: 4
+          Task: 7
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.htctl32_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_tid
+          Channel: Microsoft-Windows-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.process_guid
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": Image
+              "#text": ref.image
+            - "@Name": ImageLoaded
+              "#text": "${ref.client_dir}\\HTCTL32.DLL"
+            - "@Name": FileVersion
+              "#text": V12.01F14
+            - "@Name": Description
+              "#text": NetSupport HTTP Transport
+            - "@Name": Product
+              "#text": NetSupport Manager
+            - "@Name": Company
+              "#text": NetSupport Ltd
+            - "@Name": OriginalFileName
+              "#text": htctl32.dll
+            - "@Name": Hashes
+              "#text": "MD5=051CDB6AC8E168D178E35489B6DA4C74,SHA256=6562585009F15155EEA9A489E474CEBC4DD2A01A26D846FDD1B93FDC24B0C269,IMPHASH=6BA08298DD09EA8E41AB7285D3183BBA"
+            - "@Name": Signed
+              "#text": "true"
+            - "@Name": Signature
+              "#text": NetSupport Ltd
+            - "@Name": SignatureStatus
+              "#text": Valid
+            - "@Name": User
+              "#text": ref.user
