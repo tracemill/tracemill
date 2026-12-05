@@ -1,0 +1,80 @@
+type: scenario
+description: |
+  A process opens a handle to lsass.exe with the right to terminate it.
+  Sysmon EID 10 (ProcessAccess) records a program, for example
+  C:\Temp\doublezero_s.exe, opening C:\Windows\system32\lsass.exe with
+  PROCESS_TERMINATE access (0x1) from a call stack that runs through the .NET
+  Framework System.ni.dll native image. The event shows the handle being
+  granted with the terminate right, not that lsass.exe was ended.
+tags: [eid10, double-zero-destructor]
+mitre:
+  tactics: [defense-impairment]
+  techniques: [T1685]
+
+state:
+  domain_short:        CORP
+  domain_tld:          local
+  domain_short_lower:  fn.lower(ref.domain_short)
+  domain_fqdn:         "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:            gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  sysmon_pid:          gen.int(min=1000, max=4000)
+  sysmon_tid:          gen.int(min=1000, max=9999)
+  event_record_id:     gen.int(min=5000, max=99999)
+  source_guid_raw:     fn.upper(gen.uuid())
+  source_process_guid: "{${ref.source_guid_raw}}"
+  source_pid:          gen.int(min=4100, max=12000)
+  source_tid:          gen.int(min=1000, max=9999)
+  target_guid_raw:     fn.upper(gen.uuid())
+  target_process_guid: "{${ref.target_guid_raw}}"
+  target_pid:          gen.int(min=500, max=999)
+  source_image:        C:\Temp\doublezero_s.exe
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Sysmon
+            "@Guid": "{5770385F-C22A-43E0-BF4C-06F5698FFBD9}"
+          EventID: 10
+          Version: 3
+          Level: 4
+          Task: 10
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_tid
+          Channel: Microsoft-Windows-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": SourceProcessGUID
+              "#text": ref.source_process_guid
+            - "@Name": SourceProcessId
+              "#text": ref.source_pid
+            - "@Name": SourceThreadId
+              "#text": ref.source_tid
+            - "@Name": SourceImage
+              "#text": ref.source_image
+            - "@Name": TargetProcessGUID
+              "#text": ref.target_process_guid
+            - "@Name": TargetProcessId
+              "#text": ref.target_pid
+            - "@Name": TargetImage
+              "#text": C:\Windows\system32\lsass.exe
+            - "@Name": GrantedAccess
+              "#text": "0x1"
+            - "@Name": CallTrace
+              "#text": "C:\\Windows\\SYSTEM32\\ntdll.dll+a6144|C:\\Windows\\System32\\KERNELBASE.dll+221bd|C:\\Windows\\assembly\\NativeImages_v4.0.30319_64\\System\\522db9cf6340db20d9ce58752dffc3b3\\System.ni.dll+381e70|C:\\Windows\\assembly\\NativeImages_v4.0.30319_64\\System\\522db9cf6340db20d9ce58752dffc3b3\\System.ni.dll+2fa12e|C:\\Windows\\assembly\\NativeImages_v4.0.30319_64\\System\\522db9cf6340db20d9ce58752dffc3b3\\System.ni.dll+2f8cd5|C:\\Windows\\assembly\\NativeImages_v4.0.30319_64\\System\\522db9cf6340db20d9ce58752dffc3b3\\System.ni.dll+94a59f|UNKNOWN(00007FF93AB21EE7)"
