@@ -1,0 +1,36 @@
+type: job
+name: Windows Unusual Process Load Mozilla NSS-Mozglue Module
+detection:
+  source: escu
+  name: "ESCU - Windows Unusual Process Load Mozilla NSS-Mozglue Module - Rule"
+  id: 1a7e7650-b81d-492e-99d4-d5ab633afbdd
+description: |
+  Validates detection of a process outside the known application paths
+  loading either mozglue.dll or nss3.dll: Sysmon EID 7 (Image Load) records one
+  process, for example C:\Windows\System32\regsvr32.exe, loading mozglue.dll
+  and then nss3.dll from C:\Program Files\Mozilla Firefox, both signed by
+  Mozilla Corporation.
+
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1218.003]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/image-load/mozilla-nss-library-load
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "regsvr32.exe loads mozglue.dll and nss3.dll from the Firefox install directory"
+      mitre:
+        tactics: [credential-access]
+        techniques: [T1555.003]

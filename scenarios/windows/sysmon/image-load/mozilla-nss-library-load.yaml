@@ -1,0 +1,150 @@
+type: scenario
+description: |
+  A process that is not a Mozilla application loads Mozilla's NSS libraries
+  from the Firefox install directory. Sysmon EID 7 (Image Load) records one
+  process, for example C:\Windows\System32\regsvr32.exe, loading
+  mozglue.dll and then nss3.dll from C:\Program Files\Mozilla Firefox, both
+  signed by Mozilla Corporation. NSS (Network Security Services) is the
+  library set Firefox uses to encrypt and decrypt its saved logins. The events
+  show both libraries mapped into the same process.
+tags: [eid7]
+mitre:
+  tactics: [credential-access]
+  techniques: [T1555.003]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  user:               Administrator
+  user_qualified:     "${ref.domain_short}\\${ref.user}"
+  sysmon_pid:         gen.int(min=1000, max=4000)
+  mozglue_tid:        gen.int(min=1000, max=9999)
+  nss3_tid:           gen.int(min=1000, max=9999)
+  process_guid_raw:   fn.upper(gen.uuid())
+  process_guid:       "{${ref.process_guid_raw}}"
+  process_id:         gen.int(min=1000, max=9999)
+  mozglue_record_id:  gen.int(min=5000, max=49999)
+  nss3_record_id:     gen.int(min=50000, max=99999)
+  image:              "C:\\Windows\\System32\\regsvr32.exe"
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Sysmon
+            "@Guid": "{5770385F-C22A-43E0-BF4C-06F5698FFBD9}"
+          EventID: 7
+          Version: 3
+          Level: 4
+          Task: 7
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.mozglue_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.mozglue_tid
+          Channel: Microsoft-Windows-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.process_guid
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": Image
+              "#text": ref.image
+            - "@Name": ImageLoaded
+              "#text": "C:\\Program Files\\Mozilla Firefox\\mozglue.dll"
+            - "@Name": FileVersion
+              "#text": "140.0.2"
+            - "@Name": Description
+              "#text": "-"
+            - "@Name": Product
+              "#text": Firefox
+            - "@Name": Company
+              "#text": Mozilla Foundation
+            - "@Name": OriginalFileName
+              "#text": mozglue.dll
+            - "@Name": Hashes
+              "#text": "MD5=84D944776FEACD59B2A2868148F7C920,SHA256=5763AD9BDBF2BBD99F69E368272AB081A232FF6CF941EE86CEE1D6DBC3DABB24,IMPHASH=81AA5A37CAD2968E4112F24B98802C57"
+            - "@Name": Signed
+              "#text": "true"
+            - "@Name": Signature
+              "#text": Mozilla Corporation
+            - "@Name": SignatureStatus
+              "#text": Valid
+            - "@Name": User
+              "#text": ref.user_qualified
+
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Sysmon
+            "@Guid": "{5770385F-C22A-43E0-BF4C-06F5698FFBD9}"
+          EventID: 7
+          Version: 3
+          Level: 4
+          Task: 7
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.nss3_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.nss3_tid
+          Channel: Microsoft-Windows-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.process_guid
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": Image
+              "#text": ref.image
+            - "@Name": ImageLoaded
+              "#text": "C:\\Program Files\\Mozilla Firefox\\nss3.dll"
+            - "@Name": FileVersion
+              "#text": "140.0.2"
+            - "@Name": Description
+              "#text": "-"
+            - "@Name": Product
+              "#text": Firefox
+            - "@Name": Company
+              "#text": Mozilla Foundation
+            - "@Name": OriginalFileName
+              "#text": nss3.dll
+            - "@Name": Hashes
+              "#text": "MD5=8AD2A87A66981881816D89717EF0FD65,SHA256=144088F88AD4515C98DEACEA6F65DF16EBBED1FF9C20846E588C4C75E3347C45,IMPHASH=B4F1EA783444AE7E30180244D35FF843"
+            - "@Name": Signed
+              "#text": "true"
+            - "@Name": Signature
+              "#text": Mozilla Corporation
+            - "@Name": SignatureStatus
+              "#text": Valid
+            - "@Name": User
+              "#text": ref.user_qualified
