@@ -1,0 +1,92 @@
+type: scenario
+description: |
+  A process outside the system and application directories opens a Windows
+  binary known from UAC bypasses with the right to duplicate its handles.
+  Sysmon EID 10 (ProcessAccess) records a process, for example
+  C:\Temp\castlerat_SEMIFIX.exe, opening a binary, for example
+  C:\Windows\System32\ComputerDefaults.exe, with access mask 0x12367b,
+  which includes PROCESS_DUP_HANDLE (0x40) and memory read and write rights.
+  The call stack can include, for example, frames from the source
+  executable, KERNELBASE.dll and ntdll.dll, and Sysmon records the same
+  account for both processes. The event records the handle request, not
+  which handles were duplicated afterwards.
+tags: [eid10, castle-rat]
+mitre:
+  tactics: [defense-evasion, privilege-escalation]
+  techniques: [T1134.001]
+
+state:
+  domain_short:        CORP
+  domain_tld:          local
+  domain_short_lower:  fn.lower(ref.domain_short)
+  domain_fqdn:         "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:            gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  sysmon_pid:          gen.int(min=1000, max=4000)
+  sysmon_tid:          gen.int(min=1000, max=9999)
+  source_guid_raw:     fn.upper(gen.uuid())
+  source_process_guid: "{${ref.source_guid_raw}}"
+  source_pid:          gen.int(min=1000, max=9999)
+  source_tid:          gen.int(min=1000, max=9999)
+  target_guid_raw:     fn.upper(gen.uuid())
+  target_process_guid: "{${ref.target_guid_raw}}"
+  target_pid:          gen.int(min=1000, max=9999)
+  event_record_id:     gen.int(min=5000, max=99999)
+  user_name:           Administrator
+  user:                "${ref.domain_short}\\${ref.user_name}"
+  source_image:        "C:\\Temp\\castlerat_SEMIFIX.exe"
+  target_image:        "C:\\Windows\\System32\\ComputerDefaults.exe"
+  call_trace:          "C:\\Windows\\SYSTEM32\\ntdll.dll+a9824|C:\\Windows\\System32\\KERNELBASE.dll+c4405|${ref.source_image}+1575|${ref.source_image}+1f4b|${ref.source_image}+217de|C:\\Windows\\System32\\KERNEL32.DLL+84d4|C:\\Windows\\SYSTEM32\\ntdll.dll+51a11"
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Sysmon
+            "@Guid": "{5770385F-C22A-43E0-BF4C-06F5698FFBD9}"
+          EventID: 10
+          Version: 3
+          Level: 4
+          Task: 10
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_tid
+          Channel: Microsoft-Windows-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": SourceProcessGUID
+              "#text": ref.source_process_guid
+            - "@Name": SourceProcessId
+              "#text": ref.source_pid
+            - "@Name": SourceThreadId
+              "#text": ref.source_tid
+            - "@Name": SourceImage
+              "#text": ref.source_image
+            - "@Name": TargetProcessGUID
+              "#text": ref.target_process_guid
+            - "@Name": TargetProcessId
+              "#text": ref.target_pid
+            - "@Name": TargetImage
+              "#text": ref.target_image
+            - "@Name": GrantedAccess
+              "#text": "0x12367b"
+            - "@Name": CallTrace
+              "#text": ref.call_trace
+            - "@Name": SourceUser
+              "#text": ref.user
+            - "@Name": TargetUser
+              "#text": ref.user
