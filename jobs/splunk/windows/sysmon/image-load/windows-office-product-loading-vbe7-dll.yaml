@@ -1,0 +1,36 @@
+type: job
+name: Windows Office Product Loading VBE7 DLL
+detection:
+  source: escu
+  name: "ESCU - Windows Office Product Loading VBE7 DLL - Rule"
+  id: 7cfec906-2697-43f7-898b-83634a051d9a
+description: |
+  Validates detection of an Office application loading the Visual Basic for
+  Applications engine: Sysmon EID 7 (Image Load) records an Office process,
+  for example C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE,
+  loading VBE7.DLL, the Microsoft-signed VBA runtime that runs macro code in
+  a document.
+
+mitre:
+  tactics: [initial-access]
+  techniques: [T1566.001]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/image-load/office-vbe7-load
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "WINWORD.EXE loads the VBA engine VBE7.DLL"
+      mitre:
+        tactics: [initial-access]
+        techniques: [T1566.001]
