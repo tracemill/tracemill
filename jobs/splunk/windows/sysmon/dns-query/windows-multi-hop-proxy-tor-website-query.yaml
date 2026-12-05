@@ -1,0 +1,36 @@
+type: job
+name: Windows Multi hop Proxy TOR Website Query
+detection:
+  source: escu
+  name: "ESCU - Windows Multi hop Proxy TOR Website Query - Rule"
+  id: 4c2d198b-da58-48d7-ba27-9368732d0054
+description: |
+  Validates detection of a process resolving a Tor-related host name: Sysmon
+  EID 22 (DnsQuery) records a process, for example
+  C:\Temp\agent_tesla-deob.exe, querying a Tor-related host name, for example
+  www.theonionrouter.com, and the address the lookup returned.
+tags: [agent-tesla]
+
+mitre:
+  tactics: [command-and-control]
+  techniques: [T1071.003]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/dns-query/tor-website-dns-query
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "agent_tesla-deob.exe resolves www.theonionrouter.com"
+      mitre:
+        tactics: [command-and-control]
+        techniques: [T1090.003]
