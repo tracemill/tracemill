@@ -1,0 +1,66 @@
+type: job
+name: Windows Process Injection into Commonly Abused Processes
+detection:
+  source: escu
+  name: "ESCU - Windows Process Injection into Commonly Abused Processes - Rule"
+  id: 1e1dedc6-f6f3-41a0-9dd7-a1245904fe75
+description: |
+  Validates detection of a process outside the Windows system directories
+  opening a commonly abused process with rights that allow injection. Sysmon
+  EID 10 (ProcessAccess) records a process, for example
+  ILL_UNBLINKING.exe in a user's Downloads folder, opening a process,
+  for example c:\windows\system32\notepad.exe, with the full-access mask
+  (GrantedAccess 0x1fffff) and then with PROCESS_DUP_HANDLE (GrantedAccess
+  0x40). A benign control models C:\Windows\system32\svchost.exe opening
+  a process, for example another service host, with PROCESS_DUP_HANDLE from
+  a call stack through lsm.dll, on the same host.
+
+tags: [sliver]
+mitre:
+  tactics: [defense-evasion, privilege-escalation]
+  techniques: [T1055.002]
+
+state:
+  domain_short:        CORP
+  domain_tld:          local
+  domain_short_lower:  fn.lower(ref.domain_short)
+  domain_fqdn:         "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:            gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  sysmon_pid:          gen.int(min=1000, max=1999)
+  sysmon_tid:          gen.int(min=1000, max=9999)
+  implant_pid:         gen.int(min=3000, max=4999)
+  injected_pid:        gen.int(min=5000, max=6999)
+  svchost_source_pid:  gen.int(min=500, max=999)
+  svchost_target_pid:  gen.int(min=7000, max=9999)
+  control_record_id:   gen.int(min=100000, max=199999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-access/sliver-implant-notepad-access
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+      sysmon_pid:   ref.sysmon_pid
+      sysmon_tid:   ref.sysmon_tid
+      source_pid:   ref.implant_pid
+      target_pid:   ref.injected_pid
+    expectation:
+      expected: alert
+      summary: "ILL_UNBLINKING.exe opens notepad.exe with GrantedAccess 0x1fffff and 0x40"
+      mitre:
+        tactics: [defense-evasion, privilege-escalation]
+        techniques: [T1055]
+
+  - scenario: scenarios/windows/sysmon/process-access/svchost-lsm-duplicate-handle-access
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      sysmon_pid:      ref.sysmon_pid
+      sysmon_tid:      ref.sysmon_tid
+      event_record_id: ref.control_record_id
+      source_pid:      ref.svchost_source_pid
+      target_pid:      ref.svchost_target_pid
+    expectation:
+      expected: none
+      summary: "C:\\Windows\\system32\\svchost.exe opens svchost.exe with GrantedAccess 0x40"

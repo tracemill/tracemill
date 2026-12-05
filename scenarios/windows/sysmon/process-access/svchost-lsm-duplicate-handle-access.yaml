@@ -1,0 +1,78 @@
+type: scenario
+description: |
+  A Windows service host opens another process with handle-duplication
+  rights. Sysmon EID 10 (ProcessAccess) records
+  C:\Windows\system32\svchost.exe opening a process, for example
+  C:\Windows\System32\svchost.exe, with PROCESS_DUP_HANDLE (GrantedAccess
+  0x40). The call stack runs from RPCRT4.dll and combase.dll frames through
+  lsm.dll, the Local Session Manager service, into KERNELBASE.dll and
+  ntdll.dll.
+tags: [eid10]
+
+state:
+  domain_short:        CORP
+  domain_tld:          local
+  domain_short_lower:  fn.lower(ref.domain_short)
+  domain_fqdn:         "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:            gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  sysmon_pid:          gen.int(min=1000, max=1999)
+  sysmon_tid:          gen.int(min=1000, max=9999)
+  event_record_id:     gen.int(min=5000, max=99999)
+  source_guid_raw:     fn.upper(gen.uuid())
+  source_process_guid: "{${ref.source_guid_raw}}"
+  source_pid:          gen.int(min=500, max=999)
+  source_tid:          gen.int(min=1000, max=9999)
+  target_guid_raw:     fn.upper(gen.uuid())
+  target_process_guid: "{${ref.target_guid_raw}}"
+  target_pid:          gen.int(min=7000, max=9999)
+  target_image:        "C:\\Windows\\System32\\svchost.exe"
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Sysmon
+            "@Guid": "{5770385F-C22A-43E0-BF4C-06F5698FFBD9}"
+          EventID: 10
+          Version: 3
+          Level: 4
+          Task: 10
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_tid
+          Channel: Microsoft-Windows-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": SourceProcessGUID
+              "#text": ref.source_process_guid
+            - "@Name": SourceProcessId
+              "#text": ref.source_pid
+            - "@Name": SourceThreadId
+              "#text": ref.source_tid
+            - "@Name": SourceImage
+              "#text": C:\Windows\system32\svchost.exe
+            - "@Name": TargetProcessGUID
+              "#text": ref.target_process_guid
+            - "@Name": TargetProcessId
+              "#text": ref.target_pid
+            - "@Name": TargetImage
+              "#text": ref.target_image
+            - "@Name": GrantedAccess
+              "#text": "0x40"
+            - "@Name": CallTrace
+              "#text": "C:\\Windows\\SYSTEM32\\ntdll.dll+a6144|C:\\Windows\\System32\\KERNELBASE.dll+221bd|c:\\windows\\system32\\lsm.dll+6267d|C:\\Windows\\System32\\RPCRT4.dll+7af03|C:\\Windows\\System32\\RPCRT4.dll+d5bc1|C:\\Windows\\System32\\RPCRT4.dll+54b09|C:\\Windows\\System32\\combase.dll+27a9|C:\\Windows\\System32\\combase.dll+6531c|C:\\Windows\\System32\\combase.dll+64fd2|C:\\Windows\\System32\\combase.dll+63878|C:\\Windows\\System32\\combase.dll+6166d|C:\\Windows\\System32\\combase.dll+60d3f|C:\\Windows\\System32\\combase.dll+7c249|C:\\Windows\\System32\\RPCRT4.dll+35ac4|C:\\Windows\\System32\\RPCRT4.dll+349dd|C:\\Windows\\System32\\RPCRT4.dll+3552e|C:\\Windows\\System32\\RPCRT4.dll+20ea7|C:\\Windows\\System32\\RPCRT4.dll+214fc|C:\\Windows\\System32\\RPCRT4.dll+106bc|C:\\Windows\\System32\\RPCRT4.dll+11f1b|C:\\Windows\\System32\\RPCRT4.dll+1a7aa|C:\\Windows\\SYSTEM32\\ntdll.dll+1d35e|C:\\Windows\\SYSTEM32\\ntdll.dll+1ecc9|C:\\Windows\\System32\\KERNEL32.DLL+84d4"
