@@ -1,0 +1,47 @@
+type: job
+name: Windows HTTP Network Communication From MSIExec
+detection:
+  source: escu
+  name: "ESCU - Windows HTTP Network Communication From MSIExec - Rule"
+  id: b0fd38c7-f71a-43a2-870e-f3ca06bcdd99
+description: |
+  Validates detection of msiexec.exe opening an outbound connection to port 80
+  or 443: Sysmon EID 1 (Process Create) records a parent process, for example
+  cmd.exe, starting msiexec.exe with `/i` and a package URL, for example a .msi
+  file on github.com, and services.exe starting the Windows Installer service,
+  msiexec.exe with `/V`, as SYSTEM. Sysmon EID 3 (Network Connect) then records
+  that service process opening an outbound TCP connection, for example to port
+  443 on a public address. The events record the launches and the connection,
+  not what the package contained or what it ran.
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1218.007]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  dest_port:          443
+  service_pid:        gen.int(min=6000, max=8999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/network-connect/msiexec-remote-package-connect
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+      dest_port:    ref.dest_port
+      process_id:   ref.service_pid
+    expectation:
+      expected: alert
+      summary: "The Windows Installer service opens an outbound TCP connection to port 443"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1218.007]
+      # The join's subsearch overwrites dest with the connection's destination,
+      # and the final row keeps process_id but not process_guid.
+      correlation:
+        dest:       "192.30.255.112"
+        process_id: ref.service_pid
