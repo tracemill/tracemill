@@ -1,0 +1,26 @@
+type: job
+name: Windows App Layer Protocol Qakbot NamedPipe
+detection:
+  source: escu
+  name: "ESCU - Windows App Layer Protocol Qakbot NamedPipe - Rule"
+  id: 63a2c15e-9448-43c5-a4a8-9852266aaada
+description: |
+  Validates detection of a GUID-named pipe created by a commonly abused
+  Windows binary: Sysmon EID 17 (PipeEvent, Pipe Created) records a process,
+  for example explorer.exe running from C:\Windows\SysWOW64, creating a named
+  pipe named after a GUID, for example
+  \{4712CA9A-352B-49EB-AD14-8713509AAB4E}.
+tags: [qakbot]
+
+mitre:
+  tactics: [command-and-control]
+  techniques: [T1071]
+
+workloads:
+  - scenario: scenarios/windows/sysmon/named-pipe/guid-pipe-create
+    expectation:
+      expected: alert
+      summary: "explorer.exe creates a GUID-named pipe"
+      mitre:
+        tactics: [execution]
+        techniques: [T1559]
