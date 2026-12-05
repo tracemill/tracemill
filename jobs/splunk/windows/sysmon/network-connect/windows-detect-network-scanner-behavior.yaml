@@ -1,0 +1,159 @@
+type: job
+name: Windows Detect Network Scanner Behavior
+detection:
+  source: escu
+  name: "ESCU - Windows Detect Network Scanner Behavior - Rule"
+  id: 78e678d2-bf64-4fe6-aa52-2f7b11dddee7
+description: |
+  Validates detection of one process connecting to many hosts within a few
+  minutes: Sysmon EID 3 (Network Connect) records a single process, for
+  example powershell.exe, opening outbound TCP connections to port 9389
+  (Active Directory Web Services) on more than twenty different hosts, as
+  one user from one source address on one host. A benign control models a
+  web browser, for example firefox.exe, connecting to more than ten
+  different servers on port 443 within a few minutes.
+
+mitre:
+  tactics: [reconnaissance]
+  techniques: [T1595.001, T1595.002]
+
+state:
+  domain_short:         CORP
+  domain_tld:           local
+  domain_short_lower:   fn.lower(ref.domain_short)
+  domain_fqdn:          "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:             gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  source_ip_octet:      gen.int(min=10, max=250)
+  source_ip:            "10.0.1.${ref.source_ip_octet}"
+  user_name:            gen.username()
+  image:                "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+  process_guid_raw:     fn.upper(gen.uuid())
+  process_id:           gen.int(min=5000, max=9999)
+  sysmon_pid:           gen.int(min=1000, max=4000)
+  sysmon_tid:           gen.int(min=10000, max=19999)
+  record_base:          gen.int(min=1000, max=9999)
+  control_computer:     gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  control_source_octet: gen.int(min=10, max=250)
+  control_source_ip:    "10.0.1.${ref.control_source_octet}"
+  control_user_name:    gen.username()
+  control_guid_raw:     fn.upper(gen.uuid())
+  control_process_id:   gen.int(min=5000, max=9999)
+  control_sysmon_pid:   gen.int(min=1000, max=4000)
+  control_sysmon_tid:   gen.int(min=1000, max=4999)
+  control_record_base:  gen.int(min=10000, max=99999)
+
+pools:
+  - id: swept-hosts
+    sampling:
+      mode: round_robin
+    csv:
+      data: |
+        record_seq,dest_ip,dest_host
+        01,10.2.4.80,local_dc_18
+        02,10.19.96.216,local_dc_20
+        03,10.199.1.75,local_dc_21
+        04,10.2.13.60,local_dc_19
+        05,10.19.80.38,local_dc_09
+        06,10.19.80.39,local_dc_10
+        07,10.2.13.61,local_dc_15
+        08,10.19.105.171,local_dc_17
+        09,10.2.12.72,local_dc_14
+        10,10.19.105.120,local_dc_13
+        11,10.2.2.34,local_dc_12
+        12,10.19.105.194,local_dc_08
+        13,10.19.96.150,local_dc_11
+        14,10.19.96.180,local_dc_07
+        15,10.19.104.120,local_dc_06
+        16,10.19.96.174,local_dc_05
+        17,10.2.4.51,local_dc_04
+        18,10.19.105.182,local_dc_03
+        19,10.19.96.192,local_dc_02
+        20,10.8.17.231,aws_dc_23edc1
+        21,10.8.25.230,aws_dc_24edc2
+        22,10.8.17.230,aws_dc_22edc1
+        23,10.8.25.231,aws_dc_25edc2
+        24,10.221.39.4,azure_dc_01
+        25,10.221.39.5,azure_dc_02
+        26,10.221.39.6,azure_dc_03
+        27,10.221.53.4,azure_dc_05
+        28,10.221.53.5,azure_dc_06
+        29,10.221.53.6,azure_dc_07
+
+  - id: browsed-servers
+    sampling:
+      mode: round_robin
+    csv:
+      data: |
+        record_seq,dest_ip,dest_hostname,protocol
+        01,34.117.237.239,239.237.117.34.bc.googleusercontent.com,tcp
+        02,34.120.115.102,102.115.120.34.bc.googleusercontent.com,tcp
+        03,34.120.208.123,123.208.120.34.bc.googleusercontent.com,tcp
+        04,172.217.4.196,lga15s48-in-f196.1e100.net,udp
+        05,142.251.32.3,ord38s33-in-f3.1e100.net,udp
+        06,172.217.2.35,atl14s78-in-f3.1e100.net,udp
+        07,142.250.190.142,ord37s36-in-f14.1e100.net,udp
+        08,142.250.190.130,ord37s36-in-f2.1e100.net,udp
+        09,142.250.190.10,ord37s32-in-f10.1e100.net,tcp
+        10,142.250.191.162,ord38s30-in-f2.1e100.net,udp
+        11,23.11.7.183,a23-11-7-183.deploy.static.akamaitechnologies.com,tcp
+        12,13.107.246.40,-,tcp
+        13,13.107.213.40,-,tcp
+        14,20.110.81.91,-,tcp
+        15,13.107.21.200,-,tcp
+        16,52.182.141.63,-,tcp
+
+workloads:
+  - scenario: scenarios/windows/sysmon/network-connect/adws-host-sweep-connect
+    loop: 29
+    bindings:
+      domain_short:     ref.domain_short
+      domain_tld:       ref.domain_tld
+      computer:         ref.computer
+      source_ip:        ref.source_ip
+      user_name:        ref.user_name
+      image:            ref.image
+      process_guid_raw: ref.process_guid_raw
+      process_id:       ref.process_id
+      sysmon_pid:       ref.sysmon_pid
+      sysmon_tid:       ref.sysmon_tid
+      # One pool draw per iteration; per-field pool bindings would each draw
+      # a different row and pair an address with another host's name.
+      host_row:         pool.swept-hosts
+      record_id:        "${ref.record_base}${ref.host_row.record_seq}"
+      # Interpolation yields a string; min=max turns it into the integer EventRecordID needs.
+      event_record_id:  gen.int(min=ref.record_id, max=ref.record_id)
+      dest_ip:          ref.host_row.dest_ip
+      dest_host:        ref.host_row.dest_host
+    expectation:
+      expected: alert
+      summary: "powershell.exe connects to port 9389 on 29 different hosts from one host"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1046]
+      # The rule bins by five minutes and regroups by user, app and process,
+      # so the final row keeps no per-event key.
+      correlation:
+        src:          ref.computer
+        process_name: "powershell.exe"
+
+  - scenario: scenarios/windows/sysmon/network-connect/browser-https-connect
+    loop: 16
+    bindings:
+      domain_short:     ref.domain_short
+      domain_tld:       ref.domain_tld
+      computer:         ref.control_computer
+      source_ip:        ref.control_source_ip
+      user_name:        ref.control_user_name
+      process_guid_raw: ref.control_guid_raw
+      process_id:       ref.control_process_id
+      sysmon_pid:       ref.control_sysmon_pid
+      sysmon_tid:       ref.control_sysmon_tid
+      server_row:       pool.browsed-servers
+      record_id:        "${ref.control_record_base}${ref.server_row.record_seq}"
+      event_record_id:  gen.int(min=ref.record_id, max=ref.record_id)
+      dest_ip:          ref.server_row.dest_ip
+      dest_hostname:    ref.server_row.dest_hostname
+      protocol:         ref.server_row.protocol
+    expectation:
+      expected: none
+      summary: "firefox.exe connects to 16 different servers on port 443 from another host"
