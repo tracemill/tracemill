@@ -1,0 +1,36 @@
+type: job
+name: Windows PUA Named Pipe
+detection:
+  source: escu
+  name: "ESCU - Windows PUA Named Pipe - Rule"
+  id: 95b11d20-e2c6-46a5-b526-8629f5f0860a
+description: |
+  Validates detection of a named pipe that belongs to a remote-execution
+  utility: Sysmon EID 17 (PipeEvent, Pipe Created) records the PsExec service
+  binary, for example C:\Windows\PSEXESVC.exe, creating its named pipe, for
+  example \PSEXESVC.
+tags: [psexec]
+
+mitre:
+  tactics: [execution, lateral-movement, defense-evasion, privilege-escalation]
+  techniques: [T1559, T1021.002, T1055]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/named-pipe/psexesvc-pipe-create
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "PSEXESVC.exe creates the pipe \\PSEXESVC"
+      mitre:
+        tactics: [lateral-movement]
+        techniques: [T1021.002]
