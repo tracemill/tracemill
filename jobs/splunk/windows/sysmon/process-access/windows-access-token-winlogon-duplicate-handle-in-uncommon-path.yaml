@@ -1,0 +1,58 @@
+type: job
+name: Windows Access Token Winlogon Duplicate Handle In Uncommon Path
+detection:
+  source: escu
+  name: "ESCU - Windows Access Token Winlogon Duplicate Handle In Uncommon Path - Rule"
+  id: b8f7ed6b-0556-4c84-bffd-839c262b0278
+description: |
+  Validates detection of a process outside the Windows and Program Files
+  directories opening winlogon.exe with rights to duplicate its handles:
+  Sysmon EID 10 (ProcessAccess) records a process, for example
+  C:\Temp\upload_files\c2_agent.exe, opening
+  C:\Windows\system32\winlogon.exe with GrantedAccess 0x1040
+  (PROCESS_DUP_HANDLE and PROCESS_QUERY_LIMITED_INFORMATION). A benign
+  control models the Windows Session Manager, C:\Windows\System32\smss.exe,
+  opening winlogon.exe with full access (0x1fffff), a mask that includes both
+  rights, from the Windows directory.
+tags: [brute-ratel]
+
+mitre:
+  tactics: [privilege-escalation, defense-evasion]
+  techniques: [T1134.001]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  sysmon_pid:         gen.int(min=1000, max=4000)
+  sysmon_tid:         gen.int(min=1000, max=9999)
+  control_record_id:  gen.int(min=100000, max=199999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-access/winlogon-duplicate-handle-access
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+      sysmon_pid:   ref.sysmon_pid
+      sysmon_tid:   ref.sysmon_tid
+    expectation:
+      expected: alert
+      summary: "c2_agent.exe opens winlogon.exe with GrantedAccess 0x1040"
+      mitre:
+        tactics: [defense-evasion, privilege-escalation]
+        techniques: [T1134.001]
+
+  - scenario: scenarios/windows/sysmon/process-access/smss-winlogon-access
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      sysmon_pid:      ref.sysmon_pid
+      sysmon_tid:      ref.sysmon_tid
+      event_record_id: ref.control_record_id
+    expectation:
+      expected: none
+      summary: "smss.exe opens winlogon.exe with GrantedAccess 0x1fffff"
