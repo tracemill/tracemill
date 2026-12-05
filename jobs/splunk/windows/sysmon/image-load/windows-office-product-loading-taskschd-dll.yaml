@@ -1,0 +1,36 @@
+type: job
+name: Windows Office Product Loading Taskschd DLL
+detection:
+  source: escu
+  name: "ESCU - Windows Office Product Loading Taskschd DLL - Rule"
+  id: d7297cfa-1f04-4714-bfbe-3679e0666959
+description: |
+  Validates detection of an Office application loading the Task Scheduler COM
+  library: Sysmon EID 7 (Image Load) records an Office process, for example
+  C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE, loading
+  C:\Windows\System32\taskschd.dll, the Microsoft-signed Task Scheduler COM
+  API.
+
+mitre:
+  tactics: [initial-access]
+  techniques: [T1566.001]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/image-load/office-taskschd-dll-load
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "WINWORD.EXE loads the Task Scheduler COM library taskschd.dll"
+      mitre:
+        tactics: [initial-access]
+        techniques: [T1566.001]
