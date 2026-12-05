@@ -1,0 +1,39 @@
+type: job
+name: Windows Cloud Files Filter Loaded by Uncommon Process
+detection:
+  source: escu
+  name: "ESCU - Windows Cloud Files Filter Loaded by Uncommon Process - Rule"
+  id: 77b85062-274e-43a5-9dab-c25862b85291
+description: |
+  Validates detection of a process running from a user's Desktop loading the
+  Windows Cloud Files API library. Sysmon EID 7
+  (Image Load) records a process, for example
+  PoC_AbortHydration_ArbitraryRegKey_EoP.exe running from a user's Desktop as
+  that local user, loading C:\Windows\System32\cldapi.dll, the
+  Microsoft-signed Cloud API user mode library. The event is evidence of the
+  library load, not of a privilege escalation.
+
+mitre:
+  tactics: [persistence, privilege-escalation]
+  techniques: [T1543.003]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  host_short:         gen.hostname(class=windows-workstation)
+  user_name:          localuser
+
+workloads:
+  - scenario: scenarios/windows/sysmon/image-load/cloud-files-api-library-load
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      host_short:   ref.host_short
+      user_name:    ref.user_name
+      image_name:   PoC_AbortHydration_ArbitraryRegKey_EoP.exe
+    expectation:
+      expected: alert
+      summary: "A process running from a user's Desktop loads the Cloud Files API library cldapi.dll"
+      mitre:
+        tactics: [privilege-escalation]
+        techniques: [T1068]
