@@ -1,0 +1,36 @@
+type: job
+name: Windows App Layer Protocol Wermgr Connect To NamedPipe
+detection:
+  source: escu
+  name: "ESCU - Windows App Layer Protocol Wermgr Connect To NamedPipe - Rule"
+  id: 2f3a4092-548b-421c-9caa-84918e1787ef
+description: |
+  Validates detection of the Windows Error Reporting manager connecting to a
+  named pipe: Sysmon EID 18 (PipeEvent, Pipe Connected) records wermgr.exe,
+  for example under C:\Windows\SysWOW64, connecting to a pipe with a
+  GUID-shaped name, for example \{B9B69BF3-D8F3-4010-A4F6-CB0E94E172D6}.
+tags: [qakbot]
+
+mitre:
+  tactics: [command-and-control]
+  techniques: [T1071]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/named-pipe/wermgr-guid-pipe-connect
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "wermgr.exe connects to a GUID-named pipe"
+      mitre:
+        tactics: [execution]
+        techniques: [T1559]
