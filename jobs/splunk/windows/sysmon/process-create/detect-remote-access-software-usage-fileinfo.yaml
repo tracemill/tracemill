@@ -1,0 +1,42 @@
+type: job
+name: Detect Remote Access Software Usage FileInfo
+detection:
+  source: escu
+  name: "ESCU - Detect Remote Access Software Usage FileInfo - Rule"
+  id: ccad96d7-a48c-4f13-8b9c-9f6a31cba454
+description: |
+  Validates detection of a remote-access tool's client starting on a host.
+  Sysmon EID 1 (Process Create) records a remote-support client, for example
+  ScreenConnect.WindowsClient.exe, launched by a parent, for example the
+  ClickOnce deployment service dfsvc.exe, with the file's version information
+  naming a remote-access product, for example ScreenConnect.
+
+mitre:
+  tactics: [command-and-control]
+  techniques: [T1219]
+
+state:
+  domain_short:        CORP
+  domain_tld:          local
+  domain_short_lower:  fn.lower(ref.domain_short)
+  domain_fqdn:         "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:            gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  client_guid_raw:     fn.upper(gen.uuid())
+  client_process_guid: "{${ref.client_guid_raw}}"
+  client_record_id:    gen.int(min=528000, max=528499)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/remote-access-client-launch
+    bindings:
+      computer:         ref.computer
+      event_record_id:  ref.client_record_id
+      process_guid_raw: ref.client_guid_raw
+    expectation:
+      expected: alert
+      summary: "A remote-support client starts with its vendor's product name in the file's version information"
+      mitre:
+        tactics: [command-and-control]
+        techniques: [T1219]
+      correlation:
+        process_guid: ref.client_process_guid
+        dest:         ref.computer
