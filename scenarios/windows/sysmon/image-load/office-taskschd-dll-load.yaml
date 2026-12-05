@@ -1,0 +1,85 @@
+type: scenario
+description: |
+  An Office application loads the Task Scheduler COM library. Sysmon EID 7
+  (Image Load) records an Office process, for example
+  C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE, loading
+  C:\Windows\System32\taskschd.dll, the Microsoft-signed Task Scheduler COM
+  API. The event carries the library's original file name, signature and
+  hashes. The load shows that the process can call the Task Scheduler API,
+  not that it created or ran a scheduled task.
+tags: [eid7]
+mitre:
+  tactics: [initial-access]
+  techniques: [T1566.001]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  sysmon_pid:         gen.int(min=1000, max=4000)
+  sysmon_tid:         gen.int(min=1000, max=9999)
+  process_guid_raw:   fn.upper(gen.uuid())
+  process_guid:       "{${ref.process_guid_raw}}"
+  process_id:         gen.int(min=1000, max=9999)
+  event_record_id:    gen.int(min=5000, max=99999)
+  image:              "C:\\Program Files\\Microsoft Office\\root\\Office16\\WINWORD.EXE"
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Sysmon
+            "@Guid": "{5770385F-C22A-43E0-BF4C-06F5698FFBD9}"
+          EventID: 7
+          Version: 3
+          Level: 4
+          Task: 7
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_tid
+          Channel: Microsoft-Windows-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.process_guid
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": Image
+              "#text": ref.image
+            - "@Name": ImageLoaded
+              "#text": "C:\\Windows\\System32\\taskschd.dll"
+            - "@Name": FileVersion
+              "#text": "10.0.14393.4169 (rs1_release.210107-1130)"
+            - "@Name": Description
+              "#text": Task Scheduler COM API
+            - "@Name": Product
+              "#text": "Microsoft® Windows® Operating System"
+            - "@Name": Company
+              "#text": Microsoft Corporation
+            - "@Name": OriginalFileName
+              "#text": taskschd.dll
+            - "@Name": Hashes
+              "#text": "MD5=A0180EEE2521DC7847458E0BDC673DBD,SHA256=987A1EA9876E266B68CBB962BECF4BDD8794765DED0ED15B55490A30ED00DD2B,IMPHASH=2C7BF5CADC559377391AFDF385763E3C"
+            - "@Name": Signed
+              "#text": "true"
+            - "@Name": Signature
+              "#text": Microsoft Windows
+            - "@Name": SignatureStatus
+              "#text": Valid
