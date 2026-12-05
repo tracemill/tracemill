@@ -1,0 +1,34 @@
+type: job
+name: Windows WMI Impersonate Token
+detection:
+  source: escu
+  name: "ESCU - Windows WMI Impersonate Token - Rule"
+  id: cf192860-2d94-40db-9a51-c04a2e8a8f8b
+description: |
+  Validates detection of the WMI provider host opening another process with
+  full access rights. Sysmon EID 10 (ProcessAccess) records
+  C:\Windows\system32\wbem\wmiprvse.exe opening a process, for example
+  C:\Windows\system32\calc.exe, with the full-access mask (GrantedAccess
+  0x1fffff) from a call stack that runs through the WMI Win32 provider
+  cimwin32.dll. The event records the handle request, not a token
+  impersonation.
+
+mitre:
+  tactics: [execution]
+  techniques: [T1047]
+
+state:
+  domain_short: CORP
+  domain_tld:   local
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-access/wmi-provider-host-full-process-access
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+    expectation:
+      expected: alert
+      summary: "wmiprvse.exe opens calc.exe with GrantedAccess 0x1fffff"
+      mitre:
+        tactics: [execution]
+        techniques: [T1047]
