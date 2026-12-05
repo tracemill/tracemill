@@ -1,0 +1,46 @@
+type: job
+name: Windows InstallUtil Remote Network Connection
+detection:
+  source: escu
+  name: "ESCU - Windows InstallUtil Remote Network Connection - Rule"
+  id: 4fbf9270-43da-11ec-9486-acde48001122
+description: |
+  Validates detection of InstallUtil.exe opening a remote network connection.
+  Sysmon EID 1 (Process Create) records a parent process, for example
+  powershell.exe, starting the 32-bit .NET Framework InstallUtil.exe with the
+  /U switch and an assembly argument, for example .\temp.exe, and Sysmon
+  EID 3 (Network Connect) records the same process opening an outbound
+  connection to a public address, for example 34.218.235.219 on port 443.
+  The events record the launch and the connection, not what the assembly
+  ran.
+
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1218.004]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  process_id:         gen.int(min=5000, max=9999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/network-connect/installutil-uninstall-network-connect
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+      process_id:   ref.process_id
+    expectation:
+      expected: alert
+      summary: "InstallUtil.exe starts with /U and an assembly argument and the same process opens an outbound connection to a public address on port 443"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1218.004]
+      correlation:
+        dest:         ref.computer
+        process_name: "InstallUtil.exe"
+        process_id:   ref.process_id
+        dest_port:    "443"
