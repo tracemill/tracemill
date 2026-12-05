@@ -1,0 +1,40 @@
+type: job
+name: Windows Gather Victim Network Info Through Ip Check Web Services
+detection:
+  source: escu
+  name: "ESCU - Windows Gather Victim Network Info Through Ip Check Web Services - Rule"
+  id: 70f7c952-0758-46d6-9148-d8969c4481d1
+description: |
+  Validates detection of a process looking up a public IP-check service:
+  Sysmon EID 22 (DNS query) records a process, for example winit.exe under
+  C:\ProgramData\Windows, resolving the host name of a service that reports
+  the caller's public IP address, for example ip-api.com, and the address
+  returned for it.
+tags: [azorult]
+
+mitre:
+  tactics: [reconnaissance]
+  techniques: [T1590.005]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/dns-query/public-ip-check-dns-query
+    bindings:
+      domain_short:  ref.domain_short
+      domain_tld:    ref.domain_tld
+      computer:      ref.computer
+      image:         "C:\\ProgramData\\Windows\\winit.exe"
+      query_name:    "ip-api.com"
+      query_results: "::ffff:208.95.112.1;"
+    expectation:
+      expected: alert
+      summary: "winit.exe resolves the public IP-check service ip-api.com"
+      mitre:
+        tactics: [reconnaissance]
+        techniques: [T1590.005]
