@@ -1,0 +1,38 @@
+type: job
+name: Windows Unsigned MS DLL Side-Loading
+detection:
+  source: escu
+  name: "ESCU - Windows Unsigned MS DLL Side-Loading - Rule"
+  id: 8d9e0e06-ba71-4dc5-be16-c1a46d58728c
+description: |
+  Validates detection of an unsigned DLL that claims Microsoft as its
+  company, side-loaded from the directory of the process that loads it:
+  Sysmon EID 7 (Image Load) records a program running from a directory
+  outside the Windows system and Program Files directories, for example
+  sqlwriter.exe in C:\Windows\Tasks, loading an unsigned vcruntime140.dll
+  from that same directory whose version information names Microsoft
+  Corporation as the company.
+
+tags: [wineloader]
+mitre:
+  tactics: [persistence, privilege-escalation, defense-evasion]
+  techniques: [T1574.001, T1547]
+
+state:
+  domain_short: CORP
+  domain_tld:   local
+  host_short:   gen.hostname(class=windows-server)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/image-load/sql-vcruntime-side-load
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      host_short:   ref.host_short
+      image_name:   sqlwriter.exe
+    expectation:
+      expected: alert
+      summary: "sqlwriter.exe loads an unsigned vcruntime140.dll naming Microsoft Corporation from its own directory"
+      mitre:
+        tactics: [persistence, privilege-escalation, defense-evasion]
+        techniques: [T1574.001]
