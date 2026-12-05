@@ -1,0 +1,36 @@
+type: job
+name: Windows AI Platform DNS Query
+detection:
+  source: escu
+  name: "ESCU - Windows AI Platform DNS Query - Rule"
+  id: 1ad89d24-c856-4a0e-8fdf-c20c7b9febe1
+description: |
+  Validates detection of a non-browser process resolving the API host of a
+  hosted AI model service: Sysmon EID 22 (DnsQuery) records a process, for
+  example C:\Python313\python.exe, querying an AI service's API host name, for
+  example router.huggingface.co, and the addresses the lookup returned.
+tags: [lamehug]
+
+mitre:
+  tactics: [command-and-control]
+  techniques: [T1071.004]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/dns-query/ai-service-api-dns-query
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "python.exe resolves router.huggingface.co"
+      mitre:
+        tactics: [command-and-control]
+        techniques: [T1071.004]
