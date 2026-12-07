@@ -1,0 +1,25 @@
+type: job
+name: Windows EFI Volume Mount Attempt Via Mountvol
+detection:
+  source: escu
+  name: "ESCU - Windows EFI Volume Mount Attempt Via Mountvol - Rule"
+  id: 6ee1d152-56c7-40e8-8db0-edb0074a6bb2
+description: |
+  Validates detection of an attempt to mount the EFI system partition with
+  mountvol.exe: Sysmon EID 1 (Process Create) records powershell.exe starting
+  mountvol.exe with a drive letter and the /S switch, which mounts the EFI
+  system partition on that drive letter. The event records the command, not
+  whether the partition was mounted.
+
+mitre:
+  tactics: [execution, persistence, defense-evasion, defense-impairment]
+  techniques: [T1204.002, T1542, T1688]
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/mountvol-mount-efi-system-partition
+    expectation:
+      expected: alert
+      summary: "powershell.exe starts mountvol.exe with /S to mount the EFI system partition"
+      mitre:
+        tactics: [persistence, defense-evasion]
+        techniques: [T1542]
