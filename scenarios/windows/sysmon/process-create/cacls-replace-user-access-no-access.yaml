@@ -1,0 +1,115 @@
+type: scenario
+description: |
+  A command shell runs cacls to request that an account's access to a file
+  be replaced with no access. Sysmon EID 1 (Process Create) records the
+  32-bit command prompt C:\Windows\SysWOW64\cmd.exe, started with `/k` and
+  a chain of cacls commands answered by `echo Y`, starting
+  C:\Windows\SysWOW64\cacls.exe with `/P` and the account the process runs
+  as followed by `:N`, on a file, for example metado.exe, in a profile
+  subfolder, for example a9e2a16078. `/P user:perm` asks cacls to replace the named user's
+  access rights, N is no access, and without `/E` the command asks cacls
+  to replace the file's ACL rather than edit it. The process runs as a
+  local account at high integrity. The event records the command, not
+  whether the ACL changed.
+tags: [eid1, amadey]
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1222.001]
+
+state:
+  host_short:          gen.hostname(class=windows-server)
+  host_short_upper:    fn.upper(ref.host_short)
+  computer_short:      fn.lower(ref.host_short)
+  domain_fqdn:         corp.local
+  computer:            "${ref.computer_short}.${ref.domain_fqdn}"
+  sysmon_pid:          gen.int(min=1000, max=2999)
+  sysmon_tid:          gen.int(min=1000, max=9999)
+  event_record_id:     gen.int(min=5000, max=99999)
+  user_name:           Administrator
+  user:                "${ref.host_short_upper}\\${ref.user_name}"
+  logon_guid_raw:      fn.upper(gen.uuid())
+  logon_guid:          "{${ref.logon_guid_raw}}"
+  logon_id:            gen.regex(pattern=0x[1-9a-f][0-9a-f]{4})
+  parent_guid_raw:     fn.upper(gen.uuid())
+  parent_process_guid: "{${ref.parent_guid_raw}}"
+  parent_process_id:   gen.int(min=3000, max=5999)
+  process_guid_raw:    fn.upper(gen.uuid())
+  process_guid:        "{${ref.process_guid_raw}}"
+  process_id:          gen.int(min=6000, max=9999)
+  command_line:        'CACLS  "metado.exe" /P "${ref.user_name}:N"'
+  current_directory:   'C:\Users\${ref.user_name}\a9e2a16078\'
+  parent_command_line: '"C:\Windows\System32\cmd.exe" /k echo Y|CACLS "metado.exe" /P "${ref.user_name}:N"&&CACLS "metado.exe" /P "${ref.user_name}:R" /E&&echo Y|CACLS "..\a9e2a16078" /P "${ref.user_name}:N"&&CACLS "..\a9e2a16078" /P "${ref.user_name}:R" /E&&Exit'
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Sysmon
+            "@Guid": "{5770385F-C22A-43E0-BF4C-06F5698FFBD9}"
+          EventID: 1
+          Version: 5
+          Level: 4
+          Task: 1
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_tid
+          Channel: Microsoft-Windows-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.process_guid
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": Image
+              "#text": 'C:\Windows\SysWOW64\cacls.exe'
+            - "@Name": FileVersion
+              "#text": "10.0.14393.0 (rs1_release.160715-1616)"
+            - "@Name": Description
+              "#text": Control ACLs Program
+            - "@Name": Product
+              "#text": "Microsoft® Windows® Operating System"
+            - "@Name": Company
+              "#text": Microsoft Corporation
+            - "@Name": OriginalFileName
+              "#text": CACLS.EXE
+            - "@Name": CommandLine
+              "#text": ref.command_line
+            - "@Name": CurrentDirectory
+              "#text": ref.current_directory
+            - "@Name": User
+              "#text": ref.user
+            - "@Name": LogonGuid
+              "#text": ref.logon_guid
+            - "@Name": LogonId
+              "#text": ref.logon_id
+            - "@Name": TerminalSessionId
+              "#text": 2
+            - "@Name": IntegrityLevel
+              "#text": High
+            - "@Name": Hashes
+              "#text": "MD5=87FDB9AA5BE6641368E858252EEE6200,SHA256=AA37A9CA5BF8823635BCE909C8D3BD97CD44080A20D1CD7E1C4DD4C85BAC25D0,IMPHASH=BB79291773EF9B07F3AEAE01575871C2"
+            - "@Name": ParentProcessGuid
+              "#text": ref.parent_process_guid
+            - "@Name": ParentProcessId
+              "#text": ref.parent_process_id
+            - "@Name": ParentImage
+              "#text": 'C:\Windows\SysWOW64\cmd.exe'
+            - "@Name": ParentCommandLine
+              "#text": ref.parent_command_line
+            - "@Name": ParentUser
+              "#text": ref.user

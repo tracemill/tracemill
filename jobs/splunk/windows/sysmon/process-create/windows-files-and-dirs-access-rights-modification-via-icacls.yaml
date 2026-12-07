@@ -1,0 +1,41 @@
+type: job
+name: Windows Files and Dirs Access Rights Modification Via Icacls
+detection:
+  source: escu
+  name: "ESCU - Windows Files and Dirs Access Rights Modification Via Icacls - Rule"
+  id: c76b796c-27e1-4520-91c4-4a58695c749e
+description: |
+  Validates detection of an ACL tool run to change a file's access rights:
+  Sysmon EID 1 (Process Create) records cmd.exe starting
+  C:\Windows\SysWOW64\cacls.exe with `/P` and an account followed by `:N`,
+  a request to replace that account's access to a file in the user's
+  profile with no access. The event records the command, not whether the
+  ACL changed. A benign control models icacls.exe started against a folder
+  path, for example C:\Program Files\SplunkUniversalForwarder, without any
+  permission-change switch.
+
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1222.001]
+
+state:
+  attack_record_id:  gen.int(min=5000, max=99999)
+  control_record_id: gen.int(min=100000, max=199999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/cacls-replace-user-access-no-access
+    bindings:
+      event_record_id: ref.attack_record_id
+    expectation:
+      expected: alert
+      summary: "cacls.exe requests no access for the account on metado.exe with /P"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1222.001]
+
+  - scenario: scenarios/windows/sysmon/process-create/icacls-display-forwarder-folder-acl
+    bindings:
+      event_record_id: ref.control_record_id
+    expectation:
+      expected: none
+      summary: "icacls.exe runs against a folder path without a permission-change switch"
