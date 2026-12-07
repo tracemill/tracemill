@@ -1,0 +1,36 @@
+type: job
+name: Windows SubInAcl Execution
+detection:
+  source: escu
+  name: "ESCU - Windows SubInAcl Execution - Rule"
+  id: 12491419-1a6f-4af4-afc3-4e2052f0610e
+description: |
+  Validates detection of SubInAcl running on a host: Sysmon EID 1 (Process
+  Create) records cmd.exe starting SubInAcl, for example subinacl.exe in a
+  subfolder of the user's Documents folder, whose version information lists
+  SubInAcl.exe as the original file name, with a command line, for example
+  `subinacl.exe  /help`.
+
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1222.001]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/subinacl-execution
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "cmd.exe starts subinacl.exe from a Documents subfolder"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1222.001]
