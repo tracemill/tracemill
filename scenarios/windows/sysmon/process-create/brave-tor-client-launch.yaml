@@ -1,0 +1,109 @@
+type: scenario
+description: |
+  The Brave browser starts its bundled Tor client. Sysmon EID 1 (Process
+  Create) records a brave.exe utility process of the Tor launcher type
+  starting the Tor client component, tor-0.4.8.19-win32-brave-0, from a
+  component folder under AppData\Local\BraveSoftware\Brave-Browser\User Data
+  in the user's profile, at Medium integrity, with a tor-torrc file beside
+  the executable, a data directory under User Data\tor\data and a control
+  port file under User Data\tor\watch. The event records
+  the launch, not a connection to the Tor network or traffic sent through
+  it.
+tags: [eid1, brave]
+mitre:
+  tactics: [command-and-control]
+  techniques: [T1090.003]
+
+state:
+  host_short:          gen.hostname(class=windows-workstation)
+  host_short_upper:    fn.upper(ref.host_short)
+  computer:            ref.host_short_upper
+  user_name:           gen.username()
+  user:                "${ref.host_short_upper}\\${ref.user_name}"
+  sysmon_pid:          gen.int(min=1000, max=3999)
+  sysmon_tid:          gen.int(min=1000, max=9999)
+  event_record_id:     gen.int(min=5000, max=99999)
+  logon_guid_raw:      fn.upper(gen.uuid())
+  logon_guid:          "{${ref.logon_guid_raw}}"
+  logon_id_hex:        gen.hex(len=5, case=lower)
+  logon_id:            "0x${ref.logon_id_hex}"
+  process_guid_raw:    fn.upper(gen.uuid())
+  process_guid:        "{${ref.process_guid_raw}}"
+  process_id:          gen.int(min=7000, max=9999)
+  parent_guid_raw:     fn.upper(gen.uuid())
+  parent_process_guid: "{${ref.parent_guid_raw}}"
+  parent_process_id:   gen.int(min=4000, max=6999)
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Sysmon
+            "@Guid": "{5770385f-c22a-43e0-bf4c-06f5698ffbd9}"
+          EventID: 1
+          Version: 5
+          Level: 4
+          Task: 1
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_tid
+          Channel: Microsoft-Windows-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.process_guid
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": Image
+              "#text": 'C:\Users\${ref.user_name}\AppData\Local\BraveSoftware\Brave-Browser\User Data\cpoalefficncklhjfpglfiplenlpccdb\1.0.39\tor-0.4.8.19-win32-brave-0'
+            - "@Name": FileVersion
+              "#text": "-"
+            - "@Name": Description
+              "#text": "-"
+            - "@Name": Product
+              "#text": "-"
+            - "@Name": Company
+              "#text": "-"
+            - "@Name": OriginalFileName
+              "#text": "-"
+            - "@Name": CommandLine
+              "#text": '"C:\Users\${ref.user_name}\AppData\Local\BraveSoftware\Brave-Browser\User Data\cpoalefficncklhjfpglfiplenlpccdb\1.0.39\tor-0.4.8.19-win32-brave-0" --ignore-missing-torrc -f "C:\Users\${ref.user_name}\AppData\Local\BraveSoftware\Brave-Browser\User Data\cpoalefficncklhjfpglfiplenlpccdb\1.0.39\tor-torrc" --defaults-torrc "C:\Users\${ref.user_name}\AppData\Local\BraveSoftware\Brave-Browser\User Data\cpoalefficncklhjfpglfiplenlpccdb\1.0.39\tor-torrc" --DataDirectory "C:\Users\${ref.user_name}\AppData\Local\BraveSoftware\Brave-Browser\User Data\tor\data" --__OwningControllerProcess ${ref.parent_process_id} --pidfile "C:\Users\${ref.user_name}\AppData\Local\BraveSoftware\Brave-Browser\User Data\tor\watch\tor.pid" --controlportwritetofile "C:\Users\${ref.user_name}\AppData\Local\BraveSoftware\Brave-Browser\User Data\tor\watch\controlport" --cookieauthfile "C:\Users\${ref.user_name}\AppData\Local\BraveSoftware\Brave-Browser\User Data\tor\watch\control_auth_cookie"'
+            - "@Name": CurrentDirectory
+              "#text": 'C:\Users\${ref.user_name}\AppData\Local\BraveSoftware\Brave-Browser\User Data\cpoalefficncklhjfpglfiplenlpccdb\1.0.39\'
+            - "@Name": User
+              "#text": ref.user
+            - "@Name": LogonGuid
+              "#text": ref.logon_guid
+            - "@Name": LogonId
+              "#text": ref.logon_id
+            - "@Name": TerminalSessionId
+              "#text": "1"
+            - "@Name": IntegrityLevel
+              "#text": Medium
+            - "@Name": Hashes
+              "#text": "MD5=DBAA773E29B3F53B61E59C55E7E881A0,SHA256=D64B412F52F02E5948A3AE0EFA1DF2C1F5588EB37CA119AE5B0B9A709C4715AE,IMPHASH=AE0AAD0C53F4527B0FD0D4C5C1ECAD98"
+            - "@Name": ParentProcessGuid
+              "#text": ref.parent_process_guid
+            - "@Name": ParentProcessId
+              "#text": ref.parent_process_id
+            - "@Name": ParentImage
+              "#text": 'C:\Program Files\BraveSoftware\Brave-Browser\Application\brave.exe'
+            - "@Name": ParentCommandLine
+              "#text": '"C:\Program Files\BraveSoftware\Brave-Browser\Application\brave.exe" --type=utility --utility-sub-type=tor.mojom.TorLauncher --lang=en-GB --service-sandbox-type=none --no-pre-read-main-dll --metrics-shmem-handle=5852,i,2930958379547615113,15917837767309772374,524288 --field-trial-handle=1948,i,2873147445003047976,9755327273819776674,262144 --variations-seed-version=main@0d09901ed302d0ad42cd48c4ada7f75894c045d1 --trace-process-track-uuid=3190709014423126964 --mojo-platform-channel-handle=5988 /prefetch:14'
+            - "@Name": ParentUser
+              "#text": ref.user

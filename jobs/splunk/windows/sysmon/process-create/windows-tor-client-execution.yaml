@@ -1,0 +1,34 @@
+type: job
+name: Windows TOR Client Execution
+detection:
+  source: escu
+  name: "ESCU - Windows TOR Client Execution - Rule"
+  id: f164bc6f-ecbe-45e0-aaa6-f5c4d8c84b9a
+description: |
+  Validates detection of a Tor client starting on a Windows endpoint.
+  Sysmon EID 1 (Process Create) records Tor Browser's firefox.exe
+  starting tor.exe from the Tor Browser folder, and a brave.exe utility
+  process starting the Brave browser's bundled Tor client,
+  tor-0.4.8.19-win32-brave-0, from a component folder under
+  BraveSoftware\Brave-Browser in the user's profile.
+tags: [tor-browser, brave]
+
+mitre:
+  tactics: [command-and-control]
+  techniques: [T1090.003]
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/tor-browser-tor-client-launch
+    expectation:
+      expected: alert
+      summary: "Tor Browser's firefox.exe starts tor.exe"
+      mitre:
+        tactics: [command-and-control]
+        techniques: [T1090.003]
+  - scenario: scenarios/windows/sysmon/process-create/brave-tor-client-launch
+    expectation:
+      expected: alert
+      summary: "brave.exe starts its bundled Tor client from BraveSoftware\\Brave-Browser\\User Data"
+      mitre:
+        tactics: [command-and-control]
+        techniques: [T1090.003]
