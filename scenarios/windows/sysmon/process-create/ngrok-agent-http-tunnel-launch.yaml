@@ -1,0 +1,112 @@
+type: scenario
+description: |
+  The ngrok agent starts with a request to open an HTTP tunnel to a local
+  port. Sysmon EID 1 (Process Create)
+  records powershell.exe starting ngrok.exe, for example
+  C:\Users\user\Downloads\ngrok-v3-stable-windows-amd64\ngrok.exe, with the
+  command line arguments http 80, which ask the agent to expose local port
+  80 through the ngrok service. Sysmon reports the file description "The
+  ngrok agent gets you online in one line." and no original file name. The
+  event records the launch and its command line, not whether a tunnel was
+  established or what traffic it carried.
+tags: [eid1, ngrok]
+mitre:
+  tactics: [command-and-control]
+  techniques: [T1572, T1090]
+
+state:
+  host_short:          gen.hostname(class=windows-workstation)
+  computer:            fn.lower(ref.host_short)
+  host_upper:          fn.upper(ref.host_short)
+  user_name:           gen.username()
+  user:                "${ref.host_upper}\\${ref.user_name}"
+  sysmon_pid:          gen.int(min=1000, max=2999)
+  sysmon_tid:          gen.int(min=1000, max=9999)
+  event_record_id:     gen.int(min=5000, max=999999)
+  process_guid_raw:    fn.upper(gen.uuid())
+  process_guid:        "{${ref.process_guid_raw}}"
+  process_id:          gen.int(min=3000, max=5999)
+  parent_guid_raw:     fn.upper(gen.uuid())
+  parent_process_guid: "{${ref.parent_guid_raw}}"
+  parent_process_id:   gen.int(min=6000, max=9999)
+  logon_guid_raw:      fn.upper(gen.uuid())
+  logon_guid:          "{${ref.logon_guid_raw}}"
+  logon_id_hex:        gen.hex(len=6, case=lower)
+  logon_id:            "0x${ref.logon_id_hex}"
+  tool_dir:            "C:\\Users\\${ref.user_name}\\Downloads\\ngrok-v3-stable-windows-amd64"
+  image:               "${ref.tool_dir}\\ngrok.exe"
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Sysmon
+            "@Guid": "{5770385F-C22A-43E0-BF4C-06F5698FFBD9}"
+          EventID: 1
+          Version: 5
+          Level: 4
+          Task: 1
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_tid
+          Channel: Microsoft-Windows-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.process_guid
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": Image
+              "#text": ref.image
+            - "@Name": FileVersion
+              "#text": "-"
+            - "@Name": Description
+              "#text": The ngrok agent gets you online in one line.
+            - "@Name": Product
+              "#text": ngrok agent
+            - "@Name": Company
+              "#text": "-"
+            - "@Name": OriginalFileName
+              "#text": "-"
+            - "@Name": CommandLine
+              "#text": "\"${ref.image}\" http 80"
+            - "@Name": CurrentDirectory
+              "#text": "${ref.tool_dir}\\"
+            - "@Name": User
+              "#text": ref.user
+            - "@Name": LogonGuid
+              "#text": ref.logon_guid
+            - "@Name": LogonId
+              "#text": ref.logon_id
+            - "@Name": TerminalSessionId
+              "#text": 2
+            - "@Name": IntegrityLevel
+              "#text": High
+            - "@Name": Hashes
+              "#text": "MD5=9DC7237AC63D552270C5CA27960168C3,SHA256=370D3B2AC96306A83CC49F1C5929A0BADBEB2459D966046D88BC38709FB0245F"
+            - "@Name": ParentProcessGuid
+              "#text": ref.parent_process_guid
+            - "@Name": ParentProcessId
+              "#text": ref.parent_process_id
+            - "@Name": ParentImage
+              "#text": C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+            # The trailing space is part of the recorded command line.
+            - "@Name": ParentCommandLine
+              "#text": "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" "
+            - "@Name": ParentUser
+              "#text": ref.user
