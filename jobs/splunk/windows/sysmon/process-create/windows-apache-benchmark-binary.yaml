@@ -1,0 +1,37 @@
+type: job
+name: Windows Apache Benchmark Binary
+detection:
+  source: escu
+  name: "ESCU - Windows Apache Benchmark Binary - Rule"
+  id: 894f48ea-8d85-4dcd-9132-c66cdb407c9b
+description: |
+  Validates detection of an executable whose original file name is ab.exe:
+  Sysmon EID 1 (Process Create) records explorer.exe starting an executable
+  from C:\Windows\Temp, for example WLSZY.exe. Its version information
+  describes the ApacheBench command line utility and lists ab.exe as the
+  original file name.
+
+mitre:
+  tactics: [execution]
+  techniques: [T1059]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/apachebench-based-payload-launch
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+      exe_name:     WLSZY.exe
+    expectation:
+      expected: alert
+      summary: "Explorer starts a Temp-folder executable whose original file name is ab.exe"
+      mitre:
+        tactics: [execution]
+        techniques: [T1204.002]
