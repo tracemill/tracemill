@@ -1,0 +1,37 @@
+type: job
+name: Headless Browser Usage
+detection:
+  source: escu
+  name: "ESCU - Headless Browser Usage - Rule"
+  id: 869ba261-c272-47d7-affe-5c0aa85c93d6
+description: |
+  Validates detection of a Chromium-based browser started headless with GPU
+  acceleration disabled. Sysmon EID 1 (Process Create) records a browser, for
+  example msedge.exe started by cmd.exe running a batch file, with a command
+  line that runs it without a visible window (--headless=new), with GPU
+  acceleration disabled (--disable-gpu), and includes a URL argument, for example
+  https://mockbin.org/bin/31b1332f-8f5c-490e-8ec0-78e77b4e5709.
+
+mitre:
+  tactics: [defense-evasion, discovery]
+  techniques: [T1497, T1564.003]
+
+state:
+  domain_short: CORP
+  domain_tld:   local
+  host_short:   gen.hostname(class=windows-server)
+  user_name:    Administrator
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/headless-edge-mockbin-request
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      host_short:   ref.host_short
+      user_name:    ref.user_name
+    expectation:
+      expected: alert
+      summary: "msedge.exe runs with --headless=new and --disable-gpu"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1564.003]
