@@ -1,0 +1,51 @@
+type: job
+name: Windows MSIExec Remote Download
+detection:
+  source: escu
+  name: "ESCU - Windows MSIExec Remote Download - Rule"
+  id: 6aa49ff2-3c92-4586-83e0-d83eb693dfda
+description: |
+  Validates detection of msiexec.exe started with an HTTP or HTTPS package
+  URL. Sysmon EID 1 (Process Create) records a parent process, for example cmd.exe,
+  starting msiexec.exe with `/i` and a package URL, for example a .msi file
+  on github.com. Further EID 1 and EID 3 (Network Connect) events record
+  services.exe starting the Windows Installer service and that service
+  opening an outbound TCP connection. The events record the launches and
+  the connection, not what the package contained or what it ran. A benign
+  control models a bootstrap program starting msiexec.exe with `/i` and a
+  local package path, with no URL.
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1218.007]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  control_computer:   gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  control_record_id:  gen.int(min=1200000, max=1299999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/network-connect/msiexec-remote-package-connect
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "msiexec.exe runs /q /i with an https package URL"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1218.007]
+
+  - scenario: scenarios/windows/sysmon/process-create/msiexec-local-package-install
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.control_computer
+      event_record_id: ref.control_record_id
+    expectation:
+      expected: none
+      summary: "A bootstrap program starts msiexec.exe /i with a local package path and no URL"
