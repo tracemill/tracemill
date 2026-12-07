@@ -1,0 +1,38 @@
+type: job
+name: Windows AppCertDLL Modification Via Command Line
+detection:
+  source: escu
+  name: "ESCU - Windows AppCertDLL Modification Via Command Line - Rule"
+  id: 3ba73a2b-3396-47e4-bdef-c80e6a7895c0
+description: |
+  Validates detection of an attempt to register a DLL under AppCertDlls from
+  the command line. Windows Security EID 4688 (Process Creation) records
+  cmd.exe, running as SYSTEM, starting C:\Windows\System32\reg.exe with an
+  `add` command for the Session Manager\AppCertDlls key, a value name, for
+  example appcert, and value data naming a DLL, for example
+  C:\Users\Public\Documents\appcert.dll. The event records the command,
+  not whether the value was written.
+
+mitre:
+  tactics: [persistence, privilege-escalation]
+  techniques: [T1546.009]
+
+state:
+  domain_short:     CORP
+  domain_tld:       local
+  host_short:       gen.hostname(class=windows-server)
+  attack_record_id: gen.int(min=200000, max=999999)
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/process-tracking/reg-add-appcertdlls-value
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      host_short:      ref.host_short
+      event_record_id: ref.attack_record_id
+    expectation:
+      expected: alert
+      summary: "cmd.exe starts reg.exe with an add command targeting AppCertDlls"
+      mitre:
+        tactics: [persistence, privilege-escalation]
+        techniques: [T1546.009]
