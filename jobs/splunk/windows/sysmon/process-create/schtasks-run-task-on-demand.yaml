@@ -1,0 +1,40 @@
+type: job
+name: Schtasks Run Task On Demand
+detection:
+  source: escu
+  name: "ESCU - Schtasks Run Task On Demand - Rule"
+  id: bb37061e-af1f-11eb-a159-acde48001122
+description: |
+  Validates detection of a request to run a scheduled task on demand:
+  Sysmon EID 1 (Process Create) records schtasks.exe started with
+  `/run /tn` and a task name, for example SERVRService. The event records
+  the command, not whether the task existed or ran. A benign control models
+  the Office Click-to-Run integration component starting schtasks.exe with
+  `/Delete` for one of Office's own tasks, with no `/run`.
+
+tags: [xmrig]
+mitre:
+  tactics: [execution, persistence, privilege-escalation]
+  techniques: [T1053]
+
+state:
+  attack_record_id:  gen.int(min=5000, max=99999)
+  control_record_id: gen.int(min=100000, max=199999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/schtasks-run-task-on-demand
+    bindings:
+      event_record_id: ref.attack_record_id
+    expectation:
+      expected: alert
+      summary: "schtasks.exe runs /run /tn SERVRService"
+      mitre:
+        tactics: [execution]
+        techniques: [T1053.005]
+
+  - scenario: scenarios/windows/sysmon/process-create/office-integrator-schtasks-delete-task
+    bindings:
+      event_record_id: ref.control_record_id
+    expectation:
+      expected: none
+      summary: "Office Integrator.exe starts schtasks.exe /Delete for an Office task, with no /run"
