@@ -1,0 +1,27 @@
+type: job
+name: Windows Steal Authentication Certificates Export PfxCertificate
+detection:
+  source: escu
+  name: "ESCU - Windows Steal Authentication Certificates Export PfxCertificate - Rule"
+  id: 391329f3-c14b-4b8d-8b37-ac5012637360
+description: |
+  Validates detection of an attempted PFX certificate export. Sysmon EID 1
+  (Process Create) records powershell.exe, started by powershell.exe, with
+  a command line invoking a certificate export cmdlet, for example
+  Export-PfxCertificate, on a certificate in a store, for example under
+  cert:\LocalMachine\My, with an output file, for example C:\temp\test.pfx.
+mitre:
+  tactics: [credential-access]
+  techniques: [T1649]
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/powershell-certificate-export-cmdlet
+    bindings:
+      cmdlet: Export-PfxCertificate
+      cmdlet_args: "-Cert cert:\\LocalMachine\\My\\EA120017F79A91F9BDB12AFBC63ADEF9D407823D -FilePath C:\\temp\\test.pfx"
+    expectation:
+      expected: alert
+      summary: "PowerShell runs Export-PfxCertificate on a certificate in the LocalMachine store"
+      mitre:
+        tactics: [credential-access]
+        techniques: [T1649]
