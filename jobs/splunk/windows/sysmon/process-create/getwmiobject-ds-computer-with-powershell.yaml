@@ -1,0 +1,24 @@
+type: job
+name: GetWmiObject Ds Computer with PowerShell
+detection:
+  source: escu
+  name: "ESCU - GetWmiObject Ds Computer with PowerShell - Rule"
+  id: 7141122c-3bc2-4aaa-ab3b-7a85a0bbefc3
+description: |
+  Validates detection of PowerShell starting with a command to list Active
+  Directory computer objects through WMI. Sysmon EID 1 (Process Create)
+  records powershell.exe started by cmd.exe /c with a Get-WmiObject command
+  for the ds_computer class in the root\directory\ldap namespace.
+
+mitre:
+  tactics: [discovery]
+  techniques: [T1018]
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/powershell-wmi-ldap-ds-computer-query
+    expectation:
+      expected: alert
+      summary: "powershell.exe starts with a Get-WmiObject command for the ds_computer class in the root\\directory\\ldap namespace"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1018]
