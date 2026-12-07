@@ -1,0 +1,106 @@
+type: scenario
+description: |
+  FFmpeg is run from a user's Temp directory with its DirectShow
+  device-listing options. Sysmon EID 1 (Process Create) records
+  ffmpeg.exe, for example C:\Users\user\AppData\Local\Temp\2\ffmpeg.exe,
+  started by powershell.exe with the command line arguments
+  -hide_banner -list_devices -f dshow -i dummy. Sysmon records no file
+  version. The event records the command, not which devices, if any,
+  were listed.
+tags: [eid1, ffmpeg]
+mitre:
+  tactics: [discovery]
+  techniques: [T1120]
+
+state:
+  host_short:          gen.hostname(class=windows-server)
+  computer:            fn.upper(ref.host_short)
+  user_name:           user
+  user:                "${ref.computer}\\${ref.user_name}"
+  sysmon_pid:          gen.int(min=1000, max=3999)
+  sysmon_tid:          gen.int(min=1000, max=9999)
+  event_record_id:     gen.int(min=5000, max=9999999)
+  process_guid_raw:    fn.upper(gen.uuid())
+  process_guid:        "{${ref.process_guid_raw}}"
+  process_id:          gen.int(min=4000, max=6999)
+  parent_guid_raw:     fn.upper(gen.uuid())
+  parent_process_guid: "{${ref.parent_guid_raw}}"
+  parent_process_id:   gen.int(min=7000, max=9999)
+  logon_guid_raw:      fn.upper(gen.uuid())
+  logon_guid:          "{${ref.logon_guid_raw}}"
+  logon_id_hex:        gen.hex(len=5, case=lower)
+  logon_id:            "0x${ref.logon_id_hex}"
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Sysmon
+            "@Guid": "{5770385f-c22a-43e0-bf4c-06f5698ffbd9}"
+          EventID: 1
+          Version: 5
+          Level: 4
+          Task: 1
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_tid
+          Channel: Microsoft-Windows-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.process_guid
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": Image
+              "#text": "C:\\Users\\${ref.user_name}\\AppData\\Local\\Temp\\2\\ffmpeg.exe"
+            - "@Name": FileVersion
+              "#text": "-"
+            - "@Name": Description
+              "#text": "-"
+            - "@Name": Product
+              "#text": "-"
+            - "@Name": Company
+              "#text": "-"
+            - "@Name": OriginalFileName
+              "#text": "-"
+            - "@Name": CommandLine
+              "#text": "\"C:\\Users\\${ref.user_name}\\AppData\\Local\\Temp\\2\\ffmpeg.exe\" -hide_banner -list_devices -f dshow -i dummy"
+            - "@Name": CurrentDirectory
+              "#text": "C:\\Users\\${ref.user_name}\\AppData\\Local\\Temp\\2\\"
+            - "@Name": User
+              "#text": ref.user
+            - "@Name": LogonGuid
+              "#text": ref.logon_guid
+            - "@Name": LogonId
+              "#text": ref.logon_id
+            - "@Name": TerminalSessionId
+              "#text": 2
+            - "@Name": IntegrityLevel
+              "#text": Medium
+            - "@Name": Hashes
+              "#text": "MD5=382B6FBB0FAFD73C9D0DEF3422F271CA,SHA256=2540436EED3AC57414EC1402E22A39C8E440D6AA600A2F0A7D1CC7C071605035,IMPHASH=EE6386E4ECD30461DE330194FC844B65"
+            - "@Name": ParentProcessGuid
+              "#text": ref.parent_process_guid
+            - "@Name": ParentProcessId
+              "#text": ref.parent_process_id
+            - "@Name": ParentImage
+              "#text": C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+            - "@Name": ParentCommandLine
+              "#text": "\"PowerShell.exe\" -noexit -command Set-Location -literalPath 'C:\\Users\\${ref.user_name}\\AppData\\Local\\Temp\\2'"
+            - "@Name": ParentUser
+              "#text": ref.user

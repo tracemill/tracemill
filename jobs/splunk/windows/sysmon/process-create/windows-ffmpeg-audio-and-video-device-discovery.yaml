@@ -1,0 +1,24 @@
+type: job
+name: Windows FFmpeg Audio and Video Device Discovery
+detection:
+  source: escu
+  name: "ESCU - Windows FFmpeg Audio and Video Device Discovery - Rule"
+  id: 6394c389-3863-4677-bcbd-07d1519b34d2
+description: |
+  Validates detection of FFmpeg run from a user's Temp directory with its
+  DirectShow device-listing options. Sysmon EID 1 (Process Create) records
+  ffmpeg.exe, for example C:\Users\user\AppData\Local\Temp\2\ffmpeg.exe,
+  started with the command line arguments
+  -hide_banner -list_devices -f dshow -i dummy.
+mitre:
+  tactics: [collection]
+  techniques: [T1125]
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/ffmpeg-dshow-list-devices
+    expectation:
+      expected: alert
+      summary: "ffmpeg.exe in a Temp directory runs with -list_devices and dshow"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1120]
