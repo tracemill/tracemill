@@ -1,0 +1,38 @@
+type: job
+name: Windows Wermgr Alternate Data Stream in Temp Dir
+detection:
+  source: escu
+  name: "ESCU - Windows Wermgr Alternate Data Stream in Temp Dir - Rule"
+  id: 65222e9b-9d0b-4bfe-8da1-199b98e1d44a
+description: |
+  Validates detection of an alternate data stream written onto a file named
+  wermgr.exe in a Temp directory. Sysmon EID 15 (FileCreateStreamHash)
+  records a process writing a named stream, for example WDFOO, onto
+  wermgr.exe in a System32 folder below a subfolder of the user's Temp
+  directory, away from the Windows Error Reporting manager's usual
+  C:\Windows\System32 location.
+tags: [rogueplanet]
+
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1564.004]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/file-create/wermgr-temp-stream-write
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "A process writes the WDFOO stream onto wermgr.exe under the user's Temp directory"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1564.004]
