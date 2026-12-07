@@ -1,0 +1,25 @@
+type: job
+name: Permission Modification using Takeown App
+detection:
+  source: escu
+  name: "ESCU - Permission Modification using Takeown App - Rule"
+  id: fa7ca5c6-c9d8-11eb-bce9-acde48001122
+description: |
+  Validates detection of takeown.exe run to request ownership of a file:
+  Sysmon EID 1 (Process Create) records a parent process, for example
+  cmd.exe, starting C:\Windows\System32\takeown.exe with `/F` and a target
+  file, for example a PowerShell script in C:\Temp\test_del. The event
+  records the command, not whether ownership changed.
+
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1222]
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/takeown-take-file-ownership
+    expectation:
+      expected: alert
+      summary: "takeown.exe runs with /F on a file in C:\\Temp\\test_del"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1222.001]
