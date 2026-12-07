@@ -1,0 +1,24 @@
+type: job
+name: Windows Process Accessing IronLanguages Repository On GitHub
+detection:
+  source: escu
+  name: "ESCU - Windows Process Accessing IronLanguages Repository On GitHub - Rule"
+  id: bcdc2543-8c33-44c8-a723-5b7b93e06788
+description: |
+  Validates detection of a process command line referencing an
+  IronLanguages repository on GitHub: Sysmon EID 1 (Process Create) records powershell.exe starting
+  curl.exe with an -o option that names an output file, for example
+  IronPython-3.4.2.msi, and a GitHub release download URL under
+  IronLanguages, for example the ironpython3 v3.4.2 installer.
+mitre:
+  tactics: [execution, command-and-control]
+  techniques: [T1059, T1105]
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/curl-download-ironpython-release
+    expectation:
+      expected: alert
+      summary: "PowerShell starts curl.exe with an IronPython release URL and an output filename"
+      mitre:
+        tactics: [command-and-control]
+        techniques: [T1105]
