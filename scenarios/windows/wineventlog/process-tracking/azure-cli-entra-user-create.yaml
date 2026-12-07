@@ -1,0 +1,94 @@
+type: scenario
+description: |
+  A user runs the Azure CLI to create a Microsoft Entra ID user account.
+  Windows Security EID 4688 (Process Creation) records powershell.exe
+  starting C:\Windows\System32\cmd.exe with /c and the Azure CLI's az.cmd
+  from C:\Program Files\Microsoft SDKs\Azure\CLI2\wbin, followed by
+  ad user create with a display name for the new account, for example
+  atomicredteam, its password and its user principal name in the tenant's
+  onmicrosoft.com domain. The new process has the High mandatory label. The
+  event records the command, not whether Entra ID created the account.
+tags: [eid4688, azure-cli]
+mitre:
+  tactics: [persistence]
+  techniques: [T1136.003]
+
+state:
+  domain_short:        CORP
+  domain_tld:          local
+  domain_short_lower:  fn.lower(ref.domain_short)
+  domain_fqdn:         "${ref.domain_short_lower}.${ref.domain_tld}"
+  host_short:          gen.hostname(class=windows-workstation)
+  host_short_upper:    fn.upper(ref.host_short)
+  computer:            "${ref.host_short_upper}.${ref.domain_fqdn}"
+  user_name:           gen.username()
+  sid_a:               gen.int(min=1000000000, max=2147483647)
+  sid_b:               gen.int(min=100000000, max=2147483647)
+  sid_c:               gen.int(min=100000000, max=2147483647)
+  user_sid:            "S-1-5-21-${ref.sid_a}-${ref.sid_b}-${ref.sid_c}-1000"
+  logon_id:            gen.regex(pattern=0x[1-9a-f][0-9a-f]{4})
+  event_record_id:     gen.int(min=5000, max=9999999)
+  thread_id:           gen.int(min=100, max=9999)
+  process_id:          gen.regex(pattern=0x1[0-9a-f]{2}[048c])
+  parent_process_id:   gen.regex(pattern=0x2[0-9a-f]{2}[048c])
+  tenant_domain:       "${ref.domain_short_lower}.onmicrosoft.com"
+  new_user_name:       atomicredteam
+  new_user_password:   gen.regex(pattern=[a-z]{20}[0-9]{5}[A-Z]{3}-[a-z]{22})
+  command_line:        'C:\Windows\system32\cmd.exe /c ""C:\Program Files\Microsoft SDKs\Azure\CLI2\wbin\az.cmd" ad user create --display-name ${ref.new_user_name} --password ${ref.new_user_password} --user-principal-name ${ref.new_user_name}@${ref.tenant_domain}"'
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Security-Auditing
+            "@Guid": "{54849625-5478-4994-A5BA-3E3B0328C30D}"
+          EventID: 4688
+          Version: 2
+          Level: 0
+          Task: 13312
+          Opcode: 0
+          Keywords: "0x8020000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": 4
+            "@ThreadID": ref.thread_id
+          Channel: Security
+          Computer: ref.computer
+          Security: {}
+        EventData:
+          Data:
+            - "@Name": SubjectUserSid
+              "#text": ref.user_sid
+            - "@Name": SubjectUserName
+              "#text": ref.user_name
+            - "@Name": SubjectDomainName
+              "#text": ref.host_short_upper
+            - "@Name": SubjectLogonId
+              "#text": ref.logon_id
+            - "@Name": NewProcessId
+              "#text": ref.process_id
+            - "@Name": NewProcessName
+              "#text": "C:\\Windows\\System32\\cmd.exe"
+            - "@Name": TokenElevationType
+              "#text": "%%1936"
+            - "@Name": ProcessId
+              "#text": ref.parent_process_id
+            - "@Name": CommandLine
+              "#text": ref.command_line
+            - "@Name": TargetUserSid
+              "#text": S-1-0-0
+            - "@Name": TargetUserName
+              "#text": "-"
+            - "@Name": TargetDomainName
+              "#text": "-"
+            - "@Name": TargetLogonId
+              "#text": "0x0"
+            - "@Name": ParentProcessName
+              "#text": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+            - "@Name": MandatoryLabel
+              "#text": S-1-16-12288
