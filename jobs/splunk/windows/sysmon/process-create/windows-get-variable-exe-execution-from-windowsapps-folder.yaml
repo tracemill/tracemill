@@ -1,0 +1,27 @@
+type: job
+name: Windows Get-Variable.EXE Execution from WindowsApps Folder
+detection:
+  source: escu
+  name: "ESCU - Windows Get-Variable.EXE Execution from WindowsApps Folder - Rule"
+  id: 7edb95b6-bccf-4d8c-8ada-d1c5520cf0ed
+description: |
+  Validates detection of an executable named Get-Variable.exe starting
+  from the user's WindowsApps folder. Sysmon EID 1 (Process Create)
+  records powershell.exe, for example started with -windowstyle hidden,
+  starting Get-Variable.exe from AppData\Local\Microsoft\WindowsApps with
+  the arguments Name host ValueOnly True. The file's version information
+  describes it as ApacheBench, with ab.exe as the original file name.
+tags: [metasploit]
+
+mitre:
+  tactics: [persistence, privilege-escalation, defense-evasion]
+  techniques: [T1574.008]
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/windowsapps-get-variable-exe-launch
+    expectation:
+      expected: alert
+      summary: "powershell.exe starts Get-Variable.exe from AppData\\Local\\Microsoft\\WindowsApps"
+      mitre:
+        tactics: [persistence, privilege-escalation, defense-evasion]
+        techniques: [T1574.008]
