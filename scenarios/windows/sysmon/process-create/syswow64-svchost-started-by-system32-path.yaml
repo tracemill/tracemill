@@ -1,0 +1,115 @@
+type: scenario
+description: |
+  A program starts svchost.exe from SysWOW64 with a command line that
+  names its System32 path. Sysmon EID 1 (Process Create) records the image
+  C:\Windows\SysWOW64\svchost.exe with the command line
+  C:\Windows\system32\svchost.exe and no service group argument, started
+  by a program in a ProgramData subfolder, for example
+  C:\ProgramData\Microsot\MicrosotShared.exe. One possible explanation for
+  the two paths is WOW64 file system redirection of a 32-bit caller's
+  System32 path. The event records the launch, not what the new process
+  then runs.
+tags: [eid1, snappybee, salt-typhoon]
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1036.009]
+
+state:
+  domain_short:        CORP
+  domain_tld:          local
+  domain_short_lower:  fn.lower(ref.domain_short)
+  domain_fqdn:         "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:            gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  sysmon_pid:          gen.int(min=1000, max=2999)
+  sysmon_tid:          gen.int(min=1000, max=9999)
+  event_record_id:     gen.int(min=5000, max=99999)
+  process_guid_raw:    fn.upper(gen.uuid())
+  process_guid:        "{${ref.process_guid_raw}}"
+  process_id:          gen.int(min=5000, max=9999)
+  parent_guid_raw:     fn.upper(gen.uuid())
+  parent_process_guid: "{${ref.parent_guid_raw}}"
+  parent_process_id:   gen.int(min=3000, max=4999)
+  logon_guid_raw:      fn.upper(gen.uuid())
+  logon_guid:          "{${ref.logon_guid_raw}}"
+  logon_id_hex:        gen.hex(len=5, case=lower)
+  logon_id:            "0x${ref.logon_id_hex}"
+  terminal_session_id: 2
+  user_name:           Administrator
+  user:                "${ref.domain_short}\\${ref.user_name}"
+  current_directory:   "C:\\Users\\Public\\"
+  parent_image:        "C:\\ProgramData\\Microsot\\MicrosotShared.exe"
+  parent_command_line: "${ref.parent_image}  -FHGXGVJ_MCQAZL_VHMZHWUG"
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Sysmon
+            "@Guid": "{5770385F-C22A-43E0-BF4C-06F5698FFBD9}"
+          EventID: 1
+          Version: 5
+          Level: 4
+          Task: 1
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_tid
+          Channel: Microsoft-Windows-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.process_guid
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": Image
+              "#text": "C:\\Windows\\SysWOW64\\svchost.exe"
+            - "@Name": FileVersion
+              "#text": "10.0.14393.5582 (rs1_release.221130-1719)"
+            - "@Name": Description
+              "#text": Host Process for Windows Services
+            - "@Name": Product
+              "#text": "Microsoft® Windows® Operating System"
+            - "@Name": Company
+              "#text": Microsoft Corporation
+            - "@Name": OriginalFileName
+              "#text": svchost.exe
+            - "@Name": CommandLine
+              "#text": "C:\\Windows\\system32\\svchost.exe"
+            - "@Name": CurrentDirectory
+              "#text": ref.current_directory
+            - "@Name": User
+              "#text": ref.user
+            - "@Name": LogonGuid
+              "#text": ref.logon_guid
+            - "@Name": LogonId
+              "#text": ref.logon_id
+            - "@Name": TerminalSessionId
+              "#text": ref.terminal_session_id
+            - "@Name": IntegrityLevel
+              "#text": High
+            - "@Name": Hashes
+              "#text": "MD5=E1880C3871F1A80A185DA63892DC7FF8,SHA256=2B6BDE0D1DD250F7940137E562B0DEDD41ACD2B9B84C41BAE7BDC359C2CAF6BB,IMPHASH=B6C5D4A35B608F0A4A2DAE9E8FF12A1A"
+            - "@Name": ParentProcessGuid
+              "#text": ref.parent_process_guid
+            - "@Name": ParentProcessId
+              "#text": ref.parent_process_id
+            - "@Name": ParentImage
+              "#text": ref.parent_image
+            - "@Name": ParentCommandLine
+              "#text": ref.parent_command_line
+            - "@Name": ParentUser
+              "#text": ref.user

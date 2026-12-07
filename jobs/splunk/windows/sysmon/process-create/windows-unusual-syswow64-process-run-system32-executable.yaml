@@ -1,0 +1,50 @@
+type: job
+name: Windows Unusual SysWOW64 Process Run System32 Executable
+detection:
+  source: escu
+  name: "ESCU - Windows Unusual SysWOW64 Process Run System32 Executable - Rule"
+  id: e4602172-db86-4315-86df-da66fb40bcde
+description: |
+  Validates detection of a process image under C:\Windows\SysWOW64 whose
+  command line names C:\Windows\system32. Sysmon EID 1 (Process Create)
+  records C:\Windows\SysWOW64\svchost.exe with the command line
+  C:\Windows\system32\svchost.exe, started by a program in a ProgramData
+  subfolder, for example C:\ProgramData\Microsot\MicrosotShared.exe. A
+  benign control models svchost.exe -k DcomLaunch starting the 32-bit COM
+  Surrogate, C:\Windows\SysWOW64\dllhost.exe, with a command line that
+  names its SysWOW64 path.
+
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1036.009]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  control_record_id:  gen.int(min=100000, max=199999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/syswow64-svchost-started-by-system32-path
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "SysWOW64 svchost.exe runs with the command line C:\\Windows\\system32\\svchost.exe"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1036.009]
+
+  - scenario: scenarios/windows/sysmon/process-create/syswow64-dllhost-com-surrogate-launch
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      event_record_id: ref.control_record_id
+    expectation:
+      expected: none
+      summary: "svchost.exe -k DcomLaunch starts SysWOW64 dllhost.exe by its SysWOW64 path"
