@@ -1,0 +1,25 @@
+type: job
+name: Remote System Discovery with Dsquery
+detection:
+  source: escu
+  name: "ESCU - Remote System Discovery with Dsquery - Rule"
+  id: 9fb562f4-42f8-4139-8e11-a82edf7ed718
+description: |
+  Validates detection of dsquery.exe starting with the computer argument to
+  request a list of computer accounts. Sysmon EID 1 (Process Create)
+  records dsquery.exe starting with the computer object type and no name
+  filter, launched by a parent process, for example powershell.exe run with
+  a hidden window and an encoded command.
+
+mitre:
+  tactics: [discovery]
+  techniques: [T1018]
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/dsquery-computer-discovery
+    expectation:
+      expected: alert
+      summary: "dsquery.exe starts with the computer argument to request a list of computer accounts"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1018]
