@@ -1,0 +1,23 @@
+type: job
+name: Windows Information Discovery Fsutil
+detection:
+  source: escu
+  name: "ESCU - Windows Information Discovery Fsutil - Rule"
+  id: 2181f261-93e6-4166-a5a9-47deac58feff
+description: |
+  Validates detection of a command shell starting fsutil.exe with fsinfo
+  as its only argument. Sysmon EID 1 (Process Create) records
+  C:\Windows\System32\fsutil.exe started by cmd.exe with the command line
+  `fsutil  fsinfo`, run as a domain account at high integrity.
+mitre:
+  tactics: [discovery]
+  techniques: [T1082]
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/fsutil-fsinfo-query
+    expectation:
+      expected: alert
+      summary: "fsutil.exe runs with the fsinfo command"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1082]
