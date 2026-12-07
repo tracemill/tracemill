@@ -1,0 +1,25 @@
+type: job
+name: Windows Excel Spawning Microsoft Project Application
+detection:
+  source: escu
+  name: "ESCU - Windows Excel Spawning Microsoft Project Application - Rule"
+  id: ee54241e-0815-4423-9729-e1f5dfc402de
+description: |
+  Validates detection of Microsoft Excel starting a program named
+  WINPROJ.EXE: Sysmon EID 1 (Process Create) records EXCEL.EXE, running as an
+  automation server with the /automation -Embedding switches, starting
+  C:\Windows\WINPROJ.EXE, an image whose version resource names CALC.EXE as
+  its original file name.
+
+mitre:
+  tactics: [lateral-movement]
+  techniques: [T1021.003]
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/excel-automation-starts-winproj
+    expectation:
+      expected: alert
+      summary: "EXCEL.EXE running as an automation server starts C:\\Windows\\WINPROJ.EXE"
+      mitre:
+        tactics: [lateral-movement]
+        techniques: [T1021.003]
