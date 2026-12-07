@@ -1,0 +1,25 @@
+type: job
+name: Windows Crowdstrike RTR Script Execution
+detection:
+  source: escu
+  name: "ESCU - Windows Crowdstrike RTR Script Execution - Rule"
+  id: be2bbfff-77c9-4d65-9b7c-97726051534a
+description: |
+  Validates detection of a COM surrogate launching Windows PowerShell with an
+  encoded command. Sysmon EID 1 (Process Create) records dllhost.exe, started
+  with /Processid:{BD07DDB9-1C61-4DCE-9202-A2BA1757CDB2}, launching
+  powershell.exe as NT AUTHORITY\SYSTEM with -Version 5.1 -s -NoLogo
+  -NoProfile -EncodedCommand followed by a Base64-encoded command.
+
+mitre:
+  tactics: [execution]
+  techniques: [T1059.001]
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/dllhost-surrogate-launches-encoded-powershell
+    expectation:
+      expected: alert
+      summary: "dllhost.exe launches powershell.exe -Version 5.1 -s -NoLogo -NoProfile -EncodedCommand"
+      mitre:
+        tactics: [execution]
+        techniques: [T1059.001]
