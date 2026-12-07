@@ -1,0 +1,50 @@
+type: job
+name: Windows Audit Policy Disabled via Legacy Auditpol
+detection:
+  source: escu
+  name: "ESCU - Windows Audit Policy Disabled via Legacy Auditpol - Rule"
+  id: d2cef287-c2b7-4496-a609-7a548c1e27f9
+description: |
+  Validates detection of an auditpol command requesting that logon auditing
+  be disabled. Sysmon EID 1 (Process Create) records
+  cmd.exe starting an auditpol.exe image for which Sysmon reports no version
+  information, for example
+  C:\Users\Administrator\Pictures\21026191555\auditpol.exe, with the command
+  line `AUDITPOL  /logon:none`, run at high integrity. The event records the
+  request, not whether the policy changed. A benign control models an
+  auditpol command requesting success and failure auditing for a Kerberos
+  subcategory.
+mitre:
+  tactics: [defense-impairment]
+  techniques: [T1685.001]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  control_record_id:  gen.int(min=100000, max=199999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/legacy-auditpol-category-none
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "auditpol.exe from a Pictures subfolder starts with /logon:none"
+      mitre:
+        tactics: [defense-impairment]
+        techniques: [T1685.001]
+
+  - scenario: scenarios/windows/sysmon/process-create/auditpol-enable-kerberos-subcategory-auditing
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      event_record_id: ref.control_record_id
+    expectation:
+      expected: none
+      summary: "auditpol requests success and failure auditing for a Kerberos subcategory"
