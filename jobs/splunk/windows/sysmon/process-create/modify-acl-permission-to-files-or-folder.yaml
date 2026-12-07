@@ -1,0 +1,57 @@
+type: job
+name: Modify ACL permission To Files Or Folder
+detection:
+  source: escu
+  name: "ESCU - Modify ACL permission To Files Or Folder - Rule"
+  id: 7e8458cc-acca-11eb-9e3f-acde48001122
+description: |
+  Validates detection of an ACL tool run with a grant for SYSTEM on a file:
+  Sysmon EID 1 (Process Create) records cacls.exe started with `/G` and a
+  grant, for example SYSTEM:R, or icacls.exe started with `/grant` and a
+  grant, for example SYSTEM:(R,REA,RA,RD), on the target file.
+
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1222]
+
+state:
+  host_short:         gen.hostname(class=windows-server)
+  sysmon_pid:         gen.int(min=1000, max=2999)
+  sysmon_tid:         gen.int(min=1000, max=9999)
+  cacls_parent_id:    gen.int(min=3000, max=5999)
+  cacls_process_id:   gen.int(min=6000, max=9999)
+  cacls_record_id:    gen.int(min=5000, max=4999999)
+  icacls_parent_id:   gen.int(min=3000, max=5999)
+  icacls_process_id:  gen.int(min=6000, max=9999)
+  icacls_record_id:   gen.int(min=5000000, max=9999999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/cacls-grant-access
+    bindings:
+      host_short:        ref.host_short
+      sysmon_pid:        ref.sysmon_pid
+      sysmon_tid:        ref.sysmon_tid
+      parent_process_id: ref.cacls_parent_id
+      process_id:        ref.cacls_process_id
+      event_record_id:   ref.cacls_record_id
+    expectation:
+      expected: alert
+      summary: "cacls.exe runs with /G SYSTEM:R on C:\\Windows/SysWOW64/LMS.exe"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1222.001]
+
+  - scenario: scenarios/windows/sysmon/process-create/icacls-grant-read-only-access
+    bindings:
+      host_short:        ref.host_short
+      sysmon_pid:        ref.sysmon_pid
+      sysmon_tid:        ref.sysmon_tid
+      parent_process_id: ref.icacls_parent_id
+      process_id:        ref.icacls_process_id
+      event_record_id:   ref.icacls_record_id
+    expectation:
+      expected: alert
+      summary: "icacls.exe runs with /grant SYSTEM:(R,REA,RA,RD) on C:\\ProgramData\\migrate.exe"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1222.001]
