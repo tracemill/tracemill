@@ -1,0 +1,23 @@
+type: job
+name: Domain Account Discovery with Dsquery
+detection:
+  source: escu
+  name: "ESCU - Domain Account Discovery with Dsquery - Rule"
+  id: b1a8ce04-04c2-11ec-bea7-acde48001122
+description: |
+  Validates detection of domain account discovery with dsquery: Sysmon
+  EID 1 (Process Create) records dsquery.exe from System32 starting from
+  a cmd.exe shell with the `user` object type as its argument, a query of
+  Active Directory for user accounts.
+mitre:
+  tactics: [discovery]
+  techniques: [T1087.002]
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/dsquery-user-discovery
+    expectation:
+      expected: alert
+      summary: "dsquery.exe queries Active Directory for user accounts"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1087.002]
