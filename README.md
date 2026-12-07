@@ -210,6 +210,7 @@ event-category level groups related events together:
 |---|---|---|
 | `windows/sysmon` | `process-create` | EID 1 |
 | `windows/sysmon` | `network-connect` | EID 3 |
+| `windows/sysmon` | `process-terminate` | EID 5 |
 | `windows/sysmon` | `driver-load` | EID 6 |
 | `windows/sysmon` | `image-load` | EID 7 |
 | `windows/sysmon` | `create-remote-thread` | EID 8 |
