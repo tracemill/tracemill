@@ -1,0 +1,131 @@
+type: job
+name: Windows PsTools Recon Usage
+detection:
+  source: escu
+  name: "ESCU - Windows PsTools Recon Usage - Rule"
+  id: 9a5f4b3e-1d2b-4c6f-9a8e-3b7d2f5c1a6e
+description: |
+  Validates detection of Sysinternals PsTools discovery utilities started on
+  a host: Sysmon EID 1 (Process Create) records cmd.exe starting a PsTools
+  discovery utility without arguments, identified by its image name or the
+  original file name in its version information.
+tags: [psinfo, pslist, psservice, psgetsid, psloglist]
+mitre:
+  tactics: [discovery]
+  techniques: [T1082, T1046, T1018]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  user_name:          gen.username()
+  logon_guid_raw:     fn.upper(gen.uuid())
+  logon_id_hex:       gen.hex(len=6, case=lower)
+  parent_guid_raw:    fn.upper(gen.uuid())
+  parent_process_id:  gen.int(min=7000, max=9999)
+  sysmon_pid:         gen.int(min=1000, max=2999)
+  sysmon_tid:         gen.int(min=1000, max=9999)
+  record_id_1:        gen.int(min=100000, max=199999)
+  record_id_2:        gen.int(min=200000, max=299999)
+  record_id_3:        gen.int(min=300000, max=399999)
+  record_id_4:        gen.int(min=400000, max=499999)
+  record_id_5:        gen.int(min=500000, max=599999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/pstools-psinfo-system-info
+    bindings:
+      domain_short:      ref.domain_short
+      domain_tld:        ref.domain_tld
+      computer:          ref.computer
+      user_name:         ref.user_name
+      logon_guid_raw:    ref.logon_guid_raw
+      logon_id_hex:      ref.logon_id_hex
+      parent_guid_raw:   ref.parent_guid_raw
+      parent_process_id: ref.parent_process_id
+      sysmon_pid:        ref.sysmon_pid
+      sysmon_tid:        ref.sysmon_tid
+      event_record_id:   ref.record_id_1
+    expectation:
+      expected: alert
+      summary: "PsInfo starts with no arguments"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1082]
+  - scenario: scenarios/windows/sysmon/process-create/pstools-pslist-process-list
+    bindings:
+      domain_short:      ref.domain_short
+      domain_tld:        ref.domain_tld
+      computer:          ref.computer
+      user_name:         ref.user_name
+      logon_guid_raw:    ref.logon_guid_raw
+      logon_id_hex:      ref.logon_id_hex
+      parent_guid_raw:   ref.parent_guid_raw
+      parent_process_id: ref.parent_process_id
+      sysmon_pid:        ref.sysmon_pid
+      sysmon_tid:        ref.sysmon_tid
+      event_record_id:   ref.record_id_2
+    expectation:
+      expected: alert
+      summary: "PsList starts with no arguments"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1057]
+  - scenario: scenarios/windows/sysmon/process-create/pstools-psservice-service-query
+    bindings:
+      domain_short:      ref.domain_short
+      domain_tld:        ref.domain_tld
+      computer:          ref.computer
+      user_name:         ref.user_name
+      logon_guid_raw:    ref.logon_guid_raw
+      logon_id_hex:      ref.logon_id_hex
+      parent_guid_raw:   ref.parent_guid_raw
+      parent_process_id: ref.parent_process_id
+      sysmon_pid:        ref.sysmon_pid
+      sysmon_tid:        ref.sysmon_tid
+      event_record_id:   ref.record_id_3
+    expectation:
+      expected: alert
+      summary: "PsService starts with no arguments"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1007]
+  - scenario: scenarios/windows/sysmon/process-create/pstools-psgetsid-computer-sid
+    bindings:
+      domain_short:      ref.domain_short
+      domain_tld:        ref.domain_tld
+      computer:          ref.computer
+      user_name:         ref.user_name
+      logon_guid_raw:    ref.logon_guid_raw
+      logon_id_hex:      ref.logon_id_hex
+      parent_guid_raw:   ref.parent_guid_raw
+      parent_process_id: ref.parent_process_id
+      sysmon_pid:        ref.sysmon_pid
+      sysmon_tid:        ref.sysmon_tid
+      event_record_id:   ref.record_id_4
+    expectation:
+      expected: alert
+      summary: "PsGetSid starts with no arguments"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1082]
+  - scenario: scenarios/windows/sysmon/process-create/pstools-psloglist-event-log-dump
+    bindings:
+      domain_short:      ref.domain_short
+      domain_tld:        ref.domain_tld
+      computer:          ref.computer
+      user_name:         ref.user_name
+      logon_guid_raw:    ref.logon_guid_raw
+      logon_id_hex:      ref.logon_id_hex
+      parent_guid_raw:   ref.parent_guid_raw
+      parent_process_id: ref.parent_process_id
+      sysmon_pid:        ref.sysmon_pid
+      sysmon_tid:        ref.sysmon_tid
+      event_record_id:   ref.record_id_5
+    expectation:
+      expected: alert
+      summary: "PsLogList starts with no arguments"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1654]
