@@ -1,0 +1,25 @@
+type: job
+name: Suspicious Copy on System32
+detection:
+  source: escu
+  name: "ESCU - Suspicious Copy on System32 - Rule"
+  id: ce633e56-25b2-11ec-9e76-acde48001122
+description: |
+  Validates detection of a copy utility run from a command shell on a
+  binary under System32: Sysmon EID 1 (Process Create) records cmd.exe
+  starting xcopy.exe with a source file under C:\Windows\System32, for
+  example certutil.exe, and a destination with another name, for example
+  c:\temp\malware.exe.
+
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1036.003]
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/xcopy-system32-binary
+    expectation:
+      expected: alert
+      summary: "cmd.exe runs xcopy on C:\\Windows\\System32\\certutil.exe with destination c:\\temp\\malware.exe"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1036.003]
