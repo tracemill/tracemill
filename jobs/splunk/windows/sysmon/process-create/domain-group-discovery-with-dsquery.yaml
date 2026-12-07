@@ -1,0 +1,25 @@
+type: job
+name: Domain Group Discovery With Dsquery
+detection:
+  source: escu
+  name: "ESCU - Domain Group Discovery With Dsquery - Rule"
+  id: f0c9d62f-a232-4edd-b17e-bc409fb133d4
+description: |
+  Validates detection of dsquery.exe querying Active Directory for group
+  objects. Sysmon EID 1 (Process Create) records dsquery.exe starting with
+  the group object type and no name filter, launched by a parent process,
+  for example powershell.exe run with a hidden window and an encoded
+  command.
+
+mitre:
+  tactics: [discovery]
+  techniques: [T1069.002]
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/dsquery-group-discovery
+    expectation:
+      expected: alert
+      summary: "dsquery.exe queries the directory for group objects"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1069.002]
