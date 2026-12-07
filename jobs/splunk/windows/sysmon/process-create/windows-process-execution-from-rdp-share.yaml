@@ -1,0 +1,24 @@
+type: job
+name: Windows Process Execution From RDP Share
+detection:
+  source: escu
+  name: "ESCU - Windows Process Execution From RDP Share - Rule"
+  id: 6b1b84c4-3834-4dee-b062-9b79bdb31d15
+description: |
+  Validates detection of a process started from an RDP client's redirected
+  drive. Sysmon EID 1 (Process Create) records explorer.exe in a Remote
+  Desktop session starting \\tsclient\C\Users\Public\notepad.exe at High
+  integrity, with the \\tsclient share folder as its working directory.
+
+mitre:
+  tactics: [lateral-movement, command-and-control, execution]
+  techniques: [T1021.001, T1105, T1059]
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/rdp-share-executable-launch
+    expectation:
+      expected: alert
+      summary: "explorer.exe starts \\\\tsclient\\C\\Users\\Public\\notepad.exe from the RDP client's shared drive"
+      mitre:
+        tactics: [lateral-movement]
+        techniques: [T1021.001]
