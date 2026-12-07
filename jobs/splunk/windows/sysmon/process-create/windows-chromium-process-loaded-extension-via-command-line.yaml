@@ -1,0 +1,38 @@
+type: job
+name: Windows Chromium Process Loaded Extension via Command-Line
+detection:
+  source: escu
+  name: "ESCU - Windows Chromium Process Loaded Extension via Command-Line - Rule"
+  id: 1b8a468a-52e3-4206-b14a-73165441684c
+description: |
+  Validates detection of PowerShell launching Google Chrome with switches
+  requesting an unpacked extension load: Sysmon EID 1 (Process Create)
+  records chrome.exe, started by powershell.exe for a user, for example
+  Administrator, with a command line carrying
+  --disable-features=DisableLoadExtensionCommandLineSwitch and
+  --load-extension naming a folder, for example C:\Temp\FakeExtension.
+  The event records the launch and its switches, not whether the browser
+  honored them or loaded any extension.
+mitre:
+  tactics: [collection]
+  techniques: [T1185]
+
+state:
+  domain_short: CORP
+  domain_tld:   local
+  host_short:   gen.hostname(class=windows-workstation)
+  user_name:    Administrator
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/chrome-command-line-extension-load
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      host_short:   ref.host_short
+      user_name:    ref.user_name
+    expectation:
+      expected: alert
+      summary: "chrome.exe launched with --load-extension on its command line"
+      mitre:
+        tactics: [collection]
+        techniques: [T1185]
