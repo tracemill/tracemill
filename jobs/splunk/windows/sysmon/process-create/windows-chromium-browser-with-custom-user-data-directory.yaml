@@ -1,0 +1,39 @@
+type: job
+name: Windows Chromium Browser with Custom User Data Directory
+detection:
+  source: escu
+  name: "ESCU - Windows Chromium Browser with Custom User Data Directory - Rule"
+  id: 4f546cf4-15aa-4368-80f7-940e92bc551e
+description: |
+  Validates detection of a Chromium-based browser started with a custom user
+  data directory and GPU acceleration turned off. Sysmon EID 1 (Process
+  Create) records a Chromium-based browser, for example chrome.exe, launched
+  by cmd.exe through the start command, with a command line that contains
+  --user-data-dir with a path under the Chrome User Data folder of a user,
+  for example Administrator, together with --disable-gpu, --disable-3d-apis
+  and related switches. The event records the launch and its switches, not
+  what the browser loaded afterwards.
+
+mitre:
+  tactics: [defense-evasion, discovery]
+  techniques: [T1497]
+
+state:
+  domain_short: CORP
+  domain_tld:   local
+  host_short:   gen.hostname(class=windows-workstation)
+  user_name:    Administrator
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/chrome-no-sandbox-launch
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      host_short:   ref.host_short
+      user_name:    ref.user_name
+    expectation:
+      expected: alert
+      summary: "The browser command line contains --user-data-dir, --disable-gpu and --disable-3d-apis"
+      mitre:
+        tactics: [defense-evasion, discovery]
+        techniques: [T1497]
