@@ -1,0 +1,147 @@
+type: job
+name: Windows EventLog Recon Activity Using Log Query Utilities
+detection:
+  source: escu
+  name: "ESCU - Windows EventLog Recon Activity Using Log Query Utilities - Rule"
+  id: dc167f8b-3f9d-4460-9c98-8b6e703fd628
+description: |
+  Validates detection of command-line attempts to query Windows event logs.
+  Sysmon EID 1 (Process Create) records a shell launching wevtutil.exe with
+  the qe (query-events) command to request records, wmic.exe with a query
+  on the ntevent alias or a query naming the Win32_NTLogEvent class and
+  EventCode, powershell.exe running Get-WinEvent to request records, or the
+  Sysinternals PsLogList. A benign control models the Microsoft Office
+  Click-to-Run integration component launching wevtutil.exe with the im
+  (install-manifest) command on another host.
+mitre:
+  tactics: [discovery]
+  techniques: [T1654]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  user_name:          gen.username()
+  logon_guid_raw:     fn.upper(gen.uuid())
+  logon_id_hex:       gen.hex(len=6, case=lower)
+  cmd_guid_raw:       fn.upper(gen.uuid())
+  cmd_process_id:     gen.int(min=7000, max=9999)
+  sysmon_pid:         gen.int(min=1000, max=2999)
+  sysmon_tid:         gen.int(min=1000, max=9999)
+  record_id_1:        gen.int(min=100000, max=199999)
+  record_id_2:        gen.int(min=200000, max=299999)
+  record_id_3:        gen.int(min=300000, max=399999)
+  record_id_4:        gen.int(min=400000, max=499999)
+  record_id_5:        gen.int(min=500000, max=599999)
+  control_record_id:  gen.int(min=600000, max=699999)
+  control_computer:   gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  control_sysmon_pid: gen.int(min=1000, max=2999)
+  control_sysmon_tid: gen.int(min=1000, max=9999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/wevtutil-query-events
+    bindings:
+      domain_short:      ref.domain_short
+      domain_tld:        ref.domain_tld
+      computer:          ref.computer
+      user_name:         ref.user_name
+      logon_guid_raw:    ref.logon_guid_raw
+      logon_id_hex:      ref.logon_id_hex
+      parent_guid_raw:   ref.cmd_guid_raw
+      parent_process_id: ref.cmd_process_id
+      sysmon_pid:        ref.sysmon_pid
+      sysmon_tid:        ref.sysmon_tid
+      event_record_id:   ref.record_id_1
+    expectation:
+      expected: alert
+      summary: "cmd.exe starts wevtutil.exe with the qe command on the System log"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1654]
+  - scenario: scenarios/windows/sysmon/process-create/wmic-ntevent-log-query
+    bindings:
+      domain_short:      ref.domain_short
+      domain_tld:        ref.domain_tld
+      computer:          ref.computer
+      user_name:         ref.user_name
+      logon_guid_raw:    ref.logon_guid_raw
+      logon_id_hex:      ref.logon_id_hex
+      parent_guid_raw:   ref.cmd_guid_raw
+      parent_process_id: ref.cmd_process_id
+      sysmon_pid:        ref.sysmon_pid
+      sysmon_tid:        ref.sysmon_tid
+      event_record_id:   ref.record_id_2
+    expectation:
+      expected: alert
+      summary: "cmd.exe starts wmic.exe with a query on the ntevent alias"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1654]
+  - scenario: scenarios/windows/sysmon/process-create/wmic-ntlogevent-class-query
+    bindings:
+      domain_short:      ref.domain_short
+      domain_tld:        ref.domain_tld
+      computer:          ref.computer
+      user_name:         ref.user_name
+      logon_guid_raw:    ref.logon_guid_raw
+      logon_id_hex:      ref.logon_id_hex
+      parent_guid_raw:   ref.cmd_guid_raw
+      parent_process_id: ref.cmd_process_id
+      sysmon_pid:        ref.sysmon_pid
+      sysmon_tid:        ref.sysmon_tid
+      event_record_id:   ref.record_id_3
+    expectation:
+      expected: alert
+      summary: "cmd.exe starts wmic.exe with a Win32_NTLogEvent query filtered on EventCode"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1654]
+  - scenario: scenarios/windows/sysmon/process-create/powershell-get-winevent-query
+    bindings:
+      domain_short:      ref.domain_short
+      domain_tld:        ref.domain_tld
+      computer:          ref.computer
+      user_name:         ref.user_name
+      logon_guid_raw:    ref.logon_guid_raw
+      logon_id_hex:      ref.logon_id_hex
+      sysmon_pid:        ref.sysmon_pid
+      sysmon_tid:        ref.sysmon_tid
+      event_record_id:   ref.record_id_4
+    expectation:
+      expected: alert
+      summary: "powershell.exe starts powershell.exe running Get-WinEvent on the Security log"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1654]
+  - scenario: scenarios/windows/sysmon/process-create/pstools-psloglist-event-log-dump
+    bindings:
+      domain_short:      ref.domain_short
+      domain_tld:        ref.domain_tld
+      computer:          ref.computer
+      user_name:         ref.user_name
+      logon_guid_raw:    ref.logon_guid_raw
+      logon_id_hex:      ref.logon_id_hex
+      parent_guid_raw:   ref.cmd_guid_raw
+      parent_process_id: ref.cmd_process_id
+      sysmon_pid:        ref.sysmon_pid
+      sysmon_tid:        ref.sysmon_tid
+      event_record_id:   ref.record_id_5
+    expectation:
+      expected: alert
+      summary: "cmd.exe starts PsLogList"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1654]
+  - scenario: scenarios/windows/sysmon/process-create/wevtutil-install-office-event-manifest
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.control_computer
+      sysmon_pid:      ref.control_sysmon_pid
+      sysmon_tid:      ref.control_sysmon_tid
+      event_record_id: ref.control_record_id
+    expectation:
+      expected: none
+      summary: "Office Click-to-Run Integrator.exe starts wevtutil.exe with the im command, not qe"
