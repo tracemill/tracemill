@@ -1,0 +1,31 @@
+type: job
+name: Windows MSTSC RDP Commandline
+detection:
+  source: escu
+  name: "ESCU - Windows MSTSC RDP Commandline - Rule"
+  id: 3718549b-867e-4084-b770-790e8dab6ab8
+description: |
+  Validates detection of the Remote Desktop Connection client started with
+  a target host on its command line: Sysmon EID 1 (Process Create) records
+  explorer.exe starting mstsc.exe with the /v: switch naming the remote
+  computer, for example an IP address with the Remote Desktop port 3389.
+  A benign control models a user starting mstsc.exe from Windows Explorer
+  with no arguments.
+
+mitre:
+  tactics: [lateral-movement]
+  techniques: [T1021.001]
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/mstsc-connect-to-host-commandline
+    expectation:
+      expected: alert
+      summary: "explorer.exe starts mstsc.exe with /v: naming a remote host and port"
+      mitre:
+        tactics: [lateral-movement]
+        techniques: [T1021.001]
+
+  - scenario: scenarios/windows/sysmon/process-create/mstsc-launch-no-arguments
+    expectation:
+      expected: none
+      summary: "explorer.exe starts mstsc.exe with no arguments, so no /v: target is on the command line"
