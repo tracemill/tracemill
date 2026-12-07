@@ -1,0 +1,43 @@
+type: job
+name: Windows Chromium process Launched with Disable Popup Blocking
+detection:
+  source: escu
+  name: "ESCU - Windows Chromium process Launched with Disable Popup Blocking - Rule"
+  id: 95f8acd6-978e-42d6-99c1-85baacdd2b46
+description: |
+  Validates detection of a Chromium-based browser launched with its popup
+  blocker turned off (--disable-popup-blocking): Sysmon EID 1 (Process
+  Create) records the browser, for example
+  C:\Program Files\Google\Chrome\Application\chrome.exe started by
+  powershell.exe, with a command line that carries --disable-popup-blocking
+  alongside other switches, for example a window positioned at
+  -10000,-10000 (--window-position) and sized to one by one pixel
+  (--window-size=1,1). The event records the launch and its switches, not
+  what the browser loads afterwards.
+mitre:
+  tactics: [defense-evasion, discovery]
+  techniques: [T1497]
+
+state:
+  domain_short:      CORP
+  domain_tld:        local
+  host_short:        gen.hostname(class=windows-workstation)
+  user_name:         Administrator
+  process_id:        gen.int(min=5000, max=7999)
+  parent_process_id: gen.int(min=8000, max=11999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/browser-tiny-offscreen-window
+    bindings:
+      domain_short:      ref.domain_short
+      domain_tld:        ref.domain_tld
+      host_short:        ref.host_short
+      user_name:         ref.user_name
+      process_id:        ref.process_id
+      parent_process_id: ref.parent_process_id
+    expectation:
+      expected: alert
+      summary: "chrome.exe starts with --disable-popup-blocking"
+      mitre:
+        tactics: [defense-evasion, discovery]
+        techniques: [T1497]
