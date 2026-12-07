@@ -1,0 +1,24 @@
+type: job
+name: Windows File Collection Via Copy Utilities
+detection:
+  source: escu
+  name: "ESCU - Windows File Collection Via Copy Utilities - Rule"
+  id: dbdd556d-9da8-4c42-9980-8a3ffe25a758
+description: |
+  Validates detection of a copy utility run on document files in a
+  user's profile. Sysmon EID 1 (Process Create) records cmd.exe starting
+  xcopy.exe with a command line whose source is *.doc* in the Documents
+  folder of the user's profile and whose destination is
+  C:\ProgramData\info\, with the /S and /Y switches.
+mitre:
+  tactics: [collection]
+  techniques: [T1119]
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/xcopy-user-documents-to-programdata
+    expectation:
+      expected: alert
+      summary: "cmd.exe runs xcopy on *.doc* files in a user's Documents folder with destination C:\\ProgramData\\info\\"
+      mitre:
+        tactics: [collection]
+        techniques: [T1119]
