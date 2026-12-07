@@ -1,0 +1,35 @@
+type: job
+name: Suspicious Scheduled Task from Public Directory
+detection:
+  source: escu
+  name: "ESCU - Suspicious Scheduled Task from Public Directory - Rule"
+  id: 7feb7972-7ac3-11eb-bac8-acde48001122
+description: |
+  Validates detection of an attempt to create a scheduled task whose
+  action references a script in the Public user folder: Sysmon EID 1
+  (Process Create) records cmd.exe starting schtasks.exe with `/Create /F`,
+  a task name, for example Disk Diag, and a task action (`/TR`) that names
+  explorer.exe with a script in C:\Users\Public, for example Weber0.js.
+mitre:
+  tactics: [execution, persistence, privilege-escalation]
+  techniques: [T1053.005]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/schtasks-create-public-directory-task-action
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "schtasks.exe /Create with a task action that references a script in C:\\Users\\Public"
+      mitre:
+        tactics: [execution, persistence, privilege-escalation]
+        techniques: [T1053.005]
