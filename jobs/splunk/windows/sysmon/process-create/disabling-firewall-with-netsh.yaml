@@ -1,0 +1,40 @@
+type: job
+name: Disabling Firewall with Netsh
+detection:
+  source: escu
+  name: "ESCU - Disabling Firewall with Netsh - Rule"
+  id: 6860a62c-9203-11eb-9e05-acde48001122
+description: |
+  Validates detection of a netsh command that requests Windows Firewall be
+  turned off. Sysmon EID 1 (Process Create) records cmd.exe running a batch
+  file and starting netsh.exe with a command line that requests the
+  firewall be turned off, for example
+  `netsh advfirewall set currentprofile state off` or the legacy
+  `netsh firewall set opmode disable`. The event records the command that
+  requests the change, not whether netsh applied it.
+
+mitre:
+  tactics: [defense-impairment]
+  techniques: [T1685]
+
+state:
+  legacy_command_line: "netsh  firewall set opmode disable"
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/netsh-firewall-disable
+    expectation:
+      expected: alert
+      summary: "netsh requests that the current firewall profile be turned off"
+      mitre:
+        tactics: [defense-impairment]
+        techniques: [T1686]
+
+  - scenario: scenarios/windows/sysmon/process-create/netsh-firewall-disable
+    bindings:
+      command_line: ref.legacy_command_line
+    expectation:
+      expected: alert
+      summary: "netsh requests that the legacy firewall operational mode be disabled"
+      mitre:
+        tactics: [defense-impairment]
+        techniques: [T1686]
