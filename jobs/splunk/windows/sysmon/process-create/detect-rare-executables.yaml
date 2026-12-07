@@ -1,0 +1,20 @@
+type: job
+name: Detect Rare Executables
+detection:
+  source: escu
+  name: "ESCU - Detect Rare Executables - Rule"
+  id: 44fddcb2-8d3b-454c-874e-7c6de5a4f7ac
+description: |
+  Validates detection of a process name that few hosts on the network run.
+  Sysmon EID 1 (Process Create) records services.exe starting
+  C:\Windows\System32\ismserv.exe as NT AUTHORITY\SYSTEM on a single host.
+
+mitre:
+  tactics: [execution]
+  techniques: [T1204]
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/services-starts-intersite-messaging
+    expectation:
+      expected: alert
+      summary: "ismserv.exe starts on one host"
