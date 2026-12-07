@@ -1,0 +1,26 @@
+type: job
+name: Windows Network Sniffing Tool Executed
+detection:
+  source: escu
+  name: "ESCU - Windows Network Sniffing Tool Executed - Rule"
+  id: 0c594353-e12d-4867-92f6-2a1b8a1faf5f
+description: |
+  Validates detection of a packet capture tool starting: TShark starts
+  dumpcap to list capture interfaces. Sysmon EID 1 (Process Create) records
+  tshark.exe, started with a pcapng file as the requested output, starting
+  Wireshark's dumpcap.exe with -D, which asks dumpcap for the list of
+  capture interfaces.
+
+tags: [wireshark]
+mitre:
+  tactics: [credential-access, discovery]
+  techniques: [T1040]
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/tshark-starts-dumpcap
+    expectation:
+      expected: alert
+      summary: "tshark.exe starts dumpcap.exe -D to list capture interfaces"
+      mitre:
+        tactics: [credential-access, discovery]
+        techniques: [T1040]
