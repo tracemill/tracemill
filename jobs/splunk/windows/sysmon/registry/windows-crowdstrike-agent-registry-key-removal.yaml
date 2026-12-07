@@ -1,0 +1,32 @@
+type: job
+name: Windows CrowdStrike Agent Registry Key Removal
+detection:
+  source: escu
+  name: "ESCU - Windows CrowdStrike Agent Registry Key Removal - Rule"
+  id: 094e8c62-c071-4b3d-af43-d3c74c4b249f
+description: |
+  Validates detection of the CrowdStrike agent registry key being removed.
+  Sysmon EID 12 (RegistryEvent key-delete) records a process, for example
+  msiexec.exe running as SYSTEM, deleting the HKLM\SYSTEM\CrowdStrike key.
+
+mitre:
+  tactics: [defense-impairment]
+  techniques: [T1685]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/registry/crowdstrike-agent-key-delete
+    bindings:
+      computer: ref.computer
+    expectation:
+      expected: alert
+      summary: "The HKLM\\SYSTEM\\CrowdStrike key is deleted"
+      mitre:
+        tactics: [defense-impairment]
+        techniques: [T1685]
