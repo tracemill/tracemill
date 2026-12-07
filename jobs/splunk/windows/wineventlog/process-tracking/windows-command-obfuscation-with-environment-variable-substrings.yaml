@@ -1,0 +1,33 @@
+type: job
+name: Windows Command Obfuscation with Environment Variable Substrings
+detection:
+  source: escu
+  name: "ESCU - Windows Command Obfuscation with Environment Variable Substrings - Rule"
+  id: 08a9ddcc-5b02-4055-abc5-945ba399f596
+description: |
+  Validates detection of a command line obfuscated with environment variable
+  substrings. Windows Security EID 4688 (Process Creation) records
+  powershell.exe starting cmd.exe with an obfuscated command line, for
+  example one that uses /c and spells out a command name from several
+  %VARIABLE:~offset,length% substring expansions of variables such as
+  APPDATA, TMP and ALLUSERSPROFILE.
+
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1027.010]
+
+state:
+  host_short: gen.hostname(class=windows-workstation)
+  user_name:  gen.username()
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/process-tracking/cmd-env-var-substring-obfuscation
+    bindings:
+      host_short: ref.host_short
+      user_name:  ref.user_name
+    expectation:
+      expected: alert
+      summary: "powershell.exe starts cmd.exe /c with a command name built from environment variable substrings"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1027.010]

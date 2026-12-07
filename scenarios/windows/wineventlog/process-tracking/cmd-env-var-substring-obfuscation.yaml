@@ -1,0 +1,87 @@
+type: scenario
+description: |
+  A process starts the Windows command shell with a command whose name is
+  spelled out from substrings of environment variables. Windows Security EID
+  4688 (Process Creation) records powershell.exe starting
+  C:\Windows\System32\cmd.exe with an obfuscated command line, for example
+  one that uses /c and joins several %VARIABLE:~offset,length% substring
+  expansions of variables such as APPDATA, TMP and ALLUSERSPROFILE with
+  mixed case and padded offsets, so the command name never appears whole in
+  the command line. The event records the obfuscated command line, not the
+  command the shell resolved it to or what that command did.
+tags: [eid4688]
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1027.010]
+
+state:
+  host_short:          gen.hostname(class=windows-workstation)
+  computer:            fn.upper(ref.host_short)
+  user_name:           gen.username()
+  sid_a:               gen.int(min=1000000000, max=2147483647)
+  sid_b:               gen.int(min=100000000, max=2147483647)
+  sid_c:               gen.int(min=100000000, max=2147483647)
+  user_sid:            "S-1-5-21-${ref.sid_a}-${ref.sid_b}-${ref.sid_c}-1009"
+  logon_id:            gen.regex(pattern=0x[1-9a-f][0-9a-f]{5})
+  event_record_id:     gen.int(min=5000, max=9999999)
+  thread_id:           gen.int(min=100, max=9999)
+  process_id:          gen.regex(pattern=0x[1-7][0-9a-f]{2}[048c])
+  parent_process_id:   gen.regex(pattern=0x[89a-f][0-9a-f]{2}[048c])
+  command_line:        '"C:\Windows\system32\cmd.exe" /c "%APpData:~     -10,   1%%comMonproGrAMFILES(x86):~    8,    -26%%LocALAPpdATa:~      4,     1%k%TmP:~    -8,    -7%%programfileS:~    -4,     -3%%Os:~    6,   1%%alluSerSProfile:~   12,      1%"'
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Security-Auditing
+            "@Guid": "{54849625-5478-4994-A5BA-3E3B0328C30D}"
+          EventID: 4688
+          Version: 2
+          Level: 0
+          Task: 13312
+          Opcode: 0
+          Keywords: "0x8020000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": 4
+            "@ThreadID": ref.thread_id
+          Channel: Security
+          Computer: ref.computer
+          Security: {}
+        EventData:
+          Data:
+            - "@Name": SubjectUserSid
+              "#text": ref.user_sid
+            - "@Name": SubjectUserName
+              "#text": ref.user_name
+            - "@Name": SubjectDomainName
+              "#text": ref.computer
+            - "@Name": SubjectLogonId
+              "#text": ref.logon_id
+            - "@Name": NewProcessId
+              "#text": ref.process_id
+            - "@Name": NewProcessName
+              "#text": "C:\\Windows\\System32\\cmd.exe"
+            - "@Name": TokenElevationType
+              "#text": "%%1938"
+            - "@Name": ProcessId
+              "#text": ref.parent_process_id
+            - "@Name": CommandLine
+              "#text": ref.command_line
+            - "@Name": TargetUserSid
+              "#text": S-1-0-0
+            - "@Name": TargetUserName
+              "#text": "-"
+            - "@Name": TargetDomainName
+              "#text": "-"
+            - "@Name": TargetLogonId
+              "#text": "0x0"
+            - "@Name": ParentProcessName
+              "#text": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+            - "@Name": MandatoryLabel
+              "#text": S-1-16-8192
