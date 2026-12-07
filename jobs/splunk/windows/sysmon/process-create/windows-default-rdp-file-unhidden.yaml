@@ -1,0 +1,40 @@
+type: job
+name: Windows Default Rdp File Unhidden
+detection:
+  source: escu
+  name: "ESCU - Windows Default Rdp File Unhidden - Rule"
+  id: f5c1f64b-db59-4913-991e-3dac8adff288
+description: |
+  Validates detection of attrib.exe run to clear the system and hidden
+  attributes of Default.rdp: Sysmon EID 1 (Process Create) records cmd.exe
+  starting attrib.exe with `-s -h` on Default.rdp in the Documents folder of
+  a user, for example Administrator. Default.rdp is the file where the
+  Remote Desktop Connection client saves the settings of the user's last
+  connection, including the remote computer name. The event records the
+  command, not whether the attributes changed.
+
+mitre:
+  tactics: [lateral-movement]
+  techniques: [T1021.001]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  user_name:          Administrator
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/attrib-unhide-default-rdp
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+      user_name:    ref.user_name
+    expectation:
+      expected: alert
+      summary: "cmd.exe runs attrib.exe -s -h on Default.rdp in the user's Documents folder"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1222.001]
