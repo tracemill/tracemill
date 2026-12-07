@@ -1,0 +1,25 @@
+type: job
+name: Disable Schedule Task
+detection:
+  source: escu
+  name: "ESCU - Disable Schedule Task - Rule"
+  id: db596056-3019-11ec-a9ff-acde48001122
+description: |
+  Validates detection of a request to disable a scheduled task: Sysmon EID 1
+  (Process Create) records cmd.exe starting schtasks.exe with a
+  `/Change /TN "<task>" /Disable` command line for a task, for example
+  `Microsoft\Windows\Windows Defender\Windows Defender Cleanup`. The event
+  records the command, not whether the task existed or was disabled.
+
+mitre:
+  tactics: [defense-impairment]
+  techniques: [T1685]
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/schtasks-change-disable-task
+    expectation:
+      expected: alert
+      summary: "cmd.exe starts schtasks.exe /Change /TN <task> /Disable"
+      mitre:
+        tactics: [defense-impairment]
+        techniques: [T1685]
