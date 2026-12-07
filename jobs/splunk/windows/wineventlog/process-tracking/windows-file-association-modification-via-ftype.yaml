@@ -1,0 +1,35 @@
+type: job
+name: Windows File Association Modification via Ftype
+detection:
+  source: escu
+  name: "ESCU - Windows File Association Modification via Ftype - Rule"
+  id: bab530d7-f3b4-428d-a3e6-30d7d0393fc8
+description: |
+  Validates detection of an ftype assignment on the command line. Windows
+  Security EID 4688 (Process Creation) records powershell.exe starting
+  C:\Windows\System32\cmd.exe under the computer account with /c and an
+  ftype assignment of an open command to a file type, for example txtfile,
+  naming a program, for example
+  C:\Program Files\Internet Explorer\iexplore.exe.
+
+mitre:
+  tactics: [execution]
+  techniques: [T1059.003]
+
+state:
+  domain_short: CORP
+  domain_tld:   local
+  host_short:   gen.hostname(class=windows-server)
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/process-tracking/ftype-file-type-open-command
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      host_short:   ref.host_short
+    expectation:
+      expected: alert
+      summary: "cmd.exe /c ftype txtfile=C:\\Program Files\\Internet Explorer\\iexplore.exe %1"
+      mitre:
+        tactics: [execution, persistence, privilege-escalation]
+        techniques: [T1059.003, T1546.001]
