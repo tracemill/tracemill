@@ -1,0 +1,27 @@
+type: job
+name: Firewall Allowed Program Enable
+detection:
+  source: escu
+  name: "ESCU - Firewall Allowed Program Enable - Rule"
+  id: 9a8f63a8-43ac-11ec-904c-acde48001122
+description: |
+  Validates detection of a command requesting a Windows Firewall exception
+  for a program. Sysmon EID 1 (Process Create) records cmd.exe starting
+  netsh.exe with the command line `netsh firewall add allowedprogram
+  <program path> <name> ENABLE`, naming a program, for example
+  C:\Windows\services.exe, as an enabled exception. The event records the
+  command that requests the exception, not whether netsh applied it or any
+  traffic the program then sends or receives.
+
+mitre:
+  tactics: [defense-impairment]
+  techniques: [T1686]
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/netsh-firewall-allowedprogram-cmd
+    expectation:
+      expected: alert
+      summary: "cmd.exe runs netsh to request a firewall exception for C:\\Windows\\services.exe"
+      mitre:
+        tactics: [defense-impairment]
+        techniques: [T1686]
