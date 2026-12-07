@@ -1,0 +1,116 @@
+type: scenario
+description: |
+  A network scanning utility starts on a host. Sysmon EID 1 (Process
+  Create) records an executable, for example
+  C:\Program Files (x86)\Advanced IP Scanner\advanced_ip_scanner.exe,
+  whose version information names the product Advanced IP Scanner and the
+  company Famatech Corp. It is started by a parent, for example a
+  temporary executable in the user's Temp directory. The event records the launch, not whether
+  a scan followed.
+tags: [eid1, advanced-ip-scanner]
+mitre:
+  tactics: [discovery]
+  techniques: [T1046]
+
+state:
+  host_short:          gen.hostname(class=windows-server)
+  computer:            fn.lower(ref.host_short)
+  host_short_upper:    fn.upper(ref.host_short)
+  user_name:           Administrator
+  # The 8.3 short name of the profile folder, which Windows puts in the Temp path.
+  user_short_name:     ADMINI~1
+  user:                "${ref.host_short_upper}\\${ref.user_name}"
+  sysmon_pid:          gen.int(min=1000, max=3999)
+  sysmon_tid:          gen.int(min=1000, max=9999)
+  event_record_id:     gen.int(min=5000, max=9999999)
+  process_guid_raw:    fn.upper(gen.uuid())
+  process_guid:        "{${ref.process_guid_raw}}"
+  process_id:          gen.int(min=4000, max=6999)
+  parent_guid_raw:     fn.upper(gen.uuid())
+  parent_process_guid: "{${ref.parent_guid_raw}}"
+  parent_process_id:   gen.int(min=7000, max=9999)
+  logon_guid_raw:      fn.upper(gen.uuid())
+  logon_guid:          "{${ref.logon_guid_raw}}"
+  logon_id_hex:        gen.hex(len=6, case=lower)
+  logon_id:            "0x${ref.logon_id_hex}"
+  install_dir:         "C:\\Program Files (x86)\\Advanced IP Scanner"
+  image:               "${ref.install_dir}\\advanced_ip_scanner.exe"
+  command_line:        "\"${ref.image}\""
+  current_directory:   "${ref.install_dir}\\"
+  integrity_level:     Medium
+  parent_image:        "C:\\Users\\${ref.user_short_name}\\AppData\\Local\\Temp\\2\\is-7GMHE.tmp\\Advanced_IP_Scanner_2.5.4594.1.tmp"
+  parent_command_line: "\"${ref.parent_image}\" /SL5=\"$601E6,20439558,139776,C:\\Users\\${ref.user_name}\\Downloads\\Advanced_IP_Scanner_2.5.4594.1.exe\" "
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Sysmon
+            "@Guid": "{5770385f-c22a-43e0-bf4c-06f5698ffbd9}"
+          EventID: 1
+          Version: 5
+          Level: 4
+          Task: 1
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_tid
+          Channel: Microsoft-Windows-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.process_guid
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": Image
+              "#text": ref.image
+            - "@Name": FileVersion
+              "#text": 2.5.4594.1
+            - "@Name": Description
+              "#text": Advanced IP Scanner
+            - "@Name": Product
+              "#text": Advanced IP Scanner
+            - "@Name": Company
+              "#text": Famatech Corp.
+            - "@Name": OriginalFileName
+              "#text": advanced_ip_scanner.exe
+            - "@Name": CommandLine
+              "#text": ref.command_line
+            - "@Name": CurrentDirectory
+              "#text": ref.current_directory
+            - "@Name": User
+              "#text": ref.user
+            - "@Name": LogonGuid
+              "#text": ref.logon_guid
+            - "@Name": LogonId
+              "#text": ref.logon_id
+            - "@Name": TerminalSessionId
+              "#text": 2
+            - "@Name": IntegrityLevel
+              "#text": ref.integrity_level
+            - "@Name": Hashes
+              "#text": "MD5=B3411927CC7CD05E02BA64B2A789BBDE,SHA256=4B036CC9930BB42454172F888B8FDE1087797FC0C9D31AB546748BD2496BD3E5,IMPHASH=B7378C9136E7511821BFD495ADBE3CB0"
+            - "@Name": ParentProcessGuid
+              "#text": ref.parent_process_guid
+            - "@Name": ParentProcessId
+              "#text": ref.parent_process_id
+            - "@Name": ParentImage
+              "#text": ref.parent_image
+            - "@Name": ParentCommandLine
+              "#text": ref.parent_command_line
+            - "@Name": ParentUser
+              "#text": ref.user

@@ -1,0 +1,50 @@
+type: job
+name: Advanced IP or Port Scanner Execution
+detection:
+  source: escu
+  name: "ESCU - Advanced IP or Port Scanner Execution - Rule"
+  id: 9a4e50c7-5b62-4d52-93b4-f2b61332e9a5
+description: |
+  Validates detection of a network or port scanning utility starting on a
+  host. Sysmon EID 1 (Process Create) records an executable, for example
+  advanced_port_scanner.exe, whose version information names the product
+  Advanced IP Scanner or Advanced Port Scanner, launched by a parent, for
+  example a process under a folder in the user's Temp directory or cmd.exe.
+mitre:
+  tactics: [discovery]
+  techniques: [T1046, T1135]
+
+state:
+  console_hashes: "MD5=0CD04D5FDEFD5E7B2A38AB9EC94742E4,SHA256=A1A6005CC3EB66063AE33F769FC2D335487B2ED7F92C161E49AD013FFED11EC8,IMPHASH=CF9B3F3D96E11D355557400DB21F2DE4"
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/advanced-ip-scanner-launch
+    expectation:
+      expected: alert
+      summary: "advanced_ip_scanner.exe starts"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1046]
+
+  - scenario: scenarios/windows/sysmon/process-create/advanced-port-scanner-launch
+    expectation:
+      expected: alert
+      summary: "advanced_port_scanner.exe starts"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1046]
+
+  - scenario: scenarios/windows/sysmon/process-create/advanced-port-scanner-launch
+    bindings:
+      image_name:          advanced_port_scanner_console.exe
+      command_line:        "advanced_port_scanner_console.exe  "
+      integrity_level:     High
+      hashes:              ref.console_hashes
+      parent_image:        "C:\\Windows\\System32\\cmd.exe"
+      parent_command_line: "\"C:\\Windows\\system32\\cmd.exe\" "
+    expectation:
+      expected: alert
+      summary: "advanced_port_scanner_console.exe starts from cmd.exe"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1046]
