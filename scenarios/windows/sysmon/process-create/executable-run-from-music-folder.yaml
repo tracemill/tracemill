@@ -1,11 +1,12 @@
 type: scenario
 description: |
-  A program copied into a user's Music folder is run from there. Sysmon EID
-  1 (Process Create) records Explorer starting it, for example a copy of the
-  Windows debugger saved as malware.exe, from the Music folder of the built-
-  in Administrator profile, whose original file name still names the signed
-  tool it was copied from. The event records the launch from that folder,
-  not what the program then did.
+  A program saved in a folder is run from there. Sysmon EID 1 (Process
+  Create) records Explorer starting an executable, for example malware.exe,
+  from a folder, for example the Music folder of the built-in Administrator
+  profile, at High integrity, with a command line that is only the quoted
+  path. Its version information lists windbg.exe as the original file name.
+  The event records the launch from that folder, not how the file got there
+  or what the program then did.
 tags: [eid1]
 mitre:
   tactics: [defense-evasion]
@@ -33,9 +34,10 @@ state:
   parent_process_guid: "{${ref.parent_guid_raw}}"
   parent_process_id:   gen.int(min=1000, max=9999)
   exe_name:            malware.exe
-  image:               "C:\\Users\\${ref.user_name}\\Music\\${ref.exe_name}"
+  folder:              "C:\\Users\\${ref.user_name}\\Music"
+  image:               "${ref.folder}\\${ref.exe_name}"
   command_line:        '"${ref.image}" '
-  current_directory:   "C:\\Users\\${ref.user_name}\\Music\\"
+  current_directory:   "${ref.folder}\\"
 
 steps:
   - emit:
