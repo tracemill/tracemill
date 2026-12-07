@@ -1,0 +1,124 @@
+type: scenario
+description: |
+  The Windows Remote Shell host starts a command shell. Sysmon EID 1 (Process
+  Create) records the Windows Remote Shell host, for example
+  C:\Windows\System32\winrshost.exe started with -Embedding, starting a
+  shell, for example C:\Windows\System32\cmd.exe, with a command line
+  requesting PowerShell, for example cmd.exe /C powershell -encodedcommand
+  followed by a Base64-encoded command, under an account at an integrity
+  level, for example High. The event records the launch, not how the remote
+  session was opened or whether PowerShell ran.
+tags: [eid1]
+mitre:
+  tactics: [lateral-movement]
+  techniques: [T1021.006]
+
+state:
+  domain_short:        CORP
+  domain_tld:          local
+  domain_short_lower:  fn.lower(ref.domain_short)
+  domain_fqdn:         "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:            gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  sysmon_pid:          gen.int(min=1000, max=2999)
+  sysmon_tid:          gen.int(min=1000, max=9999)
+  event_record_id:     gen.int(min=5000, max=99999)
+  user_name:           Administrator
+  user:                "${ref.domain_short}\\${ref.user_name}"
+  parent_user:         ref.user
+  logon_guid_raw:      fn.upper(gen.uuid())
+  logon_guid:          "{${ref.logon_guid_raw}}"
+  logon_id_hex:        gen.hex(len=6, case=lower)
+  logon_id:            "0x${ref.logon_id_hex}"
+  terminal_session_id: 0
+  integrity_level:     High
+  process_guid_raw:    fn.upper(gen.uuid())
+  process_guid:        "{${ref.process_guid_raw}}"
+  process_id:          gen.int(min=3000, max=5999)
+  parent_guid_raw:     fn.upper(gen.uuid())
+  parent_process_guid: "{${ref.parent_guid_raw}}"
+  parent_process_id:   gen.int(min=6000, max=9999)
+  image:               'C:\Windows\System32\cmd.exe'
+  file_version:        "10.0.20348.2849 (WinBuild.160101.0800)"
+  file_description:    Windows Command Processor
+  file_product:        "Microsoft® Windows® Operating System"
+  file_company:        Microsoft Corporation
+  original_file_name:  Cmd.Exe
+  hashes:              "MD5=448D1A22FB3E4E05DACE52091152CC27,SHA256=41871DADE953D9F40F4AA445FC19982AB59D263C8AA93D7F67A1451663A09A57,IMPHASH=D60B77062898DC6BFAE7FE11A0F8806C"
+  command_line:        'C:\Windows\system32\cmd.exe /C powershell -encodedcommand ZQBjAGgAbwAgAG8AawAKAA=='
+  current_directory:   'C:\Users\${ref.user_name}\'
+  parent_image:        'C:\Windows\System32\winrshost.exe'
+  parent_command_line: 'C:\Windows\system32\WinrsHost.exe -Embedding'
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Sysmon
+            "@Guid": "{5770385f-c22a-43e0-bf4c-06f5698ffbd9}"
+          EventID: 1
+          Version: 5
+          Level: 4
+          Task: 1
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_tid
+          Channel: Microsoft-Windows-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.process_guid
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": Image
+              "#text": ref.image
+            - "@Name": FileVersion
+              "#text": ref.file_version
+            - "@Name": Description
+              "#text": ref.file_description
+            - "@Name": Product
+              "#text": ref.file_product
+            - "@Name": Company
+              "#text": ref.file_company
+            - "@Name": OriginalFileName
+              "#text": ref.original_file_name
+            - "@Name": CommandLine
+              "#text": ref.command_line
+            - "@Name": CurrentDirectory
+              "#text": ref.current_directory
+            - "@Name": User
+              "#text": ref.user
+            - "@Name": LogonGuid
+              "#text": ref.logon_guid
+            - "@Name": LogonId
+              "#text": ref.logon_id
+            - "@Name": TerminalSessionId
+              "#text": ref.terminal_session_id
+            - "@Name": IntegrityLevel
+              "#text": ref.integrity_level
+            - "@Name": Hashes
+              "#text": ref.hashes
+            - "@Name": ParentProcessGuid
+              "#text": ref.parent_process_guid
+            - "@Name": ParentProcessId
+              "#text": ref.parent_process_id
+            - "@Name": ParentImage
+              "#text": ref.parent_image
+            - "@Name": ParentCommandLine
+              "#text": ref.parent_command_line
+            - "@Name": ParentUser
+              "#text": ref.parent_user
