@@ -1,0 +1,23 @@
+type: job
+name: Windows RDP Client Launched with Admin Session
+detection:
+  source: escu
+  name: "ESCU - Windows RDP Client Launched with Admin Session - Rule"
+  id: 1af84ac8-05ea-4f11-8541-b2d1e45a7744
+description: |
+  Validates detection of the Remote Desktop Connection client started to
+  connect to a remote host in an administrative session. Sysmon EID 1
+  (Process Create) records cmd.exe starting mstsc.exe with /v: naming the
+  remote host, for example an IP address, together with the /admin option.
+mitre:
+  tactics: [lateral-movement]
+  techniques: [T1021.001]
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/mstsc-admin-session-connect
+    expectation:
+      expected: alert
+      summary: "mstsc.exe runs with /v: and /admin"
+      mitre:
+        tactics: [lateral-movement]
+        techniques: [T1021.001]
