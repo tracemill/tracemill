@@ -1,0 +1,37 @@
+type: job
+name: Windows Disable Internet Explorer Addons
+detection:
+  source: escu
+  name: "ESCU - Windows Disable Internet Explorer Addons - Rule"
+  id: 65224d8b-b95d-44ec-bb44-408d830c1258
+description: |
+  Validates detection of Internet Explorer launched with the -extoff switch:
+  Sysmon EID 1 (Process Create) records iexplore.exe, started by cmd.exe
+  through the start command, with a command line carrying the -extoff,
+  -nomerge and -noframemerging switches, under a user, for example
+  Administrator. The event records the launch and its switches, not what the
+  browser loaded afterwards.
+
+mitre:
+  tactics: [persistence]
+  techniques: [T1176.001]
+
+state:
+  domain_short: CORP
+  domain_tld:   local
+  host_short:   gen.hostname(class=windows-workstation)
+  user_name:    Administrator
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/iexplore-extensions-off-launch
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      host_short:   ref.host_short
+      user_name:    ref.user_name
+    expectation:
+      expected: alert
+      summary: "iexplore.exe starts with -extoff"
+      mitre:
+        tactics: [defense-impairment]
+        techniques: [T1685]
