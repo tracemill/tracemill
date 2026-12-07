@@ -1,0 +1,33 @@
+type: job
+name: Windows Disable or Modify Tools Via Taskkill
+detection:
+  source: escu
+  name: "ESCU - Windows Disable or Modify Tools Via Taskkill - Rule"
+  id: a43ae66f-c410-4b3d-8741-9ce1ad17ddb0
+description: |
+  Validates detection of taskkill used to force-stop a process by its image
+  name: Sysmon EID 1 (Process Create) records cmd.exe starting taskkill.exe
+  with a `/f /im` command line that names an image, for example cmd.exe. The
+  event records the command, not whether a matching process was ended.
+mitre:
+  tactics: [defense-impairment]
+  techniques: [T1685]
+
+state:
+  domain_short: CORP
+  domain_tld:   local
+  host_short:   gen.hostname(class=windows-workstation)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/taskkill-force-stop-process-by-image
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      host_short:   ref.host_short
+      target_image: cmd.exe
+    expectation:
+      expected: alert
+      summary: "cmd.exe starts taskkill.exe with /f /im cmd.exe"
+      mitre:
+        tactics: [defense-impairment]
+        techniques: [T1685]
