@@ -1,0 +1,106 @@
+type: scenario
+description: |
+  A PowerShell script in a user's Temp directory starts the ASP.NET
+  compilation tool with no arguments. Sysmon EID 1 (Process Create) records
+  aspnet_compiler.exe from the .NET Framework v4.0.30319 directory, with
+  only its own quoted path on the command line, started by powershell.exe
+  running the script 3XQOTJ4C.ps1 from the user's AppData\Local\Temp\2
+  directory. The event records the launch, not what the new process later
+  ran.
+tags: [eid1]
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1218]
+
+state:
+  host_short:          gen.hostname(class=windows-server)
+  computer:            fn.upper(ref.host_short)
+  user_name:           gen.username()
+  user:                "${ref.computer}\\${ref.user_name}"
+  sysmon_pid:          gen.int(min=1000, max=3999)
+  sysmon_tid:          gen.int(min=1000, max=9999)
+  event_record_id:     gen.int(min=5000, max=9999999)
+  process_guid_raw:    fn.upper(gen.uuid())
+  process_guid:        "{${ref.process_guid_raw}}"
+  process_id:          gen.int(min=4000, max=6999)
+  parent_guid_raw:     fn.upper(gen.uuid())
+  parent_process_guid: "{${ref.parent_guid_raw}}"
+  parent_process_id:   gen.int(min=7000, max=9999)
+  logon_guid_raw:      fn.upper(gen.uuid())
+  logon_guid:          "{${ref.logon_guid_raw}}"
+  logon_id_hex:        gen.hex(len=5, case=lower)
+  logon_id:            "0x${ref.logon_id_hex}"
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Sysmon
+            "@Guid": "{5770385f-c22a-43e0-bf4c-06f5698ffbd9}"
+          EventID: 1
+          Version: 5
+          Level: 4
+          Task: 1
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_tid
+          Channel: Microsoft-Windows-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.process_guid
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": Image
+              "#text": C:\Windows\Microsoft.NET\Framework\v4.0.30319\aspnet_compiler.exe
+            - "@Name": FileVersion
+              "#text": "4.8.4161.0 built by: NET48REL1"
+            - "@Name": Description
+              "#text": aspnet_compiler.exe
+            - "@Name": Product
+              "#text": "Microsoft® .NET Framework"
+            - "@Name": Company
+              "#text": Microsoft Corporation
+            - "@Name": OriginalFileName
+              "#text": aspnet_compiler.exe
+            - "@Name": CommandLine
+              "#text": '"C:\Windows\Microsoft.NET\Framework\v4.0.30319\aspnet_compiler.exe"'
+            - "@Name": CurrentDirectory
+              "#text": "C:\\Users\\${ref.user_name}\\AppData\\Local\\Temp\\2\\"
+            - "@Name": User
+              "#text": ref.user
+            - "@Name": LogonGuid
+              "#text": ref.logon_guid
+            - "@Name": LogonId
+              "#text": ref.logon_id
+            - "@Name": TerminalSessionId
+              "#text": 2
+            - "@Name": IntegrityLevel
+              "#text": High
+            - "@Name": Hashes
+              "#text": "MD5=1888E453E7FC66D13903009B2C68832E,SHA256=ED0D718E30178E817FB642E787ADEA679C8843C16142AAA76FED93EB75569E63,IMPHASH=F34D5F2D4577ED6D9CEEC516C1F5A744"
+            - "@Name": ParentProcessGuid
+              "#text": ref.parent_process_guid
+            - "@Name": ParentProcessId
+              "#text": ref.parent_process_id
+            - "@Name": ParentImage
+              "#text": C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+            - "@Name": ParentCommandLine
+              "#text": "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" \"-Command\" \"if((Get-ExecutionPolicy ) -ne 'AllSigned') { Set-ExecutionPolicy -Scope Process Bypass }; & 'C:\\Users\\${ref.user_name}\\AppData\\Local\\Temp\\2\\3XQOTJ4C.ps1'\""
+            - "@Name": ParentUser
+              "#text": ref.user
