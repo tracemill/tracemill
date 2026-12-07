@@ -1,0 +1,25 @@
+type: job
+name: Windows Steal Authentication Certificates Export Certificate
+detection:
+  source: escu
+  name: "ESCU - Windows Steal Authentication Certificates Export Certificate - Rule"
+  id: e39dc429-c2a5-4f1f-9c3c-6b211af6b332
+description: |
+  Validates detection of a PowerShell command line requesting certificate
+  export: Sysmon EID 1 (Process Create) records powershell.exe, started by
+  powershell.exe, with a command line that calls an export cmdlet, for
+  example Export-Certificate, on a certificate in a store, for example
+  under Cert:\CurrentUser\My, with an output file, for example
+  c:\temp\test.ttt.
+mitre:
+  tactics: [credential-access]
+  techniques: [T1649]
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/powershell-certificate-export-cmdlet
+    expectation:
+      expected: alert
+      summary: "PowerShell runs Export-Certificate on a certificate in the CurrentUser store"
+      mitre:
+        tactics: [credential-access]
+        techniques: [T1649]
