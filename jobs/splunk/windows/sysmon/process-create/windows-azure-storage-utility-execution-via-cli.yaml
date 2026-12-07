@@ -1,0 +1,25 @@
+type: job
+name: Windows Azure Storage Utility Execution Via CLI
+detection:
+  source: escu
+  name: "ESCU - Windows Azure Storage Utility Execution Via CLI - Rule"
+  id: 980648f3-f4cc-4d56-86cf-0d6e7aa5d34e
+description: |
+  Validates detection of Azure Storage utility execution: Sysmon EID 1
+  (Process Create) records azcopy.exe starting from a directory in the
+  user's profile, for example Downloads, with a `copy` command that names
+  a local directory, for example important under the user's profile, and
+  an Azure file share URL carrying a shared access signature (SAS) token,
+  with the --recursive option.
+mitre:
+  tactics: [exfiltration]
+  techniques: [T1567.002]
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/azcopy-copy-to-azure-file-share
+    expectation:
+      expected: alert
+      summary: "AzCopy starts with a recursive copy command"
+      mitre:
+        tactics: [exfiltration]
+        techniques: [T1567.002]
