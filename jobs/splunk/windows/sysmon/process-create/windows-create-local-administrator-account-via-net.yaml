@@ -1,0 +1,36 @@
+type: job
+name: Windows Create Local Administrator Account Via Net
+detection:
+  source: escu
+  name: "ESCU - Windows Create Local Administrator Account Via Net - Rule"
+  id: 2c568c34-bb57-4b43-9d75-19c605b98e70
+description: |
+  Validates detection of an attempt to add an account to the local
+  Administrators group using net.exe. Sysmon EID 1 (Process Create) records
+  cmd.exe starting net.exe with the command line `localgroup administrators
+  "<account>" /add`, and a second Sysmon EID 1 records net.exe starting
+  net1.exe with the same arguments.
+
+mitre:
+  tactics: [persistence]
+  techniques: [T1136.001]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/net-localgroup-administrators-add
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "net.exe and net1.exe start with localgroup administrators <account> /add"
+      mitre:
+        tactics: [persistence, privilege-escalation]
+        techniques: [T1098]
