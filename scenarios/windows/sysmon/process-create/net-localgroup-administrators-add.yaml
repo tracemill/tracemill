@@ -1,0 +1,187 @@
+type: scenario
+description: |
+  A user runs net.exe to add an account to the local Administrators group.
+  Sysmon EID 1 (Process Create) records cmd.exe starting net.exe with the
+  command line `localgroup administrators "<account>" /add`, and a second
+  Sysmon EID 1 records net.exe starting net1.exe with the same arguments.
+  The cmd.exe command line also carries a `net user /add` command that
+  names the same account and a password. The events record the request to
+  add the account to the group, not whether the change succeeds.
+tags: [eid1]
+mitre:
+  tactics: [persistence, privilege-escalation]
+  techniques: [T1098]
+
+state:
+  domain_short:        CORP
+  domain_tld:          local
+  domain_short_lower:  fn.lower(ref.domain_short)
+  domain_fqdn:         "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:            gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  sysmon_pid:          gen.int(min=1000, max=2999)
+  sysmon_tid:          gen.int(min=1000, max=9999)
+  net_record_id:       gen.int(min=5000, max=4999999)
+  net1_record_id:      gen.int(min=5000000, max=9999999)
+  user_name:           Administrator
+  user:                "${ref.domain_short}\\${ref.user_name}"
+  current_directory:   'C:\Users\ADMINI~1\AppData\Local\Temp\'
+  logon_guid_raw:      fn.upper(gen.uuid())
+  logon_guid:          "{${ref.logon_guid_raw}}"
+  logon_id_hex:        gen.hex(len=5, case=lower)
+  logon_id:            "0x${ref.logon_id_hex}"
+  terminal_session_id: 0
+  integrity_level:     High
+  parent_guid_raw:     fn.upper(gen.uuid())
+  parent_process_guid: "{${ref.parent_guid_raw}}"
+  parent_process_id:   gen.int(min=3000, max=4999)
+  net_guid_raw:        fn.upper(gen.uuid())
+  net_process_guid:    "{${ref.net_guid_raw}}"
+  net_process_id:      gen.int(min=5000, max=6999)
+  net1_guid_raw:       fn.upper(gen.uuid())
+  net1_process_guid:   "{${ref.net1_guid_raw}}"
+  net1_process_id:     gen.int(min=7000, max=8999)
+  account_name:        T1136.001_Admin
+  account_password:    gen.regex(pattern=[A-Z][0-9]{4}_[a-z]{4})
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Sysmon
+            "@Guid": "{5770385F-C22A-43E0-BF4C-06F5698FFBD9}"
+          EventID: 1
+          Version: 5
+          Level: 4
+          Task: 1
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.net_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_tid
+          Channel: Microsoft-Windows-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.net_process_guid
+            - "@Name": ProcessId
+              "#text": ref.net_process_id
+            - "@Name": Image
+              "#text": 'C:\Windows\System32\net.exe'
+            - "@Name": FileVersion
+              "#text": "10.0.14393.2430 (rs1_release_inmarket_aim.180806-1810)"
+            - "@Name": Description
+              "#text": Net Command
+            - "@Name": Product
+              "#text": "Microsoft® Windows® Operating System"
+            - "@Name": Company
+              "#text": Microsoft Corporation
+            - "@Name": OriginalFileName
+              "#text": net.exe
+            - "@Name": CommandLine
+              "#text": 'net  localgroup administrators "${ref.account_name}" /add '
+            - "@Name": CurrentDirectory
+              "#text": ref.current_directory
+            - "@Name": User
+              "#text": ref.user
+            - "@Name": LogonGuid
+              "#text": ref.logon_guid
+            - "@Name": LogonId
+              "#text": ref.logon_id
+            - "@Name": TerminalSessionId
+              "#text": ref.terminal_session_id
+            - "@Name": IntegrityLevel
+              "#text": ref.integrity_level
+            - "@Name": Hashes
+              "#text": "MD5=C6B6DAA95CEA707F8D986D933E4A9596,SHA256=FDDC5F29F779A6EF73D70A2C551397FDEE63F549F2BCE4FE6A7AEEDC11F4F72E,IMPHASH=C41B15F592DE4589047CE5119CE87468"
+            - "@Name": ParentProcessGuid
+              "#text": ref.parent_process_guid
+            - "@Name": ParentProcessId
+              "#text": ref.parent_process_id
+            - "@Name": ParentImage
+              "#text": 'C:\Windows\System32\cmd.exe'
+            - "@Name": ParentCommandLine
+              "#text": '"C:\Windows\system32\cmd.exe" /c "net user /add "${ref.account_name}" "${ref.account_password}" & net localgroup administrators "${ref.account_name}" /add" '
+
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Sysmon
+            "@Guid": "{5770385F-C22A-43E0-BF4C-06F5698FFBD9}"
+          EventID: 1
+          Version: 5
+          Level: 4
+          Task: 1
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.net1_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_tid
+          Channel: Microsoft-Windows-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.net1_process_guid
+            - "@Name": ProcessId
+              "#text": ref.net1_process_id
+            - "@Name": Image
+              "#text": 'C:\Windows\System32\net1.exe'
+            - "@Name": FileVersion
+              "#text": "10.0.14393.0 (rs1_release.160715-1616)"
+            - "@Name": Description
+              "#text": Net Command
+            - "@Name": Product
+              "#text": "Microsoft® Windows® Operating System"
+            - "@Name": Company
+              "#text": Microsoft Corporation
+            - "@Name": OriginalFileName
+              "#text": net1.exe
+            - "@Name": CommandLine
+              "#text": 'C:\Windows\system32\net1  localgroup administrators "${ref.account_name}" /add '
+            - "@Name": CurrentDirectory
+              "#text": ref.current_directory
+            - "@Name": User
+              "#text": ref.user
+            - "@Name": LogonGuid
+              "#text": ref.logon_guid
+            - "@Name": LogonId
+              "#text": ref.logon_id
+            - "@Name": TerminalSessionId
+              "#text": ref.terminal_session_id
+            - "@Name": IntegrityLevel
+              "#text": ref.integrity_level
+            - "@Name": Hashes
+              "#text": "MD5=946383ED00F5CD92DBCB7CDB878ED819,SHA256=E92A2FA67AD2F7367ABA1ABF237D245B5E36291C5A4A9F0FC04B3A0E32FF618E,IMPHASH=E2F26A4CA577CF6DBACE937727934F80"
+            - "@Name": ParentProcessGuid
+              "#text": ref.net_process_guid
+            - "@Name": ParentProcessId
+              "#text": ref.net_process_id
+            - "@Name": ParentImage
+              "#text": 'C:\Windows\System32\net.exe'
+            - "@Name": ParentCommandLine
+              "#text": 'net  localgroup administrators "${ref.account_name}" /add '
