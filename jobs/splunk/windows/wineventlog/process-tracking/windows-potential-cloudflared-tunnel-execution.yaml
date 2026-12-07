@@ -1,0 +1,40 @@
+type: job
+name: Windows Potential Cloudflared Tunnel Execution
+detection:
+  source: escu
+  name: "ESCU - Windows Potential Cloudflared Tunnel Execution - Rule"
+  id: 2e29b58e-0f5a-42fc-b435-0fdce8862831
+description: |
+  Validates detection of the Cloudflare Tunnel client, cloudflared, starting
+  with a tunnel command. Windows Security EID 4688 (Process Creation) records
+  powershell.exe starting cloudflared-windows-amd64.exe from the Desktop
+  folder of a user profile, for example C:\Users\<profile>\Desktop, with a
+  tunnel command, for example tunnel --url localhost:8080.
+
+tags: [cloudflared]
+mitre:
+  tactics: [command-and-control]
+  techniques: [T1572]
+
+state:
+  domain_short: CORP
+  domain_tld:   local
+  host_short:   gen.hostname(class=windows-workstation)
+  user_name:    gen.username()
+  profile_name: gen.username()
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/process-tracking/cloudflared-tunnel-launch
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      host_short:   ref.host_short
+      user_name:    ref.user_name
+      profile_name: ref.profile_name
+      tunnel_args:  tunnel --url localhost:8080
+    expectation:
+      expected: alert
+      summary: "powershell.exe starts cloudflared-windows-amd64.exe with tunnel --url localhost:8080"
+      mitre:
+        tactics: [command-and-control]
+        techniques: [T1572]
