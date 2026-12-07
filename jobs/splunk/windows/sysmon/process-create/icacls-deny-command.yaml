@@ -1,0 +1,68 @@
+type: job
+name: Icacls Deny Command
+detection:
+  source: escu
+  name: "ESCU - Icacls Deny Command - Rule"
+  id: cf8d753e-a8fe-11eb-8f58-acde48001122
+description: |
+  Validates detection of a batch script launching icacls.exe to request a
+  deny entry on a file or directory: Sysmon EID 1 (Process Create) records
+  cmd.exe, running a batch file, starting icacls.exe with `/deny` and a deny
+  entry, for example `*S-1-1-0:R` for Everyone's read access, on the target
+  file or directory. The event records the command, not whether the
+  permissions changed.
+
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1222]
+
+state:
+  host_short:         gen.hostname(class=windows-server)
+  sysmon_pid:         gen.int(min=1000, max=2999)
+  sysmon_tid:         gen.int(min=1000, max=9999)
+  logon_guid_raw:     gen.uuid()
+  logon_id:           gen.regex(pattern=0x[1-9a-f][0-9a-f]{5})
+  update_guid_raw:    gen.uuid()
+  update_pid:         gen.int(min=3000, max=4499)
+  install_guid_raw:   gen.uuid()
+  install_pid:        gen.int(min=4500, max=5999)
+  file_record_id:     gen.int(min=5000, max=2999999)
+  dir_record_id:      gen.int(min=3000000, max=9999999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/icacls-deny-access
+    bindings:
+      host_short:        ref.host_short
+      sysmon_pid:        ref.sysmon_pid
+      sysmon_tid:        ref.sysmon_tid
+      logon_guid_raw:    ref.logon_guid_raw
+      logon_id:          ref.logon_id
+      parent_guid_raw:   ref.update_guid_raw
+      parent_process_id: ref.update_pid
+      event_record_id:   ref.file_record_id
+    expectation:
+      expected: alert
+      summary: "icacls.exe requests a deny of Everyone SID read access to C:\\WINDOWS\\system\\wuauclt.exe"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1222.001]
+
+  - scenario: scenarios/windows/sysmon/process-create/icacls-deny-access
+    bindings:
+      host_short:        ref.host_short
+      sysmon_pid:        ref.sysmon_pid
+      sysmon_tid:        ref.sysmon_tid
+      logon_guid_raw:    ref.logon_guid_raw
+      logon_id:          ref.logon_id
+      parent_guid_raw:   ref.install_guid_raw
+      parent_process_id: ref.install_pid
+      event_record_id:   ref.dir_record_id
+      batch_file:        'C:\Windows\fonts\install.bat'
+      target_path:       'C:\Program Files (x86)\Microsoft SQL Server\110\Shared'
+      deny_ace:          "*S-1-1-0:F"
+    expectation:
+      expected: alert
+      summary: "icacls.exe requests a deny of Everyone SID full access to C:\\Program Files (x86)\\Microsoft SQL Server\\110\\Shared"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1222.001]
