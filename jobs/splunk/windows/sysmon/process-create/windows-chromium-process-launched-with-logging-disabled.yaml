@@ -1,0 +1,34 @@
+type: job
+name: Windows Chromium Process Launched with Logging Disabled
+detection:
+  source: escu
+  name: "ESCU - Windows Chromium Process Launched with Logging Disabled - Rule"
+  id: d31de944-4e61-468f-9154-e50690f0e99e
+description: |
+  Validates detection of a Chromium-based browser launched with the
+  --disable-logging switch: Sysmon EID 1 (Process Create) records chrome.exe,
+  started by powershell.exe, with a command line that carries the
+  --disable-logging switch.
+mitre:
+  tactics: [defense-evasion, discovery]
+  techniques: [T1497]
+
+state:
+  domain_short: CORP
+  domain_tld:   local
+  host_short:   gen.hostname(class=windows-workstation)
+  user_name:    Administrator
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/chrome-disable-logging-launch
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      host_short:   ref.host_short
+      user_name:    ref.user_name
+    expectation:
+      expected: alert
+      summary: "chrome.exe starts with --disable-logging"
+      mitre:
+        tactics: [defense-evasion, discovery]
+        techniques: [T1497]
