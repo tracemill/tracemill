@@ -1,0 +1,34 @@
+type: job
+name: Windows PuTTY Suite Utility Execution
+detection:
+  source: escu
+  name: "ESCU - Windows PuTTY Suite Utility Execution - Rule"
+  id: 64d5263e-0f29-4641-81ed-03b39c27ecd4
+description: |
+  Validates detection of puTTY.exe starting with the -ssh option. Windows
+  Security EID 4688 (Process Creation) records C:\Windows\System32\cmd.exe starting
+  C:\Users\Public\Documents\puTTY.exe under the computer account with -ssh
+  and a user name and remote host to connect to.
+
+tags: [putty]
+mitre:
+  tactics: [lateral-movement]
+  techniques: [T1021.004]
+
+state:
+  domain_short: CORP
+  domain_tld:   local
+  host_short:   gen.hostname(class=windows-server)
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/process-tracking/putty-ssh-client-launch
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      host_short:   ref.host_short
+    expectation:
+      expected: alert
+      summary: "cmd.exe starts C:\\Users\\Public\\Documents\\puTTY.exe with -ssh and a user and remote host"
+      mitre:
+        tactics: [lateral-movement]
+        techniques: [T1021.004]

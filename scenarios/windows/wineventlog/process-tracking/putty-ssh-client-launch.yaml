@@ -1,0 +1,86 @@
+type: scenario
+description: |
+  cmd.exe starts puTTY.exe from the Public Documents folder with the -ssh
+  option. Windows Security EID 4688 (Process Creation) records the computer
+  account, with the SYSTEM security ID and logon ID 0x3e7, starting
+  C:\Users\Public\Documents\puTTY.exe from C:\Windows\System32\cmd.exe with
+  -ssh and a user name and remote host to connect to. The new process has
+  the System mandatory label. The event records puTTY.exe starting with
+  this command line, not whether a connection was made or a session opened.
+tags: [eid4688, putty]
+mitre:
+  tactics: [lateral-movement]
+  techniques: [T1021.004]
+
+state:
+  domain_short:        CORP
+  domain_tld:          local
+  domain_short_lower:  fn.lower(ref.domain_short)
+  domain_fqdn:         "${ref.domain_short_lower}.${ref.domain_tld}"
+  host_short:          gen.hostname(class=windows-server)
+  host_short_upper:    fn.upper(ref.host_short)
+  computer:            "${ref.host_short_upper}.${ref.domain_fqdn}"
+  machine_account:     "${ref.host_short_upper}$"
+  event_record_id:     gen.int(min=5000, max=9999999)
+  thread_id:           gen.int(min=100, max=9999)
+  process_id:          gen.regex(pattern=0x[1-7][0-9a-f][048c])
+  parent_process_id:   gen.regex(pattern=0x1[89a-f][0-9a-f][048c])
+  ssh_target:          test@137.184.15.189
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Security-Auditing
+            "@Guid": "{54849625-5478-4994-A5BA-3E3B0328C30D}"
+          EventID: 4688
+          Version: 2
+          Level: 0
+          Task: 13312
+          Opcode: 0
+          Keywords: "0x8020000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": 4
+            "@ThreadID": ref.thread_id
+          Channel: Security
+          Computer: ref.computer
+          Security: {}
+        EventData:
+          Data:
+            - "@Name": SubjectUserSid
+              "#text": S-1-5-18
+            - "@Name": SubjectUserName
+              "#text": ref.machine_account
+            - "@Name": SubjectDomainName
+              "#text": ref.domain_short
+            - "@Name": SubjectLogonId
+              "#text": "0x3e7"
+            - "@Name": NewProcessId
+              "#text": ref.process_id
+            - "@Name": NewProcessName
+              "#text": "C:\\Users\\Public\\Documents\\puTTY.exe"
+            - "@Name": TokenElevationType
+              "#text": "%%1936"
+            - "@Name": ProcessId
+              "#text": ref.parent_process_id
+            - "@Name": CommandLine
+              # The double space after the image name is part of the recorded command line.
+              "#text": "puTTY.exe  -ssh ${ref.ssh_target}"
+            - "@Name": TargetUserSid
+              "#text": S-1-0-0
+            - "@Name": TargetUserName
+              "#text": "-"
+            - "@Name": TargetDomainName
+              "#text": "-"
+            - "@Name": TargetLogonId
+              "#text": "0x0"
+            - "@Name": ParentProcessName
+              "#text": "C:\\Windows\\System32\\cmd.exe"
+            - "@Name": MandatoryLabel
+              "#text": S-1-16-16384
