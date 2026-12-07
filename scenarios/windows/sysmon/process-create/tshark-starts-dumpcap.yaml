@@ -1,0 +1,108 @@
+type: scenario
+description: |
+  TShark, the Wireshark command-line capture tool, starts dumpcap to list
+  capture interfaces. Sysmon EID 1 (Process Create) records tshark.exe,
+  started with the Ethernet interface and a pcapng file under the user's
+  Desktop as the requested output, starting Wireshark's dumpcap.exe from
+  C:\Program Files\Wireshark with -D, which asks dumpcap for the list of
+  capture interfaces. Both processes run under the same account. Sysmon
+  records High integrity for dumpcap.exe. The event records the launch,
+  not whether any packets were captured.
+tags: [eid1, wireshark]
+mitre:
+  tactics: [credential-access, discovery]
+  techniques: [T1040]
+
+state:
+  host_short:          gen.hostname(class=windows-workstation)
+  computer:            fn.lower(ref.host_short)
+  host_upper:          fn.upper(ref.host_short)
+  user_name:           gen.username()
+  user:                "${ref.host_upper}\\${ref.user_name}"
+  sysmon_pid:          gen.int(min=1000, max=4000)
+  sysmon_tid:          gen.int(min=1000, max=9999)
+  event_record_id:     gen.int(min=5000, max=9999999)
+  logon_guid_raw:      fn.upper(gen.uuid())
+  logon_guid:          "{${ref.logon_guid_raw}}"
+  logon_id_hex:        gen.hex(len=5, case=lower)
+  logon_id:            "0x${ref.logon_id_hex}"
+  process_guid_raw:    fn.upper(gen.uuid())
+  process_guid:        "{${ref.process_guid_raw}}"
+  process_id:          gen.int(min=100, max=999)
+  parent_guid_raw:     fn.upper(gen.uuid())
+  parent_process_guid: "{${ref.parent_guid_raw}}"
+  parent_process_id:   gen.int(min=5000, max=9999)
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Sysmon
+            "@Guid": "{5770385F-C22A-43E0-BF4C-06F5698FFBD9}"
+          EventID: 1
+          Version: 5
+          Level: 4
+          Task: 1
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_tid
+          Channel: Microsoft-Windows-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.process_guid
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": Image
+              "#text": "C:\\Program Files\\Wireshark\\dumpcap.exe"
+            - "@Name": FileVersion
+              "#text": "3.6.1"
+            - "@Name": Description
+              "#text": "Dumpcap"
+            - "@Name": Product
+              "#text": "Dumpcap"
+            - "@Name": Company
+              "#text": "The Wireshark developer community"
+            - "@Name": OriginalFileName
+              "#text": "Dumpcap.exe"
+            - "@Name": CommandLine
+              "#text": '"C:\Program Files\Wireshark\dumpcap.exe" -D -Z none'
+            - "@Name": CurrentDirectory
+              "#text": "C:\\users\\${ref.user_name}\\Desktop\\capattack\\"
+            - "@Name": User
+              "#text": ref.user
+            - "@Name": LogonGuid
+              "#text": ref.logon_guid
+            - "@Name": LogonId
+              "#text": ref.logon_id
+            - "@Name": TerminalSessionId
+              "#text": "2"
+            - "@Name": IntegrityLevel
+              "#text": "High"
+            - "@Name": Hashes
+              "#text": "MD5=3660C4104D0BAA6BF0096202108F1B00,SHA256=1F4557E06550176FBC26F1768AF50F33A871EC079DD56C1AE4C79BEE4E23786E,IMPHASH=02E10B5769D2C2471CE65558B9BBB648"
+            - "@Name": ParentProcessGuid
+              "#text": ref.parent_process_guid
+            - "@Name": ParentProcessId
+              "#text": ref.parent_process_id
+            - "@Name": ParentImage
+              "#text": "C:\\Program Files\\Wireshark\\tshark.exe"
+            - "@Name": ParentCommandLine
+              "#text": '"C:\Program Files\Wireshark\tshark.exe" -i Ethernet -f "not host 173.59.253.198" -F pcapng -w "C:\users\${ref.user_name}\Desktop\capattack\capattack_session.pcapng" '
+            - "@Name": ParentUser
+              "#text": ref.user
