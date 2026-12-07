@@ -1,0 +1,39 @@
+type: job
+name: Ping Sleep Batch Command
+detection:
+  source: escu
+  name: "ESCU - Ping Sleep Batch Command - Rule"
+  id: ce058d6c-79f2-11ec-b476-acde48001122
+description: |
+  Validates detection of a command shell chaining a counted ping ahead of
+  another command: Sysmon EID 1 (Process Create) records cmd.exe, started
+  with a command line, for example
+  `cmd.exe /min /C ping 111.111.111.111 -n 5 -w 10 > Nul & Del /f /q "C:\Users\Administrator\AppData\Local\Temp\2\InstallUtil.exe"`,
+  starting PING.EXE with an echo count, under an account, for example
+  Administrator.
+tags: [whispergate]
+
+mitre:
+  tactics: [defense-evasion, discovery]
+  techniques: [T1497.003]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/ping-delay-chained-delete
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+      user_name:    Administrator
+    expectation:
+      expected: alert
+      summary: "cmd.exe pings with an echo count, discards the output and chains a delete"
+      mitre:
+        tactics: [defense-evasion, discovery]
+        techniques: [T1497.003]
