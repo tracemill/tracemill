@@ -1,0 +1,37 @@
+type: job
+name: Windows Guest Account Enabled Via Net.EXE
+detection:
+  source: escu
+  name: "ESCU - Windows Guest Account Enabled Via Net.EXE - Rule"
+  id: 4f8cd681-7583-47a0-9f38-6337b7adf48a
+description: |
+  Validates detection of a net request to activate an account named guest.
+  Windows Security EID 4688 (Process Creation) records net.exe starting
+  C:\Windows\System32\net1.exe under a domain account with the command line
+  `C:\Windows\system32\net1  user guest /active:yes`.
+
+mitre:
+  tactics: [defense-evasion, persistence, privilege-escalation, initial-access]
+  techniques: [T1078.001]
+
+state:
+  domain_short:     CORP
+  domain_tld:       local
+  host_short:       gen.hostname(class=windows-server)
+  user_name:        gen.username()
+  attack_record_id: gen.int(min=200000, max=999999)
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/process-tracking/net1-user-guest-active-yes
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      host_short:      ref.host_short
+      user_name:       ref.user_name
+      event_record_id: ref.attack_record_id
+    expectation:
+      expected: alert
+      summary: "net.exe starts net1.exe with user guest /active:yes"
+      mitre:
+        tactics: [defense-evasion, persistence, privilege-escalation, initial-access]
+        techniques: [T1078.001]
