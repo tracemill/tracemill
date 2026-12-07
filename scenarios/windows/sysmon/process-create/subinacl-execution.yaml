@@ -1,0 +1,113 @@
+type: scenario
+description: |
+  A command shell runs SubInAcl, the legacy Windows Resource Kit utility for
+  viewing and changing the security descriptors of files, registry keys,
+  services and other securable objects. Sysmon EID 1 (Process Create)
+  records cmd.exe starting SubInAcl, for example subinacl.exe in a
+  subfolder of the user's Documents folder, with a command line, for
+  example `subinacl.exe  /help`, at a high integrity level. Its version information lists SubInAcl.exe as the original file
+  name. The event records the launch, not whether any security descriptor
+  was read or changed.
+tags: [eid1, subinacl]
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1222.001]
+
+state:
+  domain_short:        CORP
+  domain_tld:          local
+  domain_short_lower:  fn.lower(ref.domain_short)
+  domain_fqdn:         "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:            gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  sysmon_pid:          gen.int(min=1000, max=4000)
+  sysmon_tid:          gen.int(min=1000, max=9999)
+  event_record_id:     gen.int(min=5000, max=9999999)
+  user_name:           Administrator
+  user:                "${ref.domain_short}\\${ref.user_name}"
+  logon_guid_raw:      fn.upper(gen.uuid())
+  logon_guid:          "{${ref.logon_guid_raw}}"
+  logon_id_hex:        gen.hex(len=5, case=lower)
+  logon_id:            "0x${ref.logon_id_hex}"
+  process_guid_raw:    fn.upper(gen.uuid())
+  process_guid:        "{${ref.process_guid_raw}}"
+  process_id:          gen.int(min=10000, max=29999)
+  parent_guid_raw:     fn.upper(gen.uuid())
+  parent_process_guid: "{${ref.parent_guid_raw}}"
+  parent_process_id:   gen.int(min=4001, max=9999)
+  current_directory:   "C:\\Users\\${ref.user_name}\\Documents\\subinacl\\"
+  image:               "${ref.current_directory}subinacl.exe"
+  command_line:        "subinacl.exe  /help"
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Sysmon
+            "@Guid": "{5770385F-C22A-43E0-BF4C-06F5698FFBD9}"
+          EventID: 1
+          Version: 5
+          Level: 4
+          Task: 1
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_tid
+          Channel: Microsoft-Windows-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.process_guid
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": Image
+              "#text": ref.image
+            - "@Name": FileVersion
+              "#text": "5.2.3790.1180"
+            - "@Name": Description
+              "#text": "SubInAcl"
+            - "@Name": Product
+              "#text": "Microsoft® Windows® Operating System"
+            - "@Name": Company
+              "#text": "Microsoft Corporation"
+            - "@Name": OriginalFileName
+              "#text": "SubInAcl.exe"
+            - "@Name": CommandLine
+              "#text": ref.command_line
+            - "@Name": CurrentDirectory
+              "#text": ref.current_directory
+            - "@Name": User
+              "#text": ref.user
+            - "@Name": LogonGuid
+              "#text": ref.logon_guid
+            - "@Name": LogonId
+              "#text": ref.logon_id
+            - "@Name": TerminalSessionId
+              "#text": "2"
+            - "@Name": IntegrityLevel
+              "#text": "High"
+            - "@Name": Hashes
+              "#text": "MD5=53CDBB093B0AEE9FD6CF1CBD25A95077,SHA256=01A2E49F9EED2367545966A0DC0F1D466FF32BD0F2844864CE356B518C49085C,IMPHASH=2EAF7681CF60327CFF49F2244E0AA8B4"
+            - "@Name": ParentProcessGuid
+              "#text": ref.parent_process_guid
+            - "@Name": ParentProcessId
+              "#text": ref.parent_process_id
+            - "@Name": ParentImage
+              "#text": "C:\\Windows\\System32\\cmd.exe"
+            - "@Name": ParentCommandLine
+              "#text": '"C:\Windows\system32\cmd.exe" '
+            - "@Name": ParentUser
+              "#text": ref.user
