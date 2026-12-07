@@ -1,0 +1,26 @@
+type: job
+name: Windows PowerShell Process Implementing Manual Base64 Decoder
+detection:
+  source: escu
+  name: "ESCU - Windows PowerShell Process Implementing Manual Base64 Decoder - Rule"
+  id: 08d67349-0808-4f55-b431-1037269fa517
+description: |
+  Validates detection of a PowerShell command line that carries its own
+  Base64 decoding loop. Sysmon EID 1 (Process Create) records cmd.exe
+  starting powershell.exe with an inline -Command script that holds the
+  Base64 alphabet as a string, a loop built from Substring, IndexOf and
+  bitwise shift and OR/AND operators, a GetString call, and commands to
+  write main.ps1 to the temporary directory and start a hidden PowerShell
+  process on it.
+mitre:
+  tactics: [execution, defense-evasion]
+  techniques: [T1027.010, T1059.001]
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/powershell-manual-base64-decode-command
+    expectation:
+      expected: alert
+      summary: "cmd.exe starts powershell.exe with an inline manual Base64 decoding loop"
+      mitre:
+        tactics: [execution, defense-evasion]
+        techniques: [T1027.010, T1059.001]
