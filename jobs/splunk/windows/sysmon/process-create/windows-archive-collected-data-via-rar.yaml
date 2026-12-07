@@ -1,0 +1,39 @@
+type: job
+name: Windows Archive Collected Data via Rar
+detection:
+  source: escu
+  name: "ESCU - Windows Archive Collected Data via Rar - Rule"
+  id: 2015de95-fe91-413d-9d62-2fe011b67e82
+description: |
+  Validates detection of Rar.exe running an add command that requests
+  split volumes: Sysmon EID 1 (Process Create) records cmd.exe, running a
+  batch file, starting C:\Program Files\WinRAR\Rar.exe with the `a` (add)
+  command and the switches `-ep1`, `-r`, `-y`, `-v5m` and `-m1`, naming an
+  archive, for example C:\Users\Public\test. The event records the
+  command, not whether an archive was written or what it held.
+
+mitre:
+  tactics: [collection]
+  techniques: [T1560.001]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  attack_record_id:   gen.int(min=5000, max=99999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/rar-cli-archive-split-volumes
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      event_record_id: ref.attack_record_id
+    expectation:
+      expected: alert
+      summary: "Rar.exe runs an add command with -ep1 -r -y -v5m -m1"
+      mitre:
+        tactics: [collection]
+        techniques: [T1560.001]
