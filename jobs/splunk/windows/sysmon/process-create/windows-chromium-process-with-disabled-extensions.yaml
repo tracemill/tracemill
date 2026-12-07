@@ -1,0 +1,36 @@
+type: job
+name: Windows Chromium Process with Disabled Extensions
+detection:
+  source: escu
+  name: "ESCU - Windows Chromium Process with Disabled Extensions - Rule"
+  id: ce245717-779b-483b-bc52-fc7a94729973
+description: |
+  Validates detection of a Chromium-based browser started with the
+  --disable-extensions switch: Sysmon EID 1 (Process Create) records chrome.exe
+  from C:\Program Files\Google\Chrome\Application, started by
+  powershell.exe, with --disable-extensions as the only switch on its command
+  line. The event records the launch and its command line, not what the
+  browser loads afterwards.
+mitre:
+  tactics: [defense-evasion, discovery]
+  techniques: [T1497]
+
+state:
+  domain_short: CORP
+  domain_tld:   local
+  host_short:   gen.hostname(class=windows-workstation)
+  user_name:    Administrator
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/chrome-disable-extensions-launch
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      host_short:   ref.host_short
+      user_name:    ref.user_name
+    expectation:
+      expected: alert
+      summary: "chrome.exe starts with --disable-extensions"
+      mitre:
+        tactics: [defense-evasion, discovery]
+        techniques: [T1497]
