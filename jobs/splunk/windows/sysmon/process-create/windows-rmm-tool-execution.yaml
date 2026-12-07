@@ -1,0 +1,27 @@
+type: job
+name: Windows RMM Tool Execution
+detection:
+  source: escu
+  name: "ESCU - Windows RMM Tool Execution - Rule"
+  id: 4afbd373-b769-4f82-8375-41e0153e46f9
+description: |
+  Validates detection of a remote monitoring and management tool starting
+  on a host. Sysmon EID 1 (Process Create) records cmd.exe starting
+  anydesk.exe from the Desktop folder of the user's profile, for example
+  %USERPROFILE%\Desktop, with the argument --get-id. The file's version
+  information names the product AnyDesk and the company AnyDesk Software
+  GmbH.
+tags: [anydesk]
+
+mitre:
+  tactics: [command-and-control]
+  techniques: [T1219]
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/anydesk-client-launch
+    expectation:
+      expected: alert
+      summary: "cmd.exe starts anydesk.exe from the user's Desktop folder with --get-id"
+      mitre:
+        tactics: [command-and-control]
+        techniques: [T1219]
