@@ -1,0 +1,37 @@
+type: job
+name: Windows Remote Create Service
+detection:
+  source: escu
+  name: "ESCU - Windows Remote Create Service - Rule"
+  id: 0dc44d03-8c00-482d-ba7c-796ba7ab18c9
+description: |
+  Validates detection of sc.exe requesting creation of a service on a
+  remote computer: Sysmon EID 1 (Process Create) records powershell.exe
+  starting sc.exe with a command line that addresses a remote computer with
+  a `\\` prefix and a `create` command for a service, for example kitty,
+  whose `binPath=` is a UNC path to a program on a network share.
+
+mitre:
+  tactics: [persistence, privilege-escalation]
+  techniques: [T1543.003]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/sc-remote-create-service-share-binpath
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+      service_name: kitty
+    expectation:
+      expected: alert
+      summary: "powershell.exe starts sc.exe to create kitty on a remote computer with a binPath on a network share"
+      mitre:
+        tactics: [persistence, privilege-escalation]
+        techniques: [T1543.003]
