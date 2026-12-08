@@ -1,0 +1,36 @@
+type: job
+name: Windows Netspy Network Scanner Execution
+detection:
+  source: escu
+  name: "ESCU - Windows Netspy Network Scanner Execution - Rule"
+  id: f3ee1ff4-38ab-451e-8dfc-659dea57045f
+description: |
+  Validates detection of netspy.exe starting from the user's profile with
+  the ts argument. Windows Security EID 4688 (Process Creation) records
+  powershell.exe starting netspy.exe from the user's Netspy folder with the
+  ts argument.
+
+tags: [netspy]
+mitre:
+  tactics: [reconnaissance, discovery]
+  techniques: [T1595, T1018]
+
+state:
+  domain_short: CORP
+  domain_tld:   local
+  host_short:   gen.hostname(class=windows-workstation)
+  user_name:    gen.username()
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/process-tracking/netspy-scanner-launch
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      host_short:   ref.host_short
+      user_name:    ref.user_name
+    expectation:
+      expected: alert
+      summary: "powershell.exe starts netspy.exe with the ts argument"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1018]
