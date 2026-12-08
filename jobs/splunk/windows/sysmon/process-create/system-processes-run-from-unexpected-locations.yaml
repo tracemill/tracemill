@@ -1,0 +1,48 @@
+type: job
+name: System Processes Run From Unexpected Locations
+detection:
+  source: escu
+  name: "ESCU - System Processes Run From Unexpected Locations - Rule"
+  id: a34aae96-ccf8-4aef-952c-3ea21444444d
+description: |
+  Validates detection of a process named after a Windows system binary
+  running from outside the Windows system folders. Sysmon EID 1 (Process
+  Create) records a copy of cmd.exe started as C:\Windows\Temp\lsass.exe.
+  A benign control models the Service Control Manager starting svchost.exe
+  from C:\Windows\System32.
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1036.003]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  attack_record_id:   gen.int(min=5000, max=99999)
+  control_record_id:  gen.int(min=100000, max=199999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/cmd-copy-as-lsass-in-temp
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      event_record_id: ref.attack_record_id
+    expectation:
+      expected: alert
+      summary: "A copy of cmd.exe runs as C:\\Windows\\Temp\\lsass.exe"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1036.003]
+
+  - scenario: scenarios/windows/sysmon/process-create/service-host-started-by-services
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      event_record_id: ref.control_record_id
+    expectation:
+      expected: none
+      summary: "services.exe starts svchost.exe from C:\\Windows\\System32"
