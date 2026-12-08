@@ -1,0 +1,33 @@
+type: job
+name: Windows MpCmdRun RemoveDefinitions Execution
+detection:
+  source: escu
+  name: "ESCU - Windows MpCmdRun RemoveDefinitions Execution - Rule"
+  id: b2442e49-bd3f-4685-a2dc-2bdc292563bf
+description: |
+  Validates detection of the Microsoft Defender command-line utility asked to
+  remove its installed security intelligence: Sysmon EID 1 (Process Create)
+  records cmd.exe starting MpCmdRun.exe with the arguments
+  `-RemoveDefinitions -All`. The event records the request, not whether the
+  security intelligence was removed.
+mitre:
+  tactics: [defense-impairment]
+  techniques: [T1685]
+
+state:
+  domain_short: CORP
+  domain_tld:   local
+  host_short:   gen.hostname(class=windows-workstation)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/mpcmdrun-remove-all-definitions
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      host_short:   ref.host_short
+    expectation:
+      expected: alert
+      summary: "cmd.exe starts MpCmdRun.exe with -RemoveDefinitions -All"
+      mitre:
+        tactics: [defense-impairment]
+        techniques: [T1685]
