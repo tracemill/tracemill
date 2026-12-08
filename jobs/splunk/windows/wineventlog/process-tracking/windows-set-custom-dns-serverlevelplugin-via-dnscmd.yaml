@@ -1,0 +1,37 @@
+type: job
+name: Windows Set Custom DNS ServerLevelPlugin Via Dnscmd
+detection:
+  source: escu
+  name: "ESCU - Windows Set Custom DNS ServerLevelPlugin Via Dnscmd - Rule"
+  id: 9add7765-4af5-45aa-a078-3b32de303e3e
+description: |
+  Validates detection of a request to set a DNS server's plug-in DLL with
+  dnscmd.exe. Windows Security EID 4688 (Process Creation) records cmd.exe
+  starting C:\Windows\System32\dnscmd.exe with `/config` and the
+  `/serverlevelplugindll` setting naming a DLL, for example by a UNC path on
+  a remote share. The event records the command, not whether the setting
+  was applied.
+
+mitre:
+  tactics: [persistence, privilege-escalation, defense-evasion]
+  techniques: [T1574]
+
+state:
+  domain_short: CORP
+  domain_tld:   local
+  host_short:   gen.hostname(class=windows-workstation)
+  user_name:    gen.username()
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/process-tracking/dnscmd-config-serverlevelplugindll
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      host_short:   ref.host_short
+      user_name:    ref.user_name
+    expectation:
+      expected: alert
+      summary: "cmd.exe starts dnscmd.exe with /config /serverlevelplugindll naming a DLL"
+      mitre:
+        tactics: [persistence, privilege-escalation, defense-evasion]
+        techniques: [T1574]
