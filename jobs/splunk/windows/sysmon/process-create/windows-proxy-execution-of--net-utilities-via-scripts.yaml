@@ -1,0 +1,24 @@
+type: job
+name: Windows Proxy Execution of .NET Utilities via Scripts
+detection:
+  source: escu
+  name: "ESCU - Windows Proxy Execution of .NET Utilities via Scripts - Rule"
+  id: eb59cf01-1874-4d16-b7e4-54a6eb9b3118
+description: |
+  Validates detection of a .NET Framework utility started by a script
+  running from a user's Temp directory. Sysmon EID 1 (Process Create)
+  records aspnet_compiler.exe, with only its own quoted path on the
+  command line, started by powershell.exe running a .ps1 script from the
+  user's AppData\Local\Temp\2 directory.
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1218]
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/aspnet-compiler-started-by-powershell-script
+    expectation:
+      expected: alert
+      summary: "powershell.exe running a .ps1 script from a Temp directory starts aspnet_compiler.exe"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1218]
