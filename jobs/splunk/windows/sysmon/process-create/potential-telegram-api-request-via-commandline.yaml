@@ -1,0 +1,37 @@
+type: job
+name: Potential Telegram API Request Via CommandLine
+detection:
+  source: escu
+  name: "ESCU - Potential Telegram API Request Via CommandLine - Rule"
+  id: d6b0d627-d0bf-46b1-936f-c48284767d21
+description: |
+  Validates detection of a command line that addresses the Telegram Bot
+  API at api.telegram.org: Sysmon EID 1 (Process Create) records cmd.exe
+  /c running a curl command, and cmd.exe starting
+  C:\Windows\System32\curl.exe, with a multipart form request that names
+  a local .wav file and is addressed to the sendAudio method at
+  https://api.telegram.org/bot<token>/. The events record the launches
+  and their arguments, not whether the upload succeeded.
+mitre:
+  tactics: [command-and-control, exfiltration]
+  techniques: [T1102.002, T1041]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/curl-telegram-bot-api-send-audio
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "cmd.exe and curl.exe command lines request an audio upload via sendAudio on api.telegram.org"
+      mitre:
+        tactics: [command-and-control, exfiltration]
+        techniques: [T1102.002, T1041]
