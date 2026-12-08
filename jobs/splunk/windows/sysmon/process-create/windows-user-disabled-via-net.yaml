@@ -1,0 +1,25 @@
+type: job
+name: Windows User Disabled Via Net
+detection:
+  source: escu
+  name: "ESCU - Windows User Disabled Via Net - Rule"
+  id: b0359e05-c87b-4354-83d8-aee0d890243f
+description: |
+  Validates detection of a request to disable a local user account with
+  net.exe. Sysmon EID 1 (Process Create) records a batch file run by
+  cmd.exe starting net.exe with arguments that contain
+  `user <account> /active:no`, and a second Sysmon EID 1 records net.exe
+  starting net1.exe with the same arguments.
+tags: [xmrig]
+mitre:
+  tactics: [impact]
+  techniques: [T1531]
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/net-user-active-no
+    expectation:
+      expected: alert
+      summary: "net.exe and net1.exe start with user <account> /active:no"
+      mitre:
+        tactics: [impact]
+        techniques: [T1531]
