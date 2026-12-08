@@ -1,0 +1,60 @@
+type: job
+name: Windows Powershell RemoteSigned File
+detection:
+  source: escu
+  name: "ESCU - Windows Powershell RemoteSigned File - Rule"
+  id: f7f7456b-470d-4a95-9703-698250645ff4
+description: |
+  Validates detection of PowerShell launched with the RemoteSigned
+  execution policy to run a script file. Sysmon EID 1 (Process Create)
+  records cmd.exe launching powershell.exe with the arguments
+  -ExecutionPolicy remotesigned -File and a script path, for example
+  .\mal.ps1. A benign control models a startup script, for example the
+  Amazon EC2Launch RunWallpaperSetupInit.cmd, launching powershell.exe on
+  the same host with an execution policy other than RemoteSigned, for
+  example -ExecutionPolicy Unrestricted, and an inline command instead of
+  -File.
+
+mitre:
+  tactics: [execution]
+  techniques: [T1059.001]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  sysmon_pid:         gen.int(min=1000, max=4000)
+  username:           gen.username()
+  user:               "${ref.domain_short}\\${ref.username}"
+  control_record_id:  gen.int(min=100000, max=199999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/powershell-remotesigned-run-script-file
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+      sysmon_pid:   ref.sysmon_pid
+      username:     ref.username
+      user:         ref.user
+    expectation:
+      expected: alert
+      summary: "cmd.exe launches powershell.exe with -ExecutionPolicy remotesigned -File .\\mal.ps1"
+      mitre:
+        tactics: [execution]
+        techniques: [T1059.001]
+
+  - scenario: scenarios/windows/sysmon/process-create/ec2launch-powershell-set-wallpaper
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      sysmon_pid:      ref.sysmon_pid
+      username:        ref.username
+      user:            ref.user
+      event_record_id: ref.control_record_id
+    expectation:
+      expected: none
+      summary: "An EC2Launch startup script launches powershell.exe with -ExecutionPolicy Unrestricted and an inline command, not remotesigned with -File"
