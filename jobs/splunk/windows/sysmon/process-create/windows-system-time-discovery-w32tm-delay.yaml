@@ -1,0 +1,36 @@
+type: job
+name: Windows System Time Discovery W32tm Delay
+detection:
+  source: escu
+  name: "ESCU - Windows System Time Discovery W32tm Delay - Rule"
+  id: b2cc69e7-11ba-42dc-a269-59c069a48870
+description: |
+  Validates detection of w32tm.exe started with a strip-chart request
+  against localhost: Sysmon EID 1 (Process Create) records cmd.exe, for
+  example while running a batch file from the user's AppData\Local\Temp
+  folder, starting w32tm.exe with /stripchart /computer:localhost and a
+  sample period, sample count and /dataonly on its command line.
+tags: [darkcrystal-rat]
+
+mitre:
+  tactics: [discovery]
+  techniques: [T1124]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/w32tm-stripchart-localhost
+    bindings:
+      domain_short: ref.domain_short
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "cmd.exe running a batch file starts w32tm.exe /stripchart /computer:localhost /period:5 /dataonly /samples:2"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1124]
