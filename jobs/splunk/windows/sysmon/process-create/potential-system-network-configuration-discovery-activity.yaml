@@ -1,0 +1,36 @@
+type: job
+name: Potential System Network Configuration Discovery Activity
+detection:
+  source: escu
+  name: "ESCU - Potential System Network Configuration Discovery Activity - Rule"
+  id: 3f0b95e3-3195-46ac-bea3-84fb59e7fac5
+description: |
+  Validates detection of a burst of network discovery commands on one host.
+  Sysmon EID 1 (Process Create) records a shell, for example cmd.exe,
+  launching discovery tools seconds apart, for example ping, arp, ipconfig
+  and net. The pattern is judged by count: five or more launches of such
+  tools on one host, each within five minutes of the last.
+
+mitre:
+  tactics: [discovery]
+  techniques: [T1016]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/network-config-discovery-commands
+    bindings:
+      computer: ref.computer
+    expectation:
+      expected: alert
+      summary: "One shell runs ping, arp, ipconfig and net use in a burst"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1016, T1049]
+      correlation:
+        dest: ref.computer
