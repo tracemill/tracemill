@@ -1,0 +1,47 @@
+type: job
+name: Windows Proxy Via Netsh
+detection:
+  source: escu
+  name: "ESCU - Windows Proxy Via Netsh - Rule"
+  id: c137bfe8-6036-4cff-b77b-4e327dd0a1cf
+description: |
+  Validates detection of a netsh command that requests a port-forwarding
+  proxy. Sysmon EID 1 (Process Create) records cmd.exe starting netsh.exe
+  with an `interface portproxy add v4tov4` command line that asks the host
+  to listen on an IPv4 address and port and forward that traffic to another
+  port, for example
+  `netsh  interface portproxy add v4tov4 listenport=50100 listenaddress=0.0.0.0 connectport=1433`.
+  The event records the command, not whether netsh added the forwarder.
+
+mitre:
+  tactics: [command-and-control]
+  techniques: [T1090.001]
+
+state:
+  listen_record_id:       gen.int(min=5000, max=49999)
+  loopback_record_id:     gen.int(min=50000, max=99999)
+  loopback_command_line:  'netsh  interface portproxy add v4tov4 listenaddress=127.0.0.1 listenport=9999 connectaddress=127.0.0.1 connectport=8443 protocol=tcp"'
+  loopback_parent_command_line: 'cmd.exe  /c "netsh interface portproxy add v4tov4 listenaddress=127.0.0.1 listenport=9999 connectaddress=127.0.0.1 connectport=8443 protocol=tcp""'
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/netsh-portproxy-add-v4tov4
+    bindings:
+      event_record_id: ref.listen_record_id
+    expectation:
+      expected: alert
+      summary: "netsh requests a v4tov4 port proxy listening on all IPv4 addresses"
+      mitre:
+        tactics: [command-and-control]
+        techniques: [T1090.001]
+
+  - scenario: scenarios/windows/sysmon/process-create/netsh-portproxy-add-v4tov4
+    bindings:
+      event_record_id:     ref.loopback_record_id
+      command_line:        ref.loopback_command_line
+      parent_command_line: ref.loopback_parent_command_line
+    expectation:
+      expected: alert
+      summary: "netsh requests a v4tov4 port proxy from one loopback port to another"
+      mitre:
+        tactics: [command-and-control]
+        techniques: [T1090.001]
