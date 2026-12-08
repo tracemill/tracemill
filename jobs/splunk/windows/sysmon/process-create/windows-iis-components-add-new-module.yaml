@@ -1,0 +1,38 @@
+type: job
+name: Windows IIS Components Add New Module
+detection:
+  source: escu
+  name: "ESCU - Windows IIS Components Add New Module - Rule"
+  id: 38fe731c-1f13-43d4-b878-a5bbe44807e3
+description: |
+  Validates detection of a request to install a new IIS module with
+  appcmd: Sysmon EID 1 (Process Create) records powershell.exe starting
+  appcmd.exe, the IIS command-line administration tool, with an
+  `install module` command line that names a module and a DLL file
+  through `/image:`.
+
+mitre:
+  tactics: [persistence]
+  techniques: [T1505.004]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/appcmd-install-iis-module
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+      module_name:  IIS_Backdoor
+      module_image: 'c:\windows\system32\inetsrv\IIS-Backdoor.dll'
+    expectation:
+      expected: alert
+      summary: "powershell.exe starts appcmd.exe install module /image:"
+      mitre:
+        tactics: [persistence]
+        techniques: [T1505.004]
