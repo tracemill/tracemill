@@ -1,0 +1,48 @@
+type: job
+name: Detect Use of cmd exe to Launch Script Interpreters
+detection:
+  source: escu
+  name: "ESCU - Detect Use of cmd exe to Launch Script Interpreters - Rule"
+  id: b89919ed-fe5f-492c-b139-95dbb162039e
+description: |
+  Validates detection of a command shell starting a Windows Script Host
+  binary. Sysmon EID 1 (Process Create) records cmd.exe starting
+  C:\Windows\System32\cscript.exe at High integrity with the /B switch and
+  no script file on the command line. A benign control models cmd.exe
+  starting sc.exe to query the Npcap service configuration.
+
+mitre:
+  tactics: [execution]
+  techniques: [T1059.003]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  control_computer:   gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  control_record_id:  gen.int(min=100000, max=199999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/cmd-starts-cscript-batch-mode
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "cmd.exe starts cscript.exe with the /B switch"
+      mitre:
+        tactics: [execution]
+        techniques: [T1059.003]
+
+  - scenario: scenarios/windows/sysmon/process-create/sc-qc-npcap-service
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.control_computer
+      event_record_id: ref.control_record_id
+    expectation:
+      expected: none
+      summary: "cmd.exe starts sc.exe with qc npcap"
