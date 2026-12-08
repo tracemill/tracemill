@@ -1,0 +1,104 @@
+type: scenario
+description: |
+  Windows Explorer starts the 7-Zip GUI with an archive extraction command.
+  Sysmon EID 1 (Process Create) records C:\Windows\explorer.exe starting the 7-Zip GUI,
+  C:\Program Files\7-Zip\7zG.exe, whose version information names the
+  product 7-Zip and the description 7-Zip GUI, with the `x` (extract with
+  full paths) command, the output folder C:\Temp\, the switch `-an` (no
+  archive name on the command line) and a `-ai#7zMap...` switch that passes
+  the selected archives from the shell. The process runs as a local account
+  at high integrity. The event records the command, not what was extracted.
+tags: [eid1, 7-zip]
+
+state:
+  host_short:          gen.hostname(class=windows-server)
+  computer:            fn.lower(ref.host_short)
+  host_short_upper:    fn.upper(ref.host_short)
+  user_name:           Administrator
+  user:                "${ref.host_short_upper}\\${ref.user_name}"
+  sysmon_pid:          gen.int(min=1000, max=2999)
+  sysmon_tid:          gen.int(min=1000, max=9999)
+  event_record_id:     gen.int(min=5000, max=99999)
+  logon_guid_raw:      fn.upper(gen.uuid())
+  logon_guid:          "{${ref.logon_guid_raw}}"
+  logon_id_hex:        gen.hex(len=6, case=lower)
+  logon_id:            "0x${ref.logon_id_hex}"
+  terminal_session_id: 2
+  parent_guid_raw:     fn.upper(gen.uuid())
+  parent_process_guid: "{${ref.parent_guid_raw}}"
+  parent_process_id:   gen.int(min=3000, max=5999)
+  process_guid_raw:    fn.upper(gen.uuid())
+  process_guid:        "{${ref.process_guid_raw}}"
+  process_id:          gen.int(min=6000, max=9999)
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Sysmon
+            "@Guid": "{5770385F-C22A-43E0-BF4C-06F5698FFBD9}"
+          EventID: 1
+          Version: 5
+          Level: 4
+          Task: 1
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_tid
+          Channel: Microsoft-Windows-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.process_guid
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": Image
+              "#text": 'C:\Program Files\7-Zip\7zG.exe'
+            - "@Name": FileVersion
+              "#text": "21.07"
+            - "@Name": Description
+              "#text": 7-Zip GUI
+            - "@Name": Product
+              "#text": 7-Zip
+            - "@Name": Company
+              "#text": Igor Pavlov
+            - "@Name": OriginalFileName
+              "#text": 7zg.exe
+            - "@Name": CommandLine
+              "#text": '"C:\Program Files\7-Zip\7zG.exe" x -o"C:\Temp\" -an -ai#7zMap7769:68:7zEvent1146'
+            - "@Name": CurrentDirectory
+              "#text": 'C:\Windows\system32\'
+            - "@Name": User
+              "#text": ref.user
+            - "@Name": LogonGuid
+              "#text": ref.logon_guid
+            - "@Name": LogonId
+              "#text": ref.logon_id
+            - "@Name": TerminalSessionId
+              "#text": ref.terminal_session_id
+            - "@Name": IntegrityLevel
+              "#text": High
+            - "@Name": Hashes
+              "#text": "MD5=300B8E1F636DCDE7269EF18600493819,SHA256=3AEF7662DCDBBC952A3ECD3677DA943EF3D4AECB5BD624625B6B176B1B5CE617,IMPHASH=C60649CDE63EC51599F93CD2D0157322"
+            - "@Name": ParentProcessGuid
+              "#text": ref.parent_process_guid
+            - "@Name": ParentProcessId
+              "#text": ref.parent_process_id
+            - "@Name": ParentImage
+              "#text": 'C:\Windows\explorer.exe'
+            - "@Name": ParentCommandLine
+              "#text": 'C:\Windows\Explorer.EXE'

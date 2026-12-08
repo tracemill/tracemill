@@ -1,0 +1,48 @@
+type: job
+name: Anomalous usage of 7zip
+detection:
+  source: escu
+  name: "ESCU - Anomalous usage of 7zip - Rule"
+  id: 9364ee8e-a39a-11eb-8f1d-acde48001122
+description: |
+  Validates detection of the 7-Zip console started by rundll32.exe:
+  Sysmon EID 1 (Process Create) records C:\Windows\SysWOW64\rundll32.exe,
+  started with no command-line arguments, starting the 7-Zip console from
+  the user's Documents folder, for example C:\Users\jdoe\Documents\7z.exe,
+  with the `a` (add) command and the switches `-v500m`, `-mx9` and `-r0`,
+  naming an archive, for example .\file1.zip. The event records the
+  command, not whether an archive was written or what it held. A benign
+  control models C:\Windows\explorer.exe starting the 7-Zip GUI,
+  C:\Program Files\7-Zip\7zG.exe, with an archive extraction command.
+
+mitre:
+  tactics: [collection]
+  techniques: [T1560.001]
+
+state:
+  domain_short:      CORP
+  domain_tld:        local
+  host_short:        gen.hostname(class=windows-workstation)
+  attack_record_id:  gen.int(min=5000, max=99999)
+  control_record_id: gen.int(min=100000, max=199999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/rundll32-7zip-split-archive
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      host_short:      ref.host_short
+      event_record_id: ref.attack_record_id
+    expectation:
+      expected: alert
+      summary: "rundll32.exe with no arguments starts 7z.exe with an add command and -v500m -mx9 -r0"
+      mitre:
+        tactics: [collection]
+        techniques: [T1560.001]
+
+  - scenario: scenarios/windows/sysmon/process-create/explorer-7zip-gui-extract
+    bindings:
+      event_record_id: ref.control_record_id
+    expectation:
+      expected: none
+      summary: "explorer.exe starts 7zG.exe to extract an archive selected in the shell"
