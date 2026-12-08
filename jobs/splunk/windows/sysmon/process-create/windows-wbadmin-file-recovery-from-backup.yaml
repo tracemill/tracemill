@@ -1,0 +1,25 @@
+type: job
+name: Windows WBAdmin File Recovery From Backup
+detection:
+  source: escu
+  name: "ESCU - Windows WBAdmin File Recovery From Backup - Rule"
+  id: 0175f0b7-728d-4038-bbf1-1c30d6ee3d31
+description: |
+  Validates detection of wbadmin.exe started with a file-level recovery
+  request. Sysmon EID 1 (Process Create) records cmd.exe starting
+  wbadmin.exe with a `start recovery` command line that asks for
+  `-itemtype:file` recovery of C:\Windows\NTDS\NTDS.dit and
+  C:\Windows\System32\config\SYSTEM into C:\Windows\Temp\. The event
+  records the command, not whether any file was restored.
+mitre:
+  tactics: [impact]
+  techniques: [T1490, T1565.001]
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/wbadmin-start-file-recovery-ntds
+    expectation:
+      expected: alert
+      summary: "cmd.exe starts wbadmin.exe with start recovery -itemtype:file for NTDS.dit and the SYSTEM hive"
+      mitre:
+        tactics: [credential-access]
+        techniques: [T1003.003]
