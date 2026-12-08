@@ -1,0 +1,79 @@
+type: job
+name: Windows WMI Process And Service List
+detection:
+  source: escu
+  name: "ESCU - Windows WMI Process And Service List - Rule"
+  id: ef3c5ef2-3f6d-4087-aa75-49bf746dc907
+description: |
+  Validates detection of a WMIC request to list processes or services on a
+  host. Sysmon EID 1 (Process Create) records cmd.exe starting
+  C:\Windows\System32\wbem\WMIC.exe with a `process list full` or
+  `service list full` command line. A benign control models a management
+  agent running a wmic operating system query with the built-in list format.
+mitre:
+  tactics: [execution]
+  techniques: [T1047]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  sysmon_pid:         gen.int(min=1000, max=2999)
+  sysmon_tid:         gen.int(min=1000, max=9999)
+  logon_guid_raw:     fn.upper(gen.uuid())
+  logon_guid:         "{${ref.logon_guid_raw}}"
+  logon_id_hex:       gen.hex(len=6, case=lower)
+  logon_id:           "0x${ref.logon_id_hex}"
+  process_record_id:  gen.int(min=5000, max=49999)
+  service_record_id:  gen.int(min=50000, max=99999)
+  control_record_id:  gen.int(min=100000, max=199999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/wmic-process-list-full
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      sysmon_pid:      ref.sysmon_pid
+      sysmon_tid:      ref.sysmon_tid
+      logon_guid:      ref.logon_guid
+      logon_id:        ref.logon_id
+      event_record_id: ref.process_record_id
+    expectation:
+      expected: alert
+      summary: "wmic.exe starts with process list full"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1057]
+
+  - scenario: scenarios/windows/sysmon/process-create/wmic-service-list-full
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      sysmon_pid:      ref.sysmon_pid
+      sysmon_tid:      ref.sysmon_tid
+      logon_guid:      ref.logon_guid
+      logon_id:        ref.logon_id
+      event_record_id: ref.service_record_id
+    expectation:
+      expected: alert
+      summary: "wmic.exe starts with service list full"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1007]
+
+  - scenario: scenarios/windows/sysmon/process-create/agent-wmic-os-query-builtin-format
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      sysmon_pid:      ref.sysmon_pid
+      sysmon_tid:      ref.sysmon_tid
+      event_record_id: ref.control_record_id
+      parent_image:    'C:\Program Files\Amazon\SSM\ssm-agent-worker.exe'
+    expectation:
+      expected: none
+      summary: "wmic.exe runs os get with /format:list, a list query that names neither processes nor services"
