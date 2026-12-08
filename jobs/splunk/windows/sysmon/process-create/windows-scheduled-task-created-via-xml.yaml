@@ -1,0 +1,36 @@
+type: job
+name: Windows Scheduled Task Created Via XML
+detection:
+  source: escu
+  name: "ESCU - Windows Scheduled Task Created Via XML - Rule"
+  id: 7e03b682-3965-4598-8e91-a60a40a3f7e4
+description: |
+  Validates detection of an attempt to create a scheduled task from an
+  XML definition using schtasks.exe. Sysmon EID 1 (Process Create)
+  records powershell.exe starting schtasks.exe with `/create /xml` and an
+  XML file in the user's AppData\Roaming folder. The command line ends
+  with `/tn` and no task name. The event records the launch, not whether
+  a task was created.
+mitre:
+  tactics: [execution, persistence, privilege-escalation]
+  techniques: [T1053.005]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/schtasks-create-task-from-xml
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "schtasks.exe runs /create /xml with an XML file in AppData\\Roaming"
+      mitre:
+        tactics: [execution, persistence, privilege-escalation]
+        techniques: [T1053.005]
