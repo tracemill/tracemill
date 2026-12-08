@@ -1,0 +1,62 @@
+type: job
+name: Possible Lateral Movement PowerShell Spawn
+detection:
+  source: escu
+  name: "ESCU - Possible Lateral Movement PowerShell Spawn - Rule"
+  id: cb909b3e-512b-11ec-aa31-3e22fbd008af
+description: |
+  Validates detection of a service process starting a shell that requests
+  PowerShell. Sysmon EID 1 (Process Create) records services.exe starting
+  cmd.exe as NT AUTHORITY\SYSTEM with a command line that asks start to run
+  powershell.exe minimized with -nop -w hidden -noni and an inline script
+  carrying a gzip, Base64-encoded block. A benign control models a
+  management agent, for example the AWS Systems Manager agent worker,
+  starting powershell.exe on the same host with a registry query.
+
+mitre:
+  tactics: [lateral-movement, execution, persistence, privilege-escalation, defense-evasion]
+  techniques: [T1021.003, T1021.006, T1047, T1053.005, T1059.001, T1218.014, T1543.003]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  sysmon_pid:         gen.int(min=1000, max=3999)
+  sysmon_tid:         gen.int(min=1000, max=9999)
+  system_logon_guid:  fn.upper(gen.uuid())
+  control_record_id:  gen.int(min=100000, max=199999)
+  control_pid:        gen.int(min=10000, max=14999)
+  control_parent_pid: gen.int(min=15000, max=19999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/service-cmd-starts-hidden-powershell
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+      sysmon_pid:   ref.sysmon_pid
+      sysmon_tid:   ref.sysmon_tid
+      logon_guid_raw: ref.system_logon_guid
+    expectation:
+      expected: alert
+      summary: "services.exe starts cmd.exe with a command line that requests a hidden powershell.exe running a compressed, Base64-encoded script"
+      mitre:
+        tactics: [execution]
+        techniques: [T1059.001, T1569.002]
+
+  - scenario: scenarios/windows/sysmon/process-create/ssm-powershell-registry-query
+    bindings:
+      domain_short:      ref.domain_short
+      domain_tld:        ref.domain_tld
+      computer:          ref.computer
+      sysmon_pid:        ref.sysmon_pid
+      sysmon_tid:        ref.sysmon_tid
+      logon_guid_raw:    ref.system_logon_guid
+      event_record_id:   ref.control_record_id
+      process_id:        ref.control_pid
+      parent_process_id: ref.control_parent_pid
+    expectation:
+      expected: none
+      summary: "The AWS Systems Manager agent worker, an executable not in the parent list, starts powershell.exe with a registry query"
