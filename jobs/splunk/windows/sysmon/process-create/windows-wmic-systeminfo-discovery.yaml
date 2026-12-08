@@ -1,0 +1,32 @@
+type: job
+name: Windows Wmic Systeminfo Discovery
+detection:
+  source: escu
+  name: "ESCU - Windows Wmic Systeminfo Discovery - Rule"
+  id: 97937ece-cb13-4dbc-9684-c0dc3afd400a
+description: |
+  Validates detection of wmic.exe querying the computer system class.
+  Sysmon EID 1 (Process Create) records cmd.exe starting
+  C:\Windows\System32\wbem\WMIC.exe with the command line
+  `wmic  computersystem get name,domain`. A benign control models a
+  management agent starting wmic.exe with an operating system query, for
+  example `wmic OS get Version /format:list`, that names no computersystem
+  class.
+tags: [lamehug]
+mitre:
+  tactics: [discovery]
+  techniques: [T1082]
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/wmic-computersystem-name-domain-query
+    expectation:
+      expected: alert
+      summary: "cmd.exe starts wmic.exe with computersystem get name,domain"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1082]
+
+  - scenario: scenarios/windows/sysmon/process-create/agent-wmic-os-query-builtin-format
+    expectation:
+      expected: none
+      summary: "A management agent starts wmic.exe with OS get Version /format:list, no computersystem class"
