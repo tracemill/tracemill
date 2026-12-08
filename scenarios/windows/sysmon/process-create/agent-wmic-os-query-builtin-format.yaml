@@ -26,7 +26,7 @@ state:
   parent_process_guid: "{${ref.parent_guid_raw}}"
   parent_process_id:   gen.int(min=1000, max=9999)
   command_line:        wmic OS get Version /format:list
-  parent_image:        'C:\Program Files\Amazon\SSM\amazon-ssm-agent.exe'
+  parent_image:        'C:\Program Files\Amazon\SSM\ssm-agent-worker.exe'
   parent_command_line: '"${ref.parent_image}"'
 
 steps:
