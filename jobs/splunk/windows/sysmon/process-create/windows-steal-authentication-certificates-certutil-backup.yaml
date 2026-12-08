@@ -1,0 +1,37 @@
+type: job
+name: Windows Steal Authentication Certificates CertUtil Backup
+detection:
+  source: escu
+  name: "ESCU - Windows Steal Authentication Certificates CertUtil Backup - Rule"
+  id: bac85b56-0b65-4ce5-aad5-d94880df0967
+description: |
+  Validates detection of a request to back up the Certificate Services
+  database with certutil.exe. Sysmon EID 1 (Process Create) records
+  C:\Windows\System32\certutil.exe started by powershell.exe with a
+  `-backupdb` command line naming a backup folder, for example
+  c:\temp\backups. The event records the command that requests the backup,
+  not whether certutil completed it.
+
+mitre:
+  tactics: [credential-access]
+  techniques: [T1649]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/certutil-backupdb-ca-database
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "certutil.exe starts with a -backupdb command line naming a backup folder"
+      mitre:
+        tactics: [credential-access]
+        techniques: [T1649]
