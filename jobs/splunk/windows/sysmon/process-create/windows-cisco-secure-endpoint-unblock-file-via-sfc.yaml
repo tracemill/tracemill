@@ -1,0 +1,24 @@
+type: job
+name: Windows Cisco Secure Endpoint Unblock File Via Sfc
+detection:
+  source: escu
+  name: "ESCU - Windows Cisco Secure Endpoint Unblock File Via Sfc - Rule"
+  id: 9a7a490c-5581-4c95-bab5-a21e351293ef
+description: |
+  Validates detection of a Cisco Secure Endpoint unblock request: Sysmon
+  EID 1 (Process Create) records cmd.exe starting the connector's sfc.exe
+  from C:\Program Files\Cisco\AMP\8.4.2.30317\ at high integrity with the
+  `-unblock` switch followed by a SHA-256-shaped hash value. The event
+  records the request, not whether any block was lifted.
+mitre:
+  tactics: [defense-impairment]
+  techniques: [T1685]
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/cisco-sfc-unblock-file
+    expectation:
+      expected: alert
+      summary: "cmd.exe starts the Cisco Secure Endpoint sfc.exe with -unblock and a hash value"
+      mitre:
+        tactics: [defense-impairment]
+        techniques: [T1685]
