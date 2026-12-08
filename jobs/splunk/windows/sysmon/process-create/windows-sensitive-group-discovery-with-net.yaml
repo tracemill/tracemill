@@ -1,0 +1,67 @@
+type: job
+name: Windows Sensitive Group Discovery With Net
+detection:
+  source: escu
+  name: "ESCU - Windows Sensitive Group Discovery With Net - Rule"
+  id: d9eb7cda-5622-4722-bc88-7f2442f4b5af
+description: |
+  Validates detection of net.exe querying the members of a privileged domain
+  group. Sysmon EID 1 (Process Create) records net1.exe, started by net.exe,
+  with arguments that name the group, for example
+  `group "domain admins" /domain`.
+
+mitre:
+  tactics: [discovery]
+  techniques: [T1069.002]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  username:           gen.username()
+  sysmon_pid:         gen.int(min=1000, max=1999)
+  sysmon_tid:         gen.int(min=2000, max=3999)
+  logon_guid_raw:     fn.upper(gen.uuid())
+  logon_guid:         "{${ref.logon_guid_raw}}"
+  logon_id_hex:       gen.hex(len=5, case=lower)
+  da_record_id:       gen.int(min=5000, max=4999999)
+  ea_record_id:       gen.int(min=5000000, max=9999999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/net1-domain-group-query
+    bindings:
+      domain_short:    ref.domain_short
+      computer:        ref.computer
+      username:        ref.username
+      sysmon_pid:      ref.sysmon_pid
+      sysmon_tid:      ref.sysmon_tid
+      logon_guid:      ref.logon_guid
+      logon_id_hex:    ref.logon_id_hex
+      event_record_id: ref.da_record_id
+      group_name:      domain admins
+    expectation:
+      expected: alert
+      summary: "net1.exe queries the members of the domain admins group"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1069.002]
+
+  - scenario: scenarios/windows/sysmon/process-create/net1-domain-group-query
+    bindings:
+      domain_short:    ref.domain_short
+      computer:        ref.computer
+      username:        ref.username
+      sysmon_pid:      ref.sysmon_pid
+      sysmon_tid:      ref.sysmon_tid
+      logon_guid:      ref.logon_guid
+      logon_id_hex:    ref.logon_id_hex
+      event_record_id: ref.ea_record_id
+      group_name:      enterprise admins
+    expectation:
+      expected: alert
+      summary: "net1.exe queries the members of the enterprise admins group"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1069.002]
