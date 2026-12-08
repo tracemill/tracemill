@@ -1,0 +1,76 @@
+type: job
+name: Windows Suspicious Child Process Spawned From WebServer
+detection:
+  source: escu
+  name: "ESCU - Windows Suspicious Child Process Spawned From WebServer - Rule"
+  id: 2d4470ef-7158-4b47-b68b-1f7f16382156
+description: |
+  Validates detection of a web or application server process starting a
+  shell or a system command-line tool: Sysmon EID 1 (Process Create)
+  records a server process, for example the Apache Tomcat service runner
+  tomcat6.exe or the IIS worker process w3wp.exe, starting a tool, for
+  example cmd.exe or net.exe, as NT AUTHORITY\SYSTEM. A benign control
+  models a management agent, for example the AWS Systems Manager agent,
+  starting wmic.exe as NT AUTHORITY\SYSTEM.
+
+mitre:
+  tactics: [persistence]
+  techniques: [T1505.003]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  tomcat_computer:    gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  iis_computer:       gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  agent_computer:     gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  control_record_id:  gen.int(min=2000000, max=2999999)
+  tomcat_sysmon_pid:  gen.int(min=1000, max=2999)
+  tomcat_parent_pid:  gen.int(min=3000, max=5999)
+  tomcat_child_pid:   gen.int(min=6000, max=9999)
+  agent_sysmon_pid:   gen.int(min=1000, max=2999)
+  agent_parent_pid:   gen.int(min=3000, max=5999)
+  agent_child_pid:    gen.int(min=6000, max=9999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/tomcat-service-spawns-cmd
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.tomcat_computer
+      sysmon_pid:        ref.tomcat_sysmon_pid
+      parent_process_id: ref.tomcat_parent_pid
+      process_id:        ref.tomcat_child_pid
+    expectation:
+      expected: alert
+      summary: "The Tomcat service runner tomcat6.exe starts cmd.exe as NT AUTHORITY\\SYSTEM"
+      mitre:
+        tactics: [initial-access, execution]
+        techniques: [T1190, T1059.003]
+
+  - scenario: scenarios/windows/sysmon/process-create/iis-worker-starts-net-localgroup-add
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.iis_computer
+    expectation:
+      expected: alert
+      summary: "The IIS worker process w3wp.exe starts net.exe with a localgroup Administrators /add command as NT AUTHORITY\\SYSTEM"
+      mitre:
+        tactics: [persistence, privilege-escalation]
+        techniques: [T1505.003, T1098]
+
+  - scenario: scenarios/windows/sysmon/process-create/agent-wmic-os-query-builtin-format
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.agent_computer
+      event_record_id: ref.control_record_id
+      parent_image:    'C:\Program Files\Amazon\SSM\ssm-agent-worker.exe'
+      sysmon_pid:        ref.agent_sysmon_pid
+      parent_process_id: ref.agent_parent_pid
+      process_id:        ref.agent_child_pid
+    expectation:
+      expected: none
+      summary: "The AWS Systems Manager agent worker ssm-agent-worker.exe starts wmic.exe as NT AUTHORITY\\SYSTEM"
