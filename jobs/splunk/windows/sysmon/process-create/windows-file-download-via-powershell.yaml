@@ -1,0 +1,59 @@
+type: job
+name: Windows File Download Via PowerShell
+detection:
+  source: escu
+  name: "ESCU - Windows File Download Via PowerShell - Rule"
+  id: 58c4e56c-b5b8-46a3-b5fb-6537dca3c6de
+description: |
+  Validates detection of PowerShell started with a download method on its
+  command line. Sysmon EID 1 (Process Create) records cmd.exe starting
+  powershell.exe with a command that calls DownloadString on a new
+  Net.WebClient object for a script URL and passes the result to IEX (an
+  alias of Invoke-Expression). A benign control models a management agent,
+  for example the AWS Systems Manager agent worker, running powershell.exe
+  on the same host with a registry query that calls no download method.
+
+mitre:
+  tactics: [execution, command-and-control]
+  techniques: [T1059.001, T1105]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  sysmon_pid:         gen.int(min=1000, max=2999)
+  sysmon_tid:         gen.int(min=1000, max=9999)
+  control_record_id:  gen.int(min=100000, max=199999)
+  control_pid:        gen.int(min=10000, max=14999)
+  control_parent_pid: gen.int(min=15000, max=19999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/powershell-webclient-downloadstring-iex
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+      sysmon_pid:   ref.sysmon_pid
+      sysmon_tid:   ref.sysmon_tid
+    expectation:
+      expected: alert
+      summary: "cmd.exe starts powershell.exe to download a script with WebClient DownloadString and run it with IEX"
+      mitre:
+        tactics: [command-and-control, execution]
+        techniques: [T1105, T1059.001]
+
+  - scenario: scenarios/windows/sysmon/process-create/ssm-powershell-registry-query
+    bindings:
+      domain_short:      ref.domain_short
+      domain_tld:        ref.domain_tld
+      computer:          ref.computer
+      sysmon_pid:        ref.sysmon_pid
+      sysmon_tid:        ref.sysmon_tid
+      event_record_id:   ref.control_record_id
+      process_id:        ref.control_pid
+      parent_process_id: ref.control_parent_pid
+    expectation:
+      expected: none
+      summary: "A management agent runs a PowerShell registry query that calls no download method"
