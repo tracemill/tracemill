@@ -1,0 +1,48 @@
+type: job
+name: Wmic Group Discovery
+detection:
+  source: escu
+  name: "ESCU - Wmic Group Discovery - Rule"
+  id: 83317b08-155b-11ec-8e00-acde48001122
+description: |
+  Validates detection of wmic.exe requesting group names: Sysmon EID 1
+  (Process Create) records cmd.exe starting wmic.exe with the command line
+  `wmic.exe  group get name`. A benign control models a management agent,
+  for example the AWS Systems Manager agent worker, starting wmic.exe with
+  an operating system query that does not name the group alias.
+mitre:
+  tactics: [discovery]
+  techniques: [T1069.001]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  agent_computer:     gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  control_record_id:  gen.int(min=10000000, max=10999999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/wmic-group-get-name
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "cmd.exe starts wmic.exe with group get name"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1069.001]
+
+  - scenario: scenarios/windows/sysmon/process-create/agent-wmic-os-query-builtin-format
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.agent_computer
+      event_record_id: ref.control_record_id
+      parent_image:    'C:\Program Files\Amazon\SSM\ssm-agent-worker.exe'
+    expectation:
+      expected: none
+      summary: "The SSM agent worker starts wmic.exe with OS get Version /format:list, no group alias"
