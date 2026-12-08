@@ -1,0 +1,45 @@
+type: job
+name: Windows Wmic DiskDrive Discovery
+detection:
+  source: escu
+  name: "ESCU - Windows Wmic DiskDrive Discovery - Rule"
+  id: 85e88c80-e4ee-4c65-b02e-3c54d94c7a51
+description: |
+  Validates detection of a WMIC disk drive query. Sysmon EID 1 (Process
+  Create) records cmd.exe launching wmic.exe with the diskdrive alias to
+  request each disk drive's model and size. A benign control models a
+  management agent running wmic.exe with an operating system query instead
+  of the diskdrive alias, on another host.
+mitre:
+  tactics: [discovery]
+  techniques: [T1082]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  control_computer:   gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  control_record_id:  gen.int(min=100000, max=199999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/wmic-diskdrive-query
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+    expectation:
+      expected: alert
+      summary: "cmd.exe starts wmic.exe with the diskdrive alias"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1082]
+
+  - scenario: scenarios/windows/sysmon/process-create/agent-wmic-os-query-builtin-format
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.control_computer
+      event_record_id: ref.control_record_id
+    expectation:
+      expected: none
+      summary: "wmic.exe runs os get Version, not the diskdrive alias"
