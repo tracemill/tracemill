@@ -1,0 +1,25 @@
+type: job
+name: Windows Symlink Evaluation Change via Fsutil
+detection:
+  source: escu
+  name: "ESCU - Windows Symlink Evaluation Change via Fsutil - Rule"
+  id: 9777e7e3-2499-4a16-a519-ebe33630c1e8
+description: |
+  Validates detection of a command requesting a change to how Windows
+  follows symbolic links. Sysmon EID 1 (Process Create) records fsutil.exe
+  started by cmd.exe with the command line
+  `fsutil  behavior set SymlinkEvaluation R2L:1`, which requests that
+  remote-to-local symbolic links be evaluated. The event records the
+  request, not whether the setting changed.
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1222.001]
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/fsutil-set-symlink-evaluation
+    expectation:
+      expected: alert
+      summary: "fsutil requests remote-to-local symbolic link evaluation"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1222.001]
