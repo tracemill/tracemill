@@ -1,0 +1,110 @@
+type: scenario
+description: |
+  rundll32.exe is started to call the LogInit export of a DLL named log.dll.
+  Sysmon EID 1 (Process Create) records cmd.exe, running a /c command, starting
+  C:\Windows\System32\rundll32.exe with the command line
+  `rundll32.exe  log.dll,LogInit` with a working directory of, for example,
+  AppData\Roaming\Bluetooth under the user's profile. The DLL is named without
+  a path. The event records the launch and the command line, not what the
+  export does.
+tags: [eid1]
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1218.011]
+
+state:
+  domain_short:         CORP
+  domain_tld:           local
+  domain_short_lower:   fn.lower(ref.domain_short)
+  domain_fqdn:          "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:             gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  sysmon_pid:           gen.int(min=1000, max=2999)
+  sysmon_tid:           gen.int(min=1000, max=9999)
+  event_record_id:      gen.int(min=5000, max=99999)
+  user_name:            Administrator
+  user:                 "${ref.domain_short}\\${ref.user_name}"
+  current_directory:    "C:\\Users\\${ref.user_name}\\AppData\\Roaming\\Bluetooth\\"
+  logon_guid_raw:       fn.upper(gen.uuid())
+  logon_guid:           "{${ref.logon_guid_raw}}"
+  logon_id_hex:         gen.hex(len=6, case=lower)
+  logon_id:             "0x${ref.logon_id_hex}"
+  process_guid_raw:     fn.upper(gen.uuid())
+  process_guid:         "{${ref.process_guid_raw}}"
+  process_id:           gen.int(min=6000, max=9999)
+  parent_guid_raw:      fn.upper(gen.uuid())
+  parent_process_guid:  "{${ref.parent_guid_raw}}"
+  parent_process_id:    gen.int(min=3000, max=5999)
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Sysmon
+            "@Guid": "{5770385f-c22a-43e0-bf4c-06f5698ffbd9}"
+          EventID: 1
+          Version: 5
+          Level: 4
+          Task: 1
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_tid
+          Channel: Microsoft-Windows-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.process_guid
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": Image
+              "#text": "C:\\Windows\\System32\\rundll32.exe"
+            - "@Name": FileVersion
+              "#text": "10.0.20348.3451 (WinBuild.160101.0800)"
+            - "@Name": Description
+              "#text": "Windows host process (Rundll32)"
+            - "@Name": Product
+              "#text": "Microsoft® Windows® Operating System"
+            - "@Name": Company
+              "#text": Microsoft Corporation
+            - "@Name": OriginalFileName
+              "#text": RUNDLL32.EXE
+            - "@Name": CommandLine
+              "#text": "rundll32.exe  log.dll,LogInit"
+            - "@Name": CurrentDirectory
+              "#text": ref.current_directory
+            - "@Name": User
+              "#text": ref.user
+            - "@Name": LogonGuid
+              "#text": ref.logon_guid
+            - "@Name": LogonId
+              "#text": ref.logon_id
+            - "@Name": TerminalSessionId
+              "#text": 2
+            - "@Name": IntegrityLevel
+              "#text": High
+            - "@Name": Hashes
+              "#text": "MD5=E7D621DDAB207739772BDEA40E12296E,SHA256=02F6A04B3373F195152FB1B4AEAFE25BF8EF4411DC020C2238C541BCC3DC309B,IMPHASH=5C68DE198B5D2DD5C1129782AD19676C"
+            - "@Name": ParentProcessGuid
+              "#text": ref.parent_process_guid
+            - "@Name": ParentProcessId
+              "#text": ref.parent_process_id
+            - "@Name": ParentImage
+              "#text": "C:\\Windows\\System32\\cmd.exe"
+            - "@Name": ParentCommandLine
+              "#text": "\"C:\\Windows\\system32\\cmd.exe\" /c \"rundll32.exe log.dll,LogInit\""
+            - "@Name": ParentUser
+              "#text": ref.user
