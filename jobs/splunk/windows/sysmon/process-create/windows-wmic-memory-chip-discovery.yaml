@@ -1,0 +1,43 @@
+type: job
+name: Windows Wmic Memory Chip Discovery
+detection:
+  source: escu
+  name: "ESCU - Windows Wmic Memory Chip Discovery - Rule"
+  id: aecaddaa-5885-4e44-a724-1edd5ecbc79f
+description: |
+  Validates detection of wmic.exe querying the installed memory chips.
+  Sysmon EID 1 (Process Create) records cmd.exe starting
+  C:\Windows\System32\wbem\WMIC.exe with the memorychip alias and the
+  arguments `get capacity,speed`. A benign control models a management
+  agent running wmic.exe with an operating system query instead.
+mitre:
+  tactics: [discovery]
+  techniques: [T1082]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  # Different host class from the attack: the two wmic.exe builds carry different hashes.
+  control_computer:   gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  control_record_id:  gen.int(min=100000, max=199999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/wmic-memorychip-query
+    expectation:
+      expected: alert
+      summary: "cmd.exe starts wmic.exe with memorychip get capacity,speed"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1082]
+
+  - scenario: scenarios/windows/sysmon/process-create/agent-wmic-os-query-builtin-format
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.control_computer
+      event_record_id: ref.control_record_id
+    expectation:
+      expected: none
+      summary: "wmic.exe runs os get Version with no memorychip alias"
