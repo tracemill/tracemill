@@ -1,0 +1,26 @@
+type: job
+name: Windows User Deletion Via Net
+detection:
+  source: escu
+  name: "ESCU - Windows User Deletion Via Net - Rule"
+  id: b0b6fd2c-8953-4d1b-8f7b-56075ea6ab3e
+description: |
+  Validates detection of a request to delete a local user account with
+  net.exe: Sysmon EID 1 (Process Create) records cmd.exe, running a batch
+  file, starting net.exe with `user <account> /delete`, and a second Sysmon
+  EID 1 records net.exe starting net1.exe with the same arguments. The
+  events record the delete request, not whether the account was removed.
+
+tags: [xmrig]
+mitre:
+  tactics: [impact]
+  techniques: [T1531]
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/net-user-delete
+    expectation:
+      expected: alert
+      summary: "net.exe and net1.exe start with user <account> /delete"
+      mitre:
+        tactics: [impact]
+        techniques: [T1531]
