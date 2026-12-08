@@ -1,0 +1,25 @@
+type: job
+name: Windows System Discovery Using ldap Nslookup
+detection:
+  source: escu
+  name: "ESCU - Windows System Discovery Using ldap Nslookup - Rule"
+  id: 2418780f-7c3e-4c45-b8b4-996ea850cd49
+description: |
+  Validates detection of nslookup.exe launched with a domain controller
+  lookup on its command line. Sysmon EID 1 (Process Create) records cmd.exe
+  starting nslookup.exe with -querytype=ALL and the domain controller locator
+  name of the domain, for example _ldap._tcp.dc._msdcs.corp.local, on the
+  command line.
+
+mitre:
+  tactics: [discovery]
+  techniques: [T1033]
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/nslookup-ldap-dc-srv-query
+    expectation:
+      expected: alert
+      summary: "cmd.exe starts nslookup.exe with a lookup of the domain's _ldap._tcp.dc._msdcs records"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1018]
