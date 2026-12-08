@@ -1,0 +1,66 @@
+type: job
+name: Windows System Network Connections Discovery Netsh
+detection:
+  source: escu
+  name: "ESCU - Windows System Network Connections Discovery Netsh - Rule"
+  id: abfb7cc5-c275-4a97-9029-62cd8d4ffeca
+description: |
+  Validates detection of netsh queries that display the host's firewall
+  state and configuration or its saved wireless network profiles: Sysmon EID 1
+  (Process Create) records cmd.exe starting netsh.exe with a `show` command
+  line, `firewall show state`, `firewall show config` or
+  `wlan show profiles`. The events record the query requests, not what netsh
+  displayed.
+mitre:
+  tactics: [discovery]
+  techniques: [T1049]
+
+state:
+  domain_short:              CORP
+  domain_tld:                local
+  domain_short_lower:        fn.lower(ref.domain_short)
+  domain_fqdn:               "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:                  gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  sysmon_pid:                gen.int(min=1000, max=4000)
+  sysmon_tid:                gen.int(min=1000, max=9999)
+  logon_guid_raw:            fn.upper(gen.uuid())
+  logon_id_hex:              gen.hex(len=6, case=lower)
+  firewall_state_record_id:  gen.int(min=100000, max=299999)
+  firewall_config_record_id: gen.int(min=300000, max=499999)
+  wlan_record_id:            gen.int(min=500000, max=999999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/netsh-firewall-show-state-config
+    bindings:
+      domain_short:     ref.domain_short
+      domain_tld:       ref.domain_tld
+      computer:         ref.computer
+      sysmon_pid:       ref.sysmon_pid
+      sysmon_tid:       ref.sysmon_tid
+      logon_guid_raw:   ref.logon_guid_raw
+      logon_id_hex:     ref.logon_id_hex
+      state_record_id:  ref.firewall_state_record_id
+      config_record_id: ref.firewall_config_record_id
+    expectation:
+      expected: alert
+      summary: "cmd.exe starts netsh.exe with firewall show state and firewall show config"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1518.001]
+
+  - scenario: scenarios/windows/sysmon/process-create/netsh-wlan-show-profiles
+    bindings:
+      domain_short:   ref.domain_short
+      domain_tld:     ref.domain_tld
+      computer:       ref.computer
+      sysmon_pid:     ref.sysmon_pid
+      sysmon_tid:     ref.sysmon_tid
+      logon_guid_raw: ref.logon_guid_raw
+      logon_id_hex:   ref.logon_id_hex
+      record_id:      ref.wlan_record_id
+    expectation:
+      expected: alert
+      summary: "cmd.exe starts netsh.exe with wlan show profiles"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1016.002]
