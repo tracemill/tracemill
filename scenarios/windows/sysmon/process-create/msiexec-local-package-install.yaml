@@ -1,0 +1,100 @@
+type: scenario
+description: |
+  Benign control: a bootstrap program asks Windows Installer to install a
+  package from a local folder. Sysmon EID 1 (Process Create) records
+  C:\ProgramData\Microsoft\DefaultPackMSI\MainBootStrap.exe, run with
+  `install`, starting C:\Windows\SysWOW64\msiexec.exe with `/i`, the local
+  package path C:\ProgramData\Microsoft\DefaultPackMSI\MicrosoftSearchInBing.msi
+  and `/qn`. msiexec.exe runs as NT AUTHORITY\SYSTEM. The command line
+  names a local file and has no URL.
+tags: [eid1]
+
+state:
+  domain_short:        CORP
+  domain_tld:          local
+  domain_short_lower:  fn.lower(ref.domain_short)
+  domain_fqdn:         "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:            gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  sysmon_pid:          gen.int(min=1000, max=2999)
+  sysmon_tid:          gen.int(min=1000, max=9999)
+  event_record_id:     gen.int(min=5000, max=99999)
+  logon_guid_raw:      fn.upper(gen.uuid())
+  logon_guid:          "{${ref.logon_guid_raw}}"
+  parent_guid_raw:     fn.upper(gen.uuid())
+  parent_process_guid: "{${ref.parent_guid_raw}}"
+  parent_process_id:   gen.int(min=3000, max=5999)
+  process_guid_raw:    fn.upper(gen.uuid())
+  process_guid:        "{${ref.process_guid_raw}}"
+  process_id:          gen.int(min=6000, max=9999)
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Sysmon
+            "@Guid": "{5770385F-C22A-43E0-BF4C-06F5698FFBD9}"
+          EventID: 1
+          Version: 5
+          Level: 4
+          Task: 1
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_tid
+          Channel: Microsoft-Windows-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.process_guid
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": Image
+              "#text": 'C:\Windows\SysWOW64\msiexec.exe'
+            - "@Name": FileVersion
+              "#text": "5.0.14393.2430 (rs1_release_inmarket_aim.180806-1810)"
+            - "@Name": Description
+              "#text": "Windows® installer"
+            - "@Name": Product
+              "#text": Windows Installer - Unicode
+            - "@Name": Company
+              "#text": Microsoft Corporation
+            - "@Name": OriginalFileName
+              "#text": msiexec.exe
+            - "@Name": CommandLine
+              "#text": '"msiexec.exe" /i C:\ProgramData\Microsoft\DefaultPackMSI\MicrosoftSearchInBing.msi /qn'
+            - "@Name": CurrentDirectory
+              "#text": 'C:\Windows\system32\'
+            - "@Name": User
+              "#text": 'NT AUTHORITY\SYSTEM'
+            - "@Name": LogonGuid
+              "#text": ref.logon_guid
+            - "@Name": LogonId
+              "#text": "0x3e7"
+            - "@Name": TerminalSessionId
+              "#text": 2
+            - "@Name": IntegrityLevel
+              "#text": System
+            - "@Name": Hashes
+              "#text": "MD5=0BDEAEA7BB4AE7822416CD37EA8EE00D,SHA256=5C188CE4E21FAB002B4D669F91FA19341AB4260F83D798FDAC53229D675DB6BA,IMPHASH=B4730776DFCE61DBCD10D002E3D530E1"
+            - "@Name": ParentProcessGuid
+              "#text": ref.parent_process_guid
+            - "@Name": ParentProcessId
+              "#text": ref.parent_process_id
+            - "@Name": ParentImage
+              "#text": 'C:\ProgramData\Microsoft\DefaultPackMSI\MainBootStrap.exe'
+            - "@Name": ParentCommandLine
+              "#text": '"C:\ProgramData\Microsoft\DefaultPackMSI\MainBootStrap.exe" install'
