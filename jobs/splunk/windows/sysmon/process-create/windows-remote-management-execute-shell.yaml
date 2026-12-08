@@ -1,0 +1,66 @@
+type: job
+name: Windows Remote Management Execute Shell
+detection:
+  source: escu
+  name: "ESCU - Windows Remote Management Execute Shell - Rule"
+  id: 28b80028-851d-4b8d-88a5-375ba115418a
+description: |
+  Validates detection of the Windows Remote Shell host starting a command
+  shell. Sysmon EID 1 (Process Create) records a parent, for example
+  winrshost.exe, the Windows Remote Shell host, starting a shell, for example
+  cmd.exe, with a command line requesting PowerShell, for example
+  cmd.exe /C powershell -encodedcommand with a Base64-encoded command. A
+  benign control models another parent, for example the Splunk Universal
+  Forwarder service splunkd.exe, starting a process whose image name contains
+  powershell, for example splunk-powershell.exe.
+
+mitre:
+  tactics: [lateral-movement]
+  techniques: [T1021.006]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  control_computer:   gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  control_record_id:  gen.int(min=100000, max=199999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/winrshost-spawned-shell
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "winrshost.exe starts cmd.exe with a command line requesting PowerShell with an encoded command"
+      mitre:
+        tactics: [lateral-movement]
+        techniques: [T1021.006]
+
+  - scenario: scenarios/windows/sysmon/process-create/winrshost-spawned-shell
+    bindings:
+      domain_short:        ref.domain_short
+      domain_tld:          ref.domain_tld
+      computer:            ref.control_computer
+      event_record_id:     ref.control_record_id
+      user:                'NT AUTHORITY\SYSTEM'
+      parent_user:         'NT AUTHORITY\SYSTEM'
+      logon_id:            "0x3e7"
+      integrity_level:     System
+      image:               'C:\Program Files\SplunkUniversalForwarder\bin\splunk-powershell.exe'
+      file_version:        "-"
+      file_description:    "-"
+      file_product:        "-"
+      file_company:        "-"
+      original_file_name:  "-"
+      hashes:              "MD5=9D63271E61B2D95E3D06ED591F2C3905,SHA256=CFC72237F1DB31E88D02C48E1ED5C43B6DC8F5D3A97F54AF084BC30559C25DEF,IMPHASH=C2DB79403FAF4B96CC94B75270CCCE53"
+      command_line:        '"C:\Program Files\SplunkUniversalForwarder\bin\splunk-powershell.exe" --ps2'
+      current_directory:   'C:\WINDOWS\system32\'
+      parent_image:        'C:\Program Files\SplunkUniversalForwarder\bin\splunkd.exe'
+      parent_command_line: '"C:\Program Files\SplunkUniversalForwarder\bin\splunkd.exe" service'
+    expectation:
+      expected: none
+      summary: "splunkd.exe starts splunk-powershell.exe"
