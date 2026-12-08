@@ -1,0 +1,27 @@
+type: job
+name: Windows SSH Proxy Command
+detection:
+  source: escu
+  name: "ESCU - Windows SSH Proxy Command - Rule"
+  id: ac520039-21f1-4567-b528-5b7133dba76f
+description: |
+  Validates detection of the OpenSSH client starting PowerShell through its
+  ProxyCommand option: Sysmon EID 1 (Process Create) records
+  C:\Windows\System32\OpenSSH\ssh.exe, started with a padded command line
+  and a `-o ProxyCommand=` option, starting powershell.exe with the
+  ProxyCommand value as its command line, a nested powershell call whose -C
+  argument inserts an https URL after the string 'mshta'. The event records
+  the launch and its command line, not what PowerShell ran.
+tags: [openssh]
+mitre:
+  tactics: [command-and-control, execution]
+  techniques: [T1572, T1059.001, T1105]
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/ssh-proxycommand-spawns-powershell
+    expectation:
+      expected: alert
+      summary: "ssh.exe with a ProxyCommand option starts powershell.exe with a command line naming mshta and an https URL"
+      mitre:
+        tactics: [defense-evasion, execution]
+        techniques: [T1202, T1059.001]
