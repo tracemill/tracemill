@@ -1,0 +1,25 @@
+type: job
+name: Windows FFmpeg DirectShow Video Capture
+detection:
+  source: escu
+  name: "ESCU - Windows FFmpeg DirectShow Video Capture - Rule"
+  id: 636f1a0b-562a-4629-80f6-5ad46d2ebdee
+description: |
+  Validates detection of FFmpeg run from a user's Temp directory with a
+  command that asks for a frame from a DirectShow video device. Sysmon
+  EID 1 (Process Create) records ffmpeg.exe, for example
+  C:\Users\user\AppData\Local\Temp\2\ffmpeg.exe, started with the command
+  line arguments
+  -f dshow -vcodec mjpeg -i "video= Integrated Webcam (video)" -vframes 1 screenshot.jpg.
+mitre:
+  tactics: [collection]
+  techniques: [T1125]
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/ffmpeg-dshow-video-capture
+    expectation:
+      expected: alert
+      summary: "ffmpeg.exe in a Temp directory runs with dshow, mjpeg and a video= device"
+      mitre:
+        tactics: [collection]
+        techniques: [T1125]
