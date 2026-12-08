@@ -1,0 +1,74 @@
+type: scenario
+description: |
+  A process sets the component servicing PendingXmlIdentifier value. Sysmon
+  EID 13 (RegistryEvent value-set) records a process, for example
+  C:\Users\<user>\Downloads\WindowsDowndate-main\windows_downdate.exe,
+  writing the binary PendingXmlIdentifier value under the HKLM\COMPONENTS
+  hive. The servicing stack checks this value when it processes a pending.xml
+  file of queued servicing operations at restart. The event is evidence of
+  the value write, not of the pending.xml content or of any component change
+  after a restart.
+tags: [eid13, windows-downdate]
+mitre:
+  tactics: [defense-evasion, defense-impairment]
+  techniques: [T1112, T1689]
+
+state:
+  host_short:       gen.hostname(class=windows-workstation)
+  host_short_upper: fn.upper(ref.host_short)
+  computer:         ref.host_short_upper
+  sysmon_pid:       gen.int(min=1000, max=4000)
+  sysmon_tid:       gen.int(min=1000, max=9999)
+  process_pid:      gen.int(min=4001, max=9999)
+  process_guid_raw: fn.upper(gen.uuid())
+  process_guid:     "{${ref.process_guid_raw}}"
+  event_record_id:  gen.int(min=5000, max=999999)
+  user_name:        localuser
+  user:             "${ref.host_short_upper}\\${ref.user_name}"
+  image:            "C:\\Users\\${ref.user_name}\\Downloads\\WindowsDowndate-main\\windows_downdate.exe"
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Sysmon
+            "@Guid": "{5770385F-C22A-43E0-BF4C-06F5698FFBD9}"
+          EventID: 13
+          Version: 2
+          Level: 4
+          Task: 13
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_tid
+          Channel: Microsoft-Windows-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": EventType
+              "#text": SetValue
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.process_guid
+            - "@Name": ProcessId
+              "#text": ref.process_pid
+            - "@Name": Image
+              "#text": ref.image
+            - "@Name": TargetObject
+              "#text": "HKLM\\COMPONENTS\\PendingXmlIdentifier"
+            - "@Name": Details
+              "#text": Binary Data
+            - "@Name": User
+              "#text": ref.user
