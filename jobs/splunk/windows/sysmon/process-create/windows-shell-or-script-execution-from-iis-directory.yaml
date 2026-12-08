@@ -1,0 +1,45 @@
+type: job
+name: Windows Shell or Script Execution From IIS Directory
+detection:
+  source: escu
+  name: "ESCU - Windows Shell or Script Execution From IIS Directory - Rule"
+  id: f058f7f9-d5cf-4a79-a720-24e93e87c8bf
+description: |
+  Validates detection of a command shell starting a process whose working
+  directory is the IIS installation directory: Sysmon EID 1 (Process
+  Create) records C:\Windows\System32\cmd.exe, started with the command
+  line `"cmd.exe" /c whoami`, starting C:\Windows\System32\whoami.exe with
+  the working directory c:\windows\system32\inetsrv\ as NT AUTHORITY\SYSTEM.
+  A benign control models reg.exe, started by a command shell with the
+  working directory C:\Windows\system32\, querying the Software Inventory
+  Logging collection state as NT AUTHORITY\SYSTEM.
+
+mitre:
+  tactics: [initial-access, persistence]
+  techniques: [T1190, T1505.004]
+
+state:
+  domain_short:      CORP
+  domain_tld:        local
+  control_record_id: gen.int(min=10000000, max=10999999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/iis-directory-cmd-runs-whoami
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+    expectation:
+      expected: alert
+      summary: "cmd.exe starts whoami.exe with the working directory c:\\windows\\system32\\inetsrv\\"
+      mitre:
+        tactics: [discovery, execution]
+        techniques: [T1033, T1059.003]
+
+  - scenario: scenarios/windows/sysmon/process-create/sil-collector-reg-query
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      event_record_id: ref.control_record_id
+    expectation:
+      expected: none
+      summary: "cmd.exe starts reg.exe with the working directory C:\\Windows\\system32\\, not the IIS installation directory"
