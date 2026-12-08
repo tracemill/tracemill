@@ -1,0 +1,52 @@
+type: job
+name: Windows Audit Policy Excluded Category via Auditpol
+detection:
+  source: escu
+  name: "ESCU - Windows Audit Policy Excluded Category via Auditpol - Rule"
+  id: 083708d4-d763-4ba2-87ac-105b526de81a
+description: |
+  Validates detection of an auditpol command that requests a per-user
+  exclusion for successful events across all audit categories, which asks
+  Windows to suppress that auditing for one account regardless of the system
+  audit policy. Sysmon EID 1 (Process Create) records
+  auditpol.exe started by cmd.exe with `/set`, `/user:` naming an account and
+  `/exclude /category:* /success:enable`, run at high integrity. The event
+  records the request, not whether the policy changed. A benign control
+  models an auditpol `/set` command with no exclusion, requesting success and
+  failure auditing for a Kerberos subcategory.
+
+mitre:
+  tactics: [defense-impairment]
+  techniques: [T1685.001]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  control_computer:   gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  control_record_id:  gen.int(min=100000, max=199999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/auditpol-set-user-exclude
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "auditpol requests a per-user policy excluding success events in every category"
+      mitre:
+        tactics: [defense-impairment]
+        techniques: [T1685.001]
+
+  - scenario: scenarios/windows/sysmon/process-create/auditpol-enable-kerberos-subcategory-auditing
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.control_computer
+      event_record_id: ref.control_record_id
+    expectation:
+      expected: none
+      summary: "auditpol /set requests Kerberos subcategory auditing with no exclusion"
