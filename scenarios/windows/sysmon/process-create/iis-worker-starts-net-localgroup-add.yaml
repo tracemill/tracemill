@@ -1,0 +1,106 @@
+type: scenario
+description: |
+  An IIS worker process starts net.exe to add an account to the local
+  Administrators group. Sysmon EID 1 (Process Create) records the IIS
+  worker process C:\Windows\SysWOW64\inetsrv\w3wp.exe, started for an
+  application pool, starting C:\Windows\SysWOW64\net.exe as
+  NT AUTHORITY\SYSTEM in C:\Windows\TEMP\ with a command line, for example
+  `"net" localgroup "ADMINISTRATORS" "support1" /add`. The event records
+  the web server process requesting the group change, not whether the
+  change succeeds or what in the web application started the command.
+tags: [eid1]
+mitre:
+  tactics: [persistence, privilege-escalation]
+  techniques: [T1505.003, T1098]
+
+state:
+  domain_short:        CORP
+  domain_tld:          local
+  domain_short_lower:  fn.lower(ref.domain_short)
+  domain_fqdn:         "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:            gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  sysmon_pid:          gen.int(min=1000, max=2999)
+  sysmon_tid:          gen.int(min=1000, max=9999)
+  event_record_id:     gen.int(min=1000000, max=1999999)
+  logon_guid_raw:      fn.upper(gen.uuid())
+  logon_guid:          "{${ref.logon_guid_raw}}"
+  process_guid_raw:    fn.upper(gen.uuid())
+  process_guid:        "{${ref.process_guid_raw}}"
+  process_id:          gen.int(min=6000, max=9999)
+  parent_guid_raw:     fn.upper(gen.uuid())
+  parent_process_guid: "{${ref.parent_guid_raw}}"
+  parent_process_id:   gen.int(min=3000, max=5999)
+  iis_pipe_id:         gen.uuid()
+  account_name:        BACKDOOR_1
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Sysmon
+            "@Guid": "{5770385f-c22a-43e0-bf4c-06f5698ffbd9}"
+          EventID: 1
+          Version: 5
+          Level: 4
+          Task: 1
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_tid
+          Channel: Microsoft-Windows-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.process_guid
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": Image
+              "#text": 'C:\Windows\SysWOW64\net.exe'
+            - "@Name": FileVersion
+              "#text": "10.0.17763.1 (WinBuild.160101.0800)"
+            - "@Name": Description
+              "#text": Net Command
+            - "@Name": Product
+              "#text": "Microsoft® Windows® Operating System"
+            - "@Name": Company
+              "#text": Microsoft Corporation
+            - "@Name": OriginalFileName
+              "#text": net.exe
+            - "@Name": CommandLine
+              "#text": '"net" localgroup "ADMINISTRATORS" "${ref.account_name}" /add'
+            - "@Name": CurrentDirectory
+              "#text": 'C:\Windows\TEMP\'
+            - "@Name": User
+              "#text": 'NT AUTHORITY\SYSTEM'
+            - "@Name": LogonGuid
+              "#text": ref.logon_guid
+            - "@Name": LogonId
+              "#text": "0x3e7"
+            - "@Name": TerminalSessionId
+              "#text": 0
+            - "@Name": IntegrityLevel
+              "#text": System
+            - "@Name": Hashes
+              "#text": "MD5=CB0744AA7ACB8B8A960FCCE3259739EC,SHA256=1FB73D95BD75DCC9734C2586E8D9C5EEA74706786D6AD71523FFC8799817348F,IMPHASH=AC592B83B5CAEB41A6F6DF7DB53F9076"
+            - "@Name": ParentProcessGuid
+              "#text": ref.parent_process_guid
+            - "@Name": ParentProcessId
+              "#text": ref.parent_process_id
+            - "@Name": ParentImage
+              "#text": 'C:\Windows\SysWOW64\inetsrv\w3wp.exe'
+            - "@Name": ParentCommandLine
+              "#text": 'C:\Windows\SysWOW64\inetsrv\w3wp.exe -ap "TegManager.UI.TEG Manager" -v "v4.0" -l "webengine4.dll" -a \\.\pipe\iisipm${ref.iis_pipe_id} -h "C:\inetpub\temp\apppools\TegManager.UI.TEG Manager\TegManager.UI.TEG Manager.config" -w "" -m 0 -t 20 -ta 0'
