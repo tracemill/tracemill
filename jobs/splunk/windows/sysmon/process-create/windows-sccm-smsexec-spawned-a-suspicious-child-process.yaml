@@ -1,0 +1,47 @@
+type: job
+name: Windows SCCM Smsexec Spawned a Suspicious Child Process
+detection:
+  source: escu
+  name: "ESCU - Windows SCCM Smsexec Spawned a Suspicious Child Process - Rule"
+  id: 72091a05-3008-4330-b43e-f5e070134ec1
+description: |
+  Validates detection of the Configuration Manager SMS Executive service
+  process starting a Windows command shell: Sysmon EID 1 (Process Create)
+  records smsexec.exe under
+  C:\Program Files\Microsoft Configuration Manager\bin\X64 starting
+  C:\Windows\System32\cmd.exe with no arguments as NT AUTHORITY\SYSTEM at
+  System integrity. A benign control models reg.exe, started by a command
+  shell rather than by smsexec.exe, querying the Software Inventory Logging
+  collection state as NT AUTHORITY\SYSTEM.
+tags: [cve-2026-47301]
+mitre:
+  tactics: [persistence, privilege-escalation, defense-evasion]
+  techniques: [T1574.001, T1068]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  control_record_id:  gen.int(min=10000000, max=10999999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/sccm-smsexec-spawns-cmd
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+    expectation:
+      expected: alert
+      summary: "smsexec.exe starts cmd.exe as NT AUTHORITY\\SYSTEM"
+      mitre:
+        tactics: [privilege-escalation]
+        techniques: [T1068]
+
+  - scenario: scenarios/windows/sysmon/process-create/sil-collector-reg-query
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      event_record_id: ref.control_record_id
+    expectation:
+      expected: none
+      summary: "cmd.exe, not smsexec.exe, starts reg.exe to query the Software Inventory Logging CollectionState value as SYSTEM"
