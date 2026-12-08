@@ -1,0 +1,37 @@
+type: job
+name: Windows Defender MpClient.dll Loaded by Non-Defender Process
+detection:
+  source: escu
+  name: "ESCU - Windows Defender MpClient.dll Loaded by Non-Defender Process - Rule"
+  id: 20f72601-2a92-47bc-8776-177671bbe189
+description: |
+  Validates detection of a process running from a user profile loading the
+  Microsoft Defender client library: Sysmon EID 7 (Image Load) records
+  ShieldBreak.exe, run from the Desktop of a user profile, loading the
+  Microsoft-signed MpClient.dll from a Defender platform version folder under
+  C:\ProgramData\Microsoft\Windows Defender\Platform.
+
+tags: [shieldbreak]
+mitre:
+  tactics: [privilege-escalation]
+  techniques: [T1068]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/image-load/defender-mpclient-load
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "ShieldBreak.exe on the user's Desktop loads the Defender client library MpClient.dll"
+      mitre:
+        tactics: [privilege-escalation]
+        techniques: [T1068]
