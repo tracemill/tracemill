@@ -1,0 +1,111 @@
+type: scenario
+description: |
+  A program starts Google Chrome with the --mute-audio and
+  --do-not-de-elevate switches. Sysmon EID 1 (Process Create) records
+  chrome.exe at High integrity under a local account, started by a parent
+  process, for example C:\Temp\castlerat_semifix_s.exe, with a command line
+  that holds only `--mute-audio --do-not-de-elevate` and no executable path.
+  The event records the launch and its switches, not what the browser did
+  afterwards.
+tags: [eid1, castle-rat]
+mitre:
+  tactics: [collection]
+  techniques: [T1185]
+
+state:
+  host_short:          gen.hostname(class=windows-workstation)
+  host_short_lower:    fn.lower(ref.host_short)
+  host_short_upper:    fn.upper(ref.host_short)
+  computer:            ref.host_short_lower
+  sysmon_pid:          gen.int(min=1000, max=3999)
+  sysmon_tid:          gen.int(min=1000, max=9999)
+  event_record_id:     gen.int(min=5000, max=4999999)
+  user_name:           Administrator
+  user:                "${ref.host_short_upper}\\${ref.user_name}"
+  logon_guid_raw:      fn.upper(gen.uuid())
+  logon_guid:          "{${ref.logon_guid_raw}}"
+  logon_id_hex:        gen.hex(len=6, case=lower)
+  logon_id:            "0x${ref.logon_id_hex}"
+  process_guid_raw:    fn.upper(gen.uuid())
+  process_guid:        "{${ref.process_guid_raw}}"
+  process_id:          gen.int(min=4000, max=7999)
+  parent_guid_raw:     fn.upper(gen.uuid())
+  parent_process_guid: "{${ref.parent_guid_raw}}"
+  parent_process_id:   gen.int(min=8000, max=11999)
+  current_directory:   'C:\Temp\'
+  parent_image:        'C:\Temp\castlerat_semifix_s.exe'
+  parent_command_line: '"${ref.parent_image}" '
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Sysmon
+            "@Guid": "{5770385F-C22A-43E0-BF4C-06F5698FFBD9}"
+          EventID: 1
+          Version: 5
+          Level: 4
+          Task: 1
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_tid
+          Channel: Microsoft-Windows-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.process_guid
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": Image
+              "#text": 'C:\Program Files\Google\Chrome\Application\chrome.exe'
+            - "@Name": FileVersion
+              "#text": 142.0.7444.60
+            - "@Name": Description
+              "#text": Google Chrome
+            - "@Name": Product
+              "#text": Google Chrome
+            - "@Name": Company
+              "#text": Google LLC
+            - "@Name": OriginalFileName
+              "#text": chrome.exe
+            - "@Name": CommandLine
+              "#text": "--mute-audio --do-not-de-elevate"
+            - "@Name": CurrentDirectory
+              "#text": ref.current_directory
+            - "@Name": User
+              "#text": ref.user
+            - "@Name": LogonGuid
+              "#text": ref.logon_guid
+            - "@Name": LogonId
+              "#text": ref.logon_id
+            - "@Name": TerminalSessionId
+              "#text": 2
+            - "@Name": IntegrityLevel
+              "#text": High
+            - "@Name": Hashes
+              "#text": "MD5=4EBA7DFA7744CBEB6F5DB56C96135A14,SHA256=39C9678919F701BF38FC54B265BA9AAE0F18BC15A17523EFAEBB9B7C560F9682,IMPHASH=3E82AE93B8102462DDA81604AF164E8E"
+            - "@Name": ParentProcessGuid
+              "#text": ref.parent_process_guid
+            - "@Name": ParentProcessId
+              "#text": ref.parent_process_id
+            - "@Name": ParentImage
+              "#text": ref.parent_image
+            - "@Name": ParentCommandLine
+              "#text": ref.parent_command_line
+            - "@Name": ParentUser
+              "#text": ref.user
