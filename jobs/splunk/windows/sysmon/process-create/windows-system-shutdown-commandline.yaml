@@ -1,0 +1,36 @@
+type: job
+name: Windows System Shutdown CommandLine
+detection:
+  source: escu
+  name: "ESCU - Windows System Shutdown CommandLine - Rule"
+  id: 4fee57b8-d825-4bf3-9ea8-bf405cdb614c
+description: |
+  Validates detection of the Windows shutdown command run to power a host
+  off. Sysmon EID 1 (Process Create) records shutdown.exe starting with the
+  command line `"C:\Windows\System32\shutdown.exe" /s /t 0` from a parent
+  process, for example an executable in C:\Temp.
+tags: [darkcrystal-rat]
+
+mitre:
+  tactics: [impact]
+  techniques: [T1529]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/shutdown-poweroff-no-delay
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "A process in C:\\Temp runs shutdown.exe /s /t 0"
+      mitre:
+        tactics: [impact]
+        techniques: [T1529]
