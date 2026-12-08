@@ -1,0 +1,25 @@
+type: job
+name: Windows WMIC Shadowcopy Delete
+detection:
+  source: escu
+  name: "ESCU - Windows WMIC Shadowcopy Delete - Rule"
+  id: 0a8c4b26-a4e2-4ef1-b0d9-62af6d36bdc8
+description: |
+  Validates detection of wmic.exe run to delete volume shadow copies: Sysmon
+  EID 1 (Process Create) records powershell.exe starting wmic.exe with a
+  `shadowcopy delete` command line. The event records the request, not
+  whether any shadow copy was removed.
+
+mitre:
+  tactics: [impact]
+  techniques: [T1490]
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/wmic-shadowcopy-delete
+    expectation:
+      expected: alert
+      summary: "powershell.exe starts wmic.exe with shadowcopy delete"
+      mitre:
+        tactics: [impact]
+        techniques: [T1490]
+
