@@ -1,0 +1,50 @@
+type: job
+name: Windows LOLBAS Executed Outside Expected Path
+detection:
+  source: escu
+  name: "ESCU - Windows LOLBAS Executed Outside Expected Path - Rule"
+  id: 326fdf44-b90c-4d2e-adca-1fd140b10536
+description: |
+  Validates detection of a built-in Windows binary running under its own
+  name from outside the folders it normally runs from. Sysmon EID 1
+  (Process Create) records PowerShell starting C:\Temp\cmd.exe, whose
+  original file name is that of the Windows Command Processor. A benign
+  control models userinit.exe starting explorer.exe from C:\Windows, the
+  folder that binary normally runs from.
+
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1036.005, T1218.011]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  attack_record_id:   gen.int(min=5000, max=99999)
+  control_record_id:  gen.int(min=100000, max=199999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/cmd-run-from-temp-folder
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      event_record_id: ref.attack_record_id
+    expectation:
+      expected: alert
+      summary: "PowerShell starts cmd.exe from C:\\Temp"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1036.005]
+
+  - scenario: scenarios/windows/sysmon/process-create/userinit-starts-explorer
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      event_record_id: ref.control_record_id
+    expectation:
+      expected: none
+      summary: "userinit.exe starts explorer.exe from C:\\Windows"
