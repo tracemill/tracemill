@@ -1,0 +1,34 @@
+type: job
+name: Schtasks used for forcing a reboot
+detection:
+  source: escu
+  name: "ESCU - Schtasks used for forcing a reboot - Rule"
+  id: 1297fb80-f42a-4b4a-9c8a-88c066437cf6
+description: |
+  Validates detection of a request to schedule a one-time shutdown: Sysmon
+  EID 1 (Process Create) records cmd.exe starting schtasks.exe with a
+  request to schedule a one-time shutdown, `/create /sc once` with a task
+  action (`/tr`) of `shutdown -s` and a start time (`/st`).
+mitre:
+  tactics: [execution, persistence, privilege-escalation]
+  techniques: [T1053.005]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/schtasks-create-once-shutdown-task
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "cmd.exe starts schtasks.exe with a request to schedule a one-time shutdown"
+      mitre:
+        tactics: [execution, persistence, privilege-escalation]
+        techniques: [T1053.005]
