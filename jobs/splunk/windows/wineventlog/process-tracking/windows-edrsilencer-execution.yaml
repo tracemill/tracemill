@@ -1,0 +1,36 @@
+type: job
+name: Windows EDRSilencer Execution
+detection:
+  source: escu
+  name: "ESCU - Windows EDRSilencer Execution - Rule"
+  id: a206324d-4945-4b0c-a731-87c311ddae2f
+description: |
+  Validates detection of EDRSilencer.exe starting with the block argument.
+  Windows Security EID 4688 (Process Creation) records powershell.exe
+  starting EDRSilencer.exe from the user's Downloads folder with the block
+  argument and a program path.
+
+tags: [edrsilencer]
+mitre:
+  tactics: [defense-impairment]
+  techniques: [T1685]
+
+state:
+  domain_short: CORP
+  domain_tld:   local
+  host_short:   gen.hostname(class=windows-workstation)
+  user_name:    gen.username()
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/process-tracking/edrsilencer-block-launch
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      host_short:   ref.host_short
+      user_name:    ref.user_name
+    expectation:
+      expected: alert
+      summary: "powershell.exe starts EDRSilencer.exe with the block argument"
+      mitre:
+        tactics: [defense-impairment]
+        techniques: [T1685]
