@@ -1,0 +1,35 @@
+type: job
+name: Process Deleting Its Process File Path
+detection:
+  source: escu
+  name: "ESCU - Process Deleting Its Process File Path - Rule"
+  id: f7eda4bc-871c-11eb-b110-acde48001122
+description: |
+  Validates detection of a process starting a command shell to delete its
+  own executable. Sysmon EID 1 (Process Create) records an executable in
+  C:\Users\Public starting cmd.exe with a `/c del` command line that names
+  the same quoted path as the parent's own command line.
+
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1070]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/cmd-del-parent-executable
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "An executable in C:\\Users\\Public starts cmd.exe /c del on its own path"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1070.004]
