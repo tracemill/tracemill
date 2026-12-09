@@ -12,6 +12,10 @@ command -v jq >/dev/null 2>&1 || { echo "error: jq is required but not found in 
 IFS=',' read -r -a siems <<< "${COVERAGE_SIEMS:-splunk}"
 files=()
 for siem in "${siems[@]}"; do
+  if [[ "$siem" == *-gaps ]]; then
+    echo "error: COVERAGE_SIEMS entry '$siem' is a known-gap root; gap jobs are not coverage" >&2
+    exit 2
+  fi
   if [[ ! "$siem" =~ ^[a-z0-9_-]+$ || ! -d "jobs/$siem" ]]; then
     echo "error: COVERAGE_SIEMS entry '$siem' has no jobs/$siem directory" >&2
     exit 2

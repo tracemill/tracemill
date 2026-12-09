@@ -199,7 +199,7 @@ The directory path is part of the content ID, so the taxonomy is a contract. Fol
 - Cloud scenarios: `scenarios/{provider}/{service}/{scenario-name}` — e.g., `scenarios/aws/iam/create-access-key`
 - Endpoint scenarios: `scenarios/{platform}/{log-source}/{event-category}/{scenario-name}` — e.g., `scenarios/windows/sysmon/process-access/lsass-dump-procdump`
 - Network scenarios: `scenarios/{protocol-or-domain}/{scenario-name}` — e.g., `scenarios/dns/tunneling`
-- Jobs: `jobs/{siem}/{vendor}/{product}/{category}/{job-name}` — e.g., `jobs/splunk/windows/wineventlog/logon/detect-password-spray-attempts`. The path mirrors the matching scenario(s) under each SIEM root. Cloud jobs that span multiple services with no single semantic owner go under `jobs/{siem}/{provider}/multi-service/`. See [Jobs](#jobs) for the rationale.
+- Jobs: `jobs/{siem}/{vendor}/{product}/{category}/{job-name}` — e.g., `jobs/splunk/windows/wineventlog/logon/detect-password-spray-attempts`. The path mirrors the matching scenario(s) under each SIEM root. Cloud jobs that span multiple services with no single semantic owner go under `jobs/{siem}/{provider}/multi-service/`. See [Jobs](#jobs) for the rationale. Known-gap jobs go under `jobs/{siem}-gaps/` with the same layout; see [Known-gap jobs](#known-gap-jobs).
 - Pools: `pools/{pool-name}` — e.g., `pools/windows-auth-profiles`
 
 For cloud providers the service directory (`aws/iam`, `aws/cloudtrail`) already provides
@@ -446,6 +446,20 @@ this rule in order:
    file under `jobs/{siem}/{provider}/multi-service/{job-slug}.yaml`.
    The bucket signals that the path does not name a service; readers
    open the file to see which services are exercised.
+
+### Known-gap jobs
+
+A job whose attack the stock detection provably misses lives under a second
+root, `jobs/{siem}-gaps/`, which mirrors the stock tree below it (e.g.
+`jobs/splunk-gaps/windows/sysmon/process-create/{job-slug}.yaml`). The root
+is what marks a job as a known gap; there is no separate field. A gap job
+expects the outcome the detection should produce: `expected: alert` for an
+attack the detection misses, `expected: none` for benign activity it
+wrongly alerts on. Its Test therefore fails for as long as the detection
+has the gap. Its `name` is the stock Test name followed by `(known gap)`,
+and its description says why the detection gets it wrong. Scenarios are
+shared with the stock tree. `scripts/coverage-tally.sh` leaves gap jobs out
+of the coverage tally.
 
 The SIEM segment (`splunk`, eventually `elastic`, `sentinel`, `chronicle` etc.) 
 is the first axis because most users reach for jobs by SIEM

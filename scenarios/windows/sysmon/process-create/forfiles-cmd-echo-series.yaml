@@ -1,0 +1,131 @@
+type: scenario
+description: |
+  forfiles.exe is started over and over, each time with a request to echo
+  one line of text. Sysmon EID 1 (Process Create) records twenty forfiles.exe launches
+  within a few seconds. Each forfiles.exe process starts in C:\Users\Public
+  and has a distinct cmd.exe parent.
+  Every forfiles.exe command line selects a batch file in C:\Users\Public with
+  `/P` and `/M` and requests `CMD /C ECHO.` with a different line of text that
+  carries ANSI color escape codes written as 0x1B. The parent cmd.exe command
+  line repeats the same forfiles.exe request, so no two launches share a
+  parent command line. The launches run as a domain account at high
+  integrity. The events record the launches, not what the commands printed.
+tags: [eid1, winpeas]
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1202]
+
+state:
+  domain_short:        CORP
+  domain_tld:          local
+  domain_short_lower:  fn.lower(ref.domain_short)
+  domain_fqdn:         "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:            gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  sysmon_pid:          gen.int(min=1000, max=3999)
+  sysmon_tid:          gen.int(min=1000, max=9999)
+  user_name:           gen.username()
+  user:                "${ref.domain_short}\\${ref.user_name}"
+  logon_guid_raw:      fn.upper(gen.uuid())
+  logon_guid:          "{${ref.logon_guid_raw}}"
+  logon_id_hex:        gen.hex(len=6, case=lower)
+  logon_id:            "0x${ref.logon_id_hex}"
+
+  # One row per printed line: every forfiles.exe has its own cmd.exe parent,
+  # and the echoed text makes each parent command line distinct.
+  launches:
+    - { echo_text: ' 0x1B[33m[+]0x1B[97m DATE and TIME', guid_raw: fn.upper(gen.uuid()), parent_guid_raw: fn.upper(gen.uuid()), pid: "gen.int(min=6000, max=9999)", parent_pid: "gen.int(min=4000, max=5999)", record_id: "gen.int(min=96000, max=96399)" }
+    - { echo_text: ' 0x1B[33m[+]0x1B[97m Audit Settings', guid_raw: fn.upper(gen.uuid()), parent_guid_raw: fn.upper(gen.uuid()), pid: "gen.int(min=6000, max=9999)", parent_pid: "gen.int(min=4000, max=5999)", record_id: "gen.int(min=96400, max=96799)" }
+    - { echo_text: ' 0x1B[33m[+]0x1B[97m WEF Settings', guid_raw: fn.upper(gen.uuid()), parent_guid_raw: fn.upper(gen.uuid()), pid: "gen.int(min=6000, max=9999)", parent_pid: "gen.int(min=4000, max=5999)", record_id: "gen.int(min=96800, max=97199)" }
+    - { echo_text: ' 0x1B[33m[+]0x1B[97m LAPS installed?', guid_raw: fn.upper(gen.uuid()), parent_guid_raw: fn.upper(gen.uuid()), pid: "gen.int(min=6000, max=9999)", parent_pid: "gen.int(min=4000, max=5999)", record_id: "gen.int(min=97200, max=97599)" }
+    - { echo_text: ' 0x1B[33m[+]0x1B[97m LSA protection?', guid_raw: fn.upper(gen.uuid()), parent_guid_raw: fn.upper(gen.uuid()), pid: "gen.int(min=6000, max=9999)", parent_pid: "gen.int(min=4000, max=5999)", record_id: "gen.int(min=97600, max=97999)" }
+    - { echo_text: ' 0x1B[33m[+]0x1B[97m Credential Guard?', guid_raw: fn.upper(gen.uuid()), parent_guid_raw: fn.upper(gen.uuid()), pid: "gen.int(min=6000, max=9999)", parent_pid: "gen.int(min=4000, max=5999)", record_id: "gen.int(min=98000, max=98399)" }
+    - { echo_text: ' 0x1B[33m[+]0x1B[97m WDigest?', guid_raw: fn.upper(gen.uuid()), parent_guid_raw: fn.upper(gen.uuid()), pid: "gen.int(min=6000, max=9999)", parent_pid: "gen.int(min=4000, max=5999)", record_id: "gen.int(min=98400, max=98799)" }
+    - { echo_text: ' 0x1B[33m[+]0x1B[97m Number of cached creds', guid_raw: fn.upper(gen.uuid()), parent_guid_raw: fn.upper(gen.uuid()), pid: "gen.int(min=6000, max=9999)", parent_pid: "gen.int(min=4000, max=5999)", record_id: "gen.int(min=98800, max=99199)" }
+    - { echo_text: ' 0x1B[33m[+]0x1B[97m UAC Settings', guid_raw: fn.upper(gen.uuid()), parent_guid_raw: fn.upper(gen.uuid()), pid: "gen.int(min=6000, max=9999)", parent_pid: "gen.int(min=4000, max=5999)", record_id: "gen.int(min=99200, max=99599)" }
+    - { echo_text: ' 0x1B[33m[+]0x1B[97m Registered Anti-Virus(AV)', guid_raw: fn.upper(gen.uuid()), parent_guid_raw: fn.upper(gen.uuid()), pid: "gen.int(min=6000, max=9999)", parent_pid: "gen.int(min=4000, max=5999)", record_id: "gen.int(min=99600, max=99999)" }
+    - { echo_text: ' 0x1B[33m[+]0x1B[97m PowerShell settings', guid_raw: fn.upper(gen.uuid()), parent_guid_raw: fn.upper(gen.uuid()), pid: "gen.int(min=6000, max=9999)", parent_pid: "gen.int(min=4000, max=5999)", record_id: "gen.int(min=100000, max=100399)" }
+    - { echo_text: ' 0x1B[33m[+]0x1B[97m MOUNTED DISKS', guid_raw: fn.upper(gen.uuid()), parent_guid_raw: fn.upper(gen.uuid()), pid: "gen.int(min=6000, max=9999)", parent_pid: "gen.int(min=4000, max=5999)", record_id: "gen.int(min=100400, max=100799)" }
+    - { echo_text: ' 0x1B[33m[+]0x1B[97m ENVIRONMENT', guid_raw: fn.upper(gen.uuid()), parent_guid_raw: fn.upper(gen.uuid()), pid: "gen.int(min=6000, max=9999)", parent_pid: "gen.int(min=4000, max=5999)", record_id: "gen.int(min=100800, max=101199)" }
+    - { echo_text: ' 0x1B[33m[+]0x1B[97m INSTALLED SOFTWARE', guid_raw: fn.upper(gen.uuid()), parent_guid_raw: fn.upper(gen.uuid()), pid: "gen.int(min=6000, max=9999)", parent_pid: "gen.int(min=4000, max=5999)", record_id: "gen.int(min=101200, max=101599)" }
+    - { echo_text: ' 0x1B[33m[+]0x1B[97m Remote Desktop Credentials Manager', guid_raw: fn.upper(gen.uuid()), parent_guid_raw: fn.upper(gen.uuid()), pid: "gen.int(min=6000, max=9999)", parent_pid: "gen.int(min=4000, max=5999)", record_id: "gen.int(min=101600, max=101999)" }
+    - { echo_text: ' 0x1B[33m[+]0x1B[97m WSUS', guid_raw: fn.upper(gen.uuid()), parent_guid_raw: fn.upper(gen.uuid()), pid: "gen.int(min=6000, max=9999)", parent_pid: "gen.int(min=4000, max=5999)", record_id: "gen.int(min=102000, max=102399)" }
+    - { echo_text: ' 0x1B[33m[+]0x1B[97m RUNNING PROCESSES', guid_raw: fn.upper(gen.uuid()), parent_guid_raw: fn.upper(gen.uuid()), pid: "gen.int(min=6000, max=9999)", parent_pid: "gen.int(min=4000, max=5999)", record_id: "gen.int(min=102400, max=102799)" }
+    - { echo_text: ' 0x1B[33m[+]0x1B[97m RUN AT STARTUP', guid_raw: fn.upper(gen.uuid()), parent_guid_raw: fn.upper(gen.uuid()), pid: "gen.int(min=6000, max=9999)", parent_pid: "gen.int(min=4000, max=5999)", record_id: "gen.int(min=102800, max=103199)" }
+    - { echo_text: ' 0x1B[33m[+]0x1B[97m AlwaysInstallElevated?', guid_raw: fn.upper(gen.uuid()), parent_guid_raw: fn.upper(gen.uuid()), pid: "gen.int(min=6000, max=9999)", parent_pid: "gen.int(min=4000, max=5999)", record_id: "gen.int(min=103200, max=103599)" }
+    - { echo_text: '0x1B[32m[*]0x1B[97m NETWORK', guid_raw: fn.upper(gen.uuid()), parent_guid_raw: fn.upper(gen.uuid()), pid: "gen.int(min=6000, max=9999)", parent_pid: "gen.int(min=4000, max=5999)", record_id: "gen.int(min=103600, max=103999)" }
+
+steps:
+  - foreach:
+      in: ref.launches
+      as: launch
+      steps:
+        - emit:
+            event_type: windows.wineventlog@v1
+            fields:
+              System:
+                Provider:
+                  "@Name": Microsoft-Windows-Sysmon
+                  "@Guid": "{5770385F-C22A-43E0-BF4C-06F5698FFBD9}"
+                EventID: 1
+                Version: 5
+                Level: 4
+                Task: 1
+                Opcode: 0
+                Keywords: "0x8000000000000000"
+                TimeCreated:
+                  "@SystemTime": gen.timestamp(format=wineventlog)
+                EventRecordID: ref.launch.record_id
+                Correlation: {}
+                Execution:
+                  "@ProcessID": ref.sysmon_pid
+                  "@ThreadID": ref.sysmon_tid
+                Channel: Microsoft-Windows-Sysmon/Operational
+                Computer: ref.computer
+                Security:
+                  "@UserID": S-1-5-18
+              EventData:
+                Data:
+                  - "@Name": RuleName
+                    "#text": "-"
+                  - "@Name": UtcTime
+                    "#text": gen.timestamp(format=sysmon)
+                  - "@Name": ProcessGuid
+                    "#text": "{${ref.launch.guid_raw}}"
+                  - "@Name": ProcessId
+                    "#text": ref.launch.pid
+                  - "@Name": Image
+                    "#text": 'C:\Windows\System32\forfiles.exe'
+                  - "@Name": FileVersion
+                    "#text": "10.0.14393.0 (rs1_release.160715-1616)"
+                  - "@Name": Description
+                    "#text": ForFiles - Executes a command on selected files
+                  - "@Name": Product
+                    "#text": "Microsoft® Windows® Operating System"
+                  - "@Name": Company
+                    "#text": Microsoft Corporation
+                  - "@Name": OriginalFileName
+                    "#text": forfiles.exe
+                  - "@Name": CommandLine
+                    "#text": 'FORFILES.EXE  /P C:\Users\Public\ /M winpeas.bat /C "CMD /C ECHO.${ref.launch.echo_text}"'
+                  - "@Name": CurrentDirectory
+                    "#text": 'C:\Users\Public\'
+                  - "@Name": User
+                    "#text": ref.user
+                  - "@Name": LogonGuid
+                    "#text": ref.logon_guid
+                  - "@Name": LogonId
+                    "#text": ref.logon_id
+                  - "@Name": TerminalSessionId
+                    "#text": 2
+                  - "@Name": IntegrityLevel
+                    "#text": High
+                  - "@Name": Hashes
+                    "#text": "MD5=C1597D16DF61070172BFC283C4F3EC82,SHA256=5B2BA93B56D9DA593CBD896FD153414BF6C2C301F5FB034974D1504FA087B955,IMPHASH=2ACDFC919F5F1B5FC41BB9056CE67C7D"
+                  - "@Name": ParentProcessGuid
+                    "#text": "{${ref.launch.parent_guid_raw}}"
+                  - "@Name": ParentProcessId
+                    "#text": ref.launch.parent_pid
+                  - "@Name": ParentImage
+                    "#text": 'C:\Windows\System32\cmd.exe'
+                  - "@Name": ParentCommandLine
+                    "#text": 'C:\Windows\system32\cmd.exe /c FORFILES.EXE /P C:\Users\Public\ /M winpeas.bat /C "CMD /C ECHO.${ref.launch.echo_text}"'
