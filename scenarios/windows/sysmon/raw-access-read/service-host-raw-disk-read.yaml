@@ -1,14 +1,13 @@
 type: scenario
 description: |
-  A system service reads the boot disk directly: Sysmon EID 9 (RawAccessRead)
-  records svchost.exe under System32 opening \Device\Harddisk0\DR0. Backup,
+  A system service reads a disk device directly: Sysmon EID 9 (RawAccessRead)
+  records a service host, for example C:\Windows\System32\svchost.exe,
+  opening a device, for example the physical
+  disk \Device\Harddisk0\DR0 or the volume \Device\HarddiskVolume1. Backup,
   defragmentation and volume services do this as part of ordinary work, which
   is why raw disk reads are judged by which image performs them rather than by
   the device alone.
 tags: [eid9]
-mitre:
-  tactics: [impact]
-  techniques: [T1561.002]
 
 state:
   domain_short:       CORP
