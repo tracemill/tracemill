@@ -1,0 +1,121 @@
+type: scenario
+description: |
+  A script host requests start-type changes for many services in one
+  burst.
+  Sysmon EID 1 (Process Create) records cscript.exe running a .js file from
+  C:\Temp and starting sc.exe repeatedly within the same second, each with
+  a `config` command line that asks the Service Control Manager to set one
+  service's start type, for example disabling SQLWriter or setting
+  Dnscache to start automatically. The events record each request, not
+  whether the start type changes.
+tags: [eid1]
+mitre:
+  tactics: [impact]
+  techniques: [T1489]
+
+state:
+  domain_short:        CORP
+  domain_tld:          local
+  domain_short_lower:  fn.lower(ref.domain_short)
+  domain_fqdn:         "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:            gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  sysmon_pid:          gen.int(min=1000, max=2999)
+  sysmon_tid:          gen.int(min=1000, max=9999)
+  user_name:           gen.username()
+  user:                "${ref.domain_short}\\${ref.user_name}"
+  logon_guid_raw:      fn.upper(gen.uuid())
+  logon_guid:          "{${ref.logon_guid_raw}}"
+  logon_id_hex:        gen.hex(len=5, case=lower)
+  logon_id:            "0x${ref.logon_id_hex}"
+  parent_guid_raw:     fn.upper(gen.uuid())
+  parent_process_guid: "{${ref.parent_guid_raw}}"
+  parent_process_id:   gen.int(min=3000, max=4999)
+
+  # One row per sc.exe invocation, in the order the script starts them.
+  changes:
+    - { command_line: '"C:\Windows\System32\sc.exe" config SQLTELEMETRY start= disabled', guid_raw: fn.upper(gen.uuid()), pid: "gen.int(min=5000, max=9999)", record_id: "gen.int(min=200000, max=200099)" }
+    - { command_line: '"C:\Windows\System32\sc.exe" config SQLTELEMETRY$ECWDB2 start= disabled', guid_raw: fn.upper(gen.uuid()), pid: "gen.int(min=5000, max=9999)", record_id: "gen.int(min=200100, max=200199)" }
+    - { command_line: '"C:\Windows\System32\sc.exe" config Dnscache start= auto', guid_raw: fn.upper(gen.uuid()), pid: "gen.int(min=5000, max=9999)", record_id: "gen.int(min=200200, max=200299)" }
+    - { command_line: '"C:\Windows\System32\sc.exe" config SSDPSRV start= auto', guid_raw: fn.upper(gen.uuid()), pid: "gen.int(min=5000, max=9999)", record_id: "gen.int(min=200300, max=200399)" }
+    - { command_line: '"C:\Windows\System32\sc.exe" config SQLWriter start= disabled', guid_raw: fn.upper(gen.uuid()), pid: "gen.int(min=5000, max=9999)", record_id: "gen.int(min=200400, max=200499)" }
+    - { command_line: '"C:\Windows\System32\sc.exe" config FDResPub start= auto', guid_raw: fn.upper(gen.uuid()), pid: "gen.int(min=5000, max=9999)", record_id: "gen.int(min=200500, max=200599)" }
+    - { command_line: '"C:\Windows\System32\sc.exe" config upnphost start= auto', guid_raw: fn.upper(gen.uuid()), pid: "gen.int(min=5000, max=9999)", record_id: "gen.int(min=200600, max=200699)" }
+    - { command_line: '"C:\Windows\System32\sc.exe" config fdPHost start= auto', guid_raw: fn.upper(gen.uuid()), pid: "gen.int(min=5000, max=9999)", record_id: "gen.int(min=200700, max=200799)" }
+    - { command_line: '"C:\Windows\System32\sc.exe" config SstpSvc start= disabled', guid_raw: fn.upper(gen.uuid()), pid: "gen.int(min=5000, max=9999)", record_id: "gen.int(min=200800, max=200899)" }
+    - { command_line: '"C:\Windows\System32\sc.exe" config MBAMService start= disabled', guid_raw: fn.upper(gen.uuid()), pid: "gen.int(min=5000, max=9999)", record_id: "gen.int(min=200900, max=200999)" }
+
+steps:
+  - foreach:
+      in: ref.changes
+      as: change
+      steps:
+        - emit:
+            event_type: windows.wineventlog@v1
+            fields:
+              System:
+                Provider:
+                  "@Name": Microsoft-Windows-Sysmon
+                  "@Guid": "{5770385F-C22A-43E0-BF4C-06F5698FFBD9}"
+                EventID: 1
+                Version: 5
+                Level: 4
+                Task: 1
+                Opcode: 0
+                Keywords: "0x8000000000000000"
+                TimeCreated:
+                  "@SystemTime": gen.timestamp(format=wineventlog)
+                EventRecordID: ref.change.record_id
+                Correlation: {}
+                Execution:
+                  "@ProcessID": ref.sysmon_pid
+                  "@ThreadID": ref.sysmon_tid
+                Channel: Microsoft-Windows-Sysmon/Operational
+                Computer: ref.computer
+                Security:
+                  "@UserID": S-1-5-18
+              EventData:
+                Data:
+                  - "@Name": RuleName
+                    "#text": "-"
+                  - "@Name": UtcTime
+                    "#text": gen.timestamp(format=sysmon)
+                  - "@Name": ProcessGuid
+                    "#text": "{${ref.change.guid_raw}}"
+                  - "@Name": ProcessId
+                    "#text": ref.change.pid
+                  - "@Name": Image
+                    "#text": 'C:\Windows\System32\sc.exe'
+                  - "@Name": FileVersion
+                    "#text": "10.0.14393.0 (rs1_release.160715-1616)"
+                  - "@Name": Description
+                    "#text": Service Control Manager Configuration Tool
+                  - "@Name": Product
+                    "#text": "Microsoft® Windows® Operating System"
+                  - "@Name": Company
+                    "#text": Microsoft Corporation
+                  - "@Name": OriginalFileName
+                    "#text": sc.exe
+                  - "@Name": CommandLine
+                    "#text": ref.change.command_line
+                  - "@Name": CurrentDirectory
+                    "#text": 'C:\Temp\'
+                  - "@Name": User
+                    "#text": ref.user
+                  - "@Name": LogonGuid
+                    "#text": ref.logon_guid
+                  - "@Name": LogonId
+                    "#text": ref.logon_id
+                  - "@Name": TerminalSessionId
+                    "#text": 2
+                  - "@Name": IntegrityLevel
+                    "#text": High
+                  - "@Name": Hashes
+                    "#text": "MD5=BD31EB150F6547D18329E5F00801D1CD,SHA256=8A775B86CE1A057E290CCD26C59C96070684468A3119790743A346CD54F4DFDF,IMPHASH=A68324ADB4F5664AF8A79E04062F4A92"
+                  - "@Name": ParentProcessGuid
+                    "#text": ref.parent_process_guid
+                  - "@Name": ParentProcessId
+                    "#text": ref.parent_process_id
+                  - "@Name": ParentImage
+                    "#text": 'C:\Windows\System32\cscript.exe'
+                  - "@Name": ParentCommandLine
+                    "#text": '"C:\Windows\System32\cscript.exe" -e:{F414C262-6AC0-11CF-B6D1-00AA00BBBB58} C:\Temp\dasdasd.js'

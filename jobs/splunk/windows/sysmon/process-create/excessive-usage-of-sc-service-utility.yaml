@@ -1,0 +1,50 @@
+type: job
+name: Excessive Usage Of SC Service Utility
+detection:
+  source: escu
+  name: "ESCU - Excessive Usage Of SC Service Utility - Rule"
+  id: cb6b339e-d4c6-11eb-a026-acde48001122
+description: |
+  Validates detection of a burst of sc.exe launches on one host. Sysmon EID
+  1 (Process Create) records cscript.exe running a .js file and starting
+  sc.exe repeatedly within the same second, each with a `config` command
+  line that asks the Service Control Manager to set a service's start
+  type, for example disabling SQLWriter or setting Dnscache to start
+  automatically. A benign control models a single sc.exe launch that
+  requests a service's configuration with a `qc` command line.
+
+mitre:
+  tactics: [execution]
+  techniques: [T1569.002]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  attack_computer:    gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  control_computer:   gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  control_record_id:  gen.int(min=500000, max=599999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/cscript-sc-config-start-types
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.attack_computer
+    expectation:
+      expected: alert
+      summary: "cscript.exe starts sc.exe ten times with config start= disabled or auto"
+      mitre:
+        tactics: [impact]
+        techniques: [T1489]
+
+  - scenario: scenarios/windows/sysmon/process-create/sc-qc-npcap-service
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.control_computer
+      event_record_id: ref.control_record_id
+    expectation:
+      expected: none
+      summary: "cmd.exe starts sc.exe once with qc npcap"
