@@ -1,0 +1,38 @@
+type: job
+name: Scheduled Task Deleted Or Created via CMD
+detection:
+  source: escu
+  name: "ESCU - Scheduled Task Deleted Or Created via CMD - Rule"
+  id: d5af132c-7c17-439c-9d31-13d55340f36c
+description: |
+  Validates detection of a command shell running schtasks.exe to create a
+  scheduled task: Sysmon EID 1 (Process Create) records cmd.exe starting
+  schtasks.exe with `/create`, `/sc onlogon` and a task action (`/tr`) of
+  `cmd.exe /c calc.exe`. A benign control models the Office Click-to-Run
+  integration component, not a command shell, starting schtasks.exe with
+  `/Delete` for one of Office's own tasks.
+mitre:
+  tactics: [execution, persistence, privilege-escalation]
+  techniques: [T1053.005]
+
+state:
+  attack_record_id:  gen.int(min=5000, max=99999)
+  control_record_id: gen.int(min=100000, max=199999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/cmd-schtasks-create-onlogon
+    bindings:
+      event_record_id: ref.attack_record_id
+    expectation:
+      expected: alert
+      summary: "cmd.exe starts schtasks.exe /create /sc onlogon"
+      mitre:
+        tactics: [execution, persistence, privilege-escalation]
+        techniques: [T1053.005]
+
+  - scenario: scenarios/windows/sysmon/process-create/office-integrator-schtasks-delete-task
+    bindings:
+      event_record_id: ref.control_record_id
+    expectation:
+      expected: none
+      summary: "Office Integrator.exe, not cmd.exe, starts schtasks.exe /Delete for an Office task"
