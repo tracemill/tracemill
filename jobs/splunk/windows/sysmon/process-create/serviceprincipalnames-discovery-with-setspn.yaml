@@ -1,0 +1,32 @@
+type: job
+name: ServicePrincipalNames Discovery with SetSPN
+detection:
+  source: escu
+  name: "ESCU - ServicePrincipalNames Discovery with SetSPN - Rule"
+  id: ae8b3efc-2d2e-11ec-8b57-acde48001122
+description: |
+  Validates detection of setspn.exe requesting the service principal names
+  registered in the domain. Sysmon EID 1 (Process Create) records setspn.exe
+  starting with -T and the domain name and a -Q */* query that matches any
+  service class and any host, launched by a parent process, for example
+  powershell.exe.
+
+mitre:
+  tactics: [credential-access]
+  techniques: [T1558.003]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/setspn-query-all-spns
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+    expectation:
+      expected: alert
+      summary: "setspn.exe starts with -T <domain> -Q */* to query every SPN in the domain"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1087.002]
