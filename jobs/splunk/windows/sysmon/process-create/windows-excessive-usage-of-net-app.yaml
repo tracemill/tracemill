@@ -1,0 +1,74 @@
+type: job
+name: Windows Excessive Usage Of Net App
+detection:
+  source: escu
+  name: "ESCU - Windows Excessive Usage Of Net App - Rule"
+  id: 355ba810-0a20-4215-8485-9ce3f87f2e38
+description: |
+  Validates detection of a burst of net.exe account-deletion requests on one
+  host: within the same minute, Sysmon EID 1 (Process Create) records
+  cmd.exe, running a batch file, starting net.exe with
+  `user <account> /delete` for more than ten different local accounts, and
+  for each request a second Sysmon EID 1 records net.exe starting net1.exe
+  with the same arguments. Every process runs as the same account in one
+  logon session. The events record the delete requests, not whether any
+  account was removed.
+
+tags: [xmrig]
+mitre:
+  tactics: [impact]
+  techniques: [T1531]
+
+state:
+  host_short:        gen.hostname(class=windows-server)
+  sysmon_pid:        gen.int(min=1000, max=2999)
+  sysmon_tid:        gen.int(min=1000, max=9999)
+  logon_guid_raw:    fn.upper(gen.uuid())
+  logon_id:          gen.regex(pattern=0x[1-9a-f][0-9a-f]{5})
+  parent_guid_raw:   fn.upper(gen.uuid())
+  parent_process_id: gen.int(min=3000, max=4999)
+  record_base:       gen.int(min=1000, max=9999)
+
+pools:
+  - id: deleted-accounts
+    sampling:
+      mode: round_robin
+    csv:
+      data: |
+        net_seq,net1_seq,account_name
+        01,02,sysdba
+        03,04,Admiin
+        05,06,ASP.IIS
+        07,08,.system
+        09,10,systems
+        11,12,support
+        13,14,Sys
+        15,16,sys
+        17,18,admin1
+        19,20,sqll
+        21,22,sql
+        23,24,SQLSupport
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/net-user-delete
+    loop: 12
+    bindings:
+      host_short:        ref.host_short
+      sysmon_pid:        ref.sysmon_pid
+      sysmon_tid:        ref.sysmon_tid
+      logon_guid_raw:    ref.logon_guid_raw
+      logon_id:          ref.logon_id
+      parent_guid_raw:   ref.parent_guid_raw
+      parent_process_id: ref.parent_process_id
+      account_row:       pool.deleted-accounts
+      account_name:      ref.account_row.account_name
+      net_record_seq:    "${ref.record_base}${ref.account_row.net_seq}"
+      net1_record_seq:   "${ref.record_base}${ref.account_row.net1_seq}"
+      net_record_id:     gen.int(min=ref.net_record_seq, max=ref.net_record_seq)
+      net1_record_id:    gen.int(min=ref.net1_record_seq, max=ref.net1_record_seq)
+    expectation:
+      expected: alert
+      summary: "Twelve net1.exe launches request local account deletion on one host within one minute"
+      mitre:
+        tactics: [impact]
+        techniques: [T1531]
