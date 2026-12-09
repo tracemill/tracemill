@@ -1,0 +1,38 @@
+type: job
+name: Resize ShadowStorage volume
+detection:
+  source: escu
+  name: "ESCU - Resize ShadowStorage volume - Rule"
+  id: bc760ca6-8336-11eb-bcbb-acde48001122
+description: |
+  Validates detection of a request to resize shadow copy storage with
+  vssadmin.exe. Windows Security EID 4688 (Process Creation) records
+  C:\Windows\System32\cmd.exe starting C:\Windows\System32\vssadmin.exe
+  under a domain account with the command line
+  `vssadmin  resize shadowstorage /for=c: /on=c: /maxsize=401MB`.
+
+mitre:
+  tactics: [impact]
+  techniques: [T1490]
+
+state:
+  domain_short:     CORP
+  domain_tld:       local
+  host_short:       gen.hostname(class=windows-server)
+  user_name:        gen.username()
+  attack_record_id: gen.int(min=200000, max=999999)
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/process-tracking/vssadmin-resize-shadowstorage
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      host_short:      ref.host_short
+      user_name:       ref.user_name
+      event_record_id: ref.attack_record_id
+    expectation:
+      expected: alert
+      summary: "cmd.exe starts vssadmin.exe with resize shadowstorage /maxsize=401MB"
+      mitre:
+        tactics: [impact]
+        techniques: [T1490]
