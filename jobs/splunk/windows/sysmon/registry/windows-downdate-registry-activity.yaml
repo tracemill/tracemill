@@ -1,0 +1,32 @@
+type: job
+name: Windows Downdate Registry Activity
+detection:
+  source: escu
+  name: "ESCU - Windows Downdate Registry Activity - Rule"
+  id: d984fca1-ba3a-4f89-aa58-800e235fdf53
+description: |
+  Validates detection of the component servicing PendingXmlIdentifier value
+  being set. Sysmon EID 13 (RegistryEvent value-set) records a process, for
+  example C:\Users\<user>\Downloads\WindowsDowndate-main\windows_downdate.exe,
+  writing the binary PendingXmlIdentifier value under the HKLM\COMPONENTS
+  hive. The event is evidence of the value write, not of the pending.xml
+  content or of any component change after a restart.
+tags: [windows-downdate]
+
+mitre:
+  tactics: [defense-evasion, defense-impairment]
+  techniques: [T1112, T1689]
+
+state:
+  host_short: gen.hostname(class=windows-workstation)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/registry/pending-xml-identifier-set
+    bindings:
+      host_short: ref.host_short
+    expectation:
+      expected: alert
+      summary: "A process writes the binary HKLM\\COMPONENTS\\PendingXmlIdentifier value"
+      mitre:
+        tactics: [defense-evasion, defense-impairment]
+        techniques: [T1112, T1689]
