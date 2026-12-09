@@ -1,10 +1,9 @@
 type: scenario
 description: |
-  A program reads the boot disk sector by sector: Sysmon EID 9 (RawAccessRead)
-  records a binary under C:\Temp opening \Device\Harddisk0\DR0 directly,
-  bypassing the file system. Reading the whole physical disk this way is the
-  step a wiper takes before overwriting the master boot record, and almost
-  nothing outside the system directories has a reason to do it.
+  A program reads a disk device directly, bypassing the file system: Sysmon
+  EID 9 (RawAccessRead) records a binary, for example
+  C:\Temp\whispergate_mbr.exe, opening a device, for example the physical
+  disk \Device\Harddisk0\DR0 or the volume \Device\HarddiskVolume1.
 tags: [eid9]
 mitre:
   tactics: [impact]

@@ -1,0 +1,54 @@
+type: job
+name: Windows Raw Access To Disk Volume Partition
+detection:
+  source: escu
+  name: "ESCU - Windows Raw Access To Disk Volume Partition - Rule"
+  id: a85aa37e-9647-11ec-90c5-acde48001122
+description: |
+  Validates detection of a program reading a disk volume directly. Sysmon
+  EID 9 (RawAccessRead) records a binary under C:\Temp, for example
+  C:\Temp\c.exe, opening a volume device, for example
+  \Device\HarddiskVolume1, bypassing the file system. A benign control models
+  a service host under System32 reading the same volume, which system
+  services do as part of ordinary work.
+tags: [hermetic-wiper]
+
+mitre:
+  tactics: [impact]
+  techniques: [T1561.002]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  sysmon_pid:         gen.int(min=1000, max=4000)
+  device:             '\Device\HarddiskVolume1'
+  reader_record_id:   gen.int(min=190500, max=190599)
+  control_record_id:  gen.int(min=190600, max=190699)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/raw-access-read/boot-record-raw-access
+    bindings:
+      computer:        ref.computer
+      sysmon_pid:      ref.sysmon_pid
+      event_record_id: ref.reader_record_id
+      image:           'C:\Temp\c.exe'
+      device:          ref.device
+    expectation:
+      expected: alert
+      summary: "A binary under C:\\Temp reads a disk volume directly"
+      mitre:
+        tactics: [impact]
+        techniques: [T1561.002]
+
+  - scenario: scenarios/windows/sysmon/raw-access-read/service-host-raw-disk-read
+    bindings:
+      computer:        ref.computer
+      sysmon_pid:      ref.sysmon_pid
+      event_record_id: ref.control_record_id
+      device:          ref.device
+    expectation:
+      expected: none
+      summary: "A service host under System32 reads the same disk volume"
