@@ -1,0 +1,35 @@
+type: job
+name: Windows Executable Masquerading as Benign File Types
+detection:
+  source: escu
+  name: "ESCU - Windows Executable Masquerading as Benign File Types - Rule"
+  id: 0470c8e7-dd8d-420f-8302-073e8a2b66f0
+description: |
+  Validates detection of an executable file created under a document or
+  media extension. Sysmon EID 29 (File Executable Detected) records a
+  process, for example powershell.exe, creating a file that Sysmon detects
+  as a PE executable, for example lScun7w.docx under the user's
+  AppData\Local\Microsoft_Corporation folder. The event is evidence of the file's creation, not that the file is ever run.
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1036.008]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/file-executable-detected/pe-file-non-exe-extension
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "powershell.exe creates the PE executable lScun7w.docx in the user's AppData\\Local\\Microsoft_Corporation folder"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1036.008]
