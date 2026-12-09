@@ -1,0 +1,25 @@
+type: job
+name: Windows WMI Reconnaissance Class Query
+detection:
+  source: escu
+  name: "ESCU - Windows WMI Reconnaissance Class Query - Rule"
+  id: 5e38bd3e-5da7-483d-aa61-27f7e8c27ad1
+description: |
+  Validates detection of wmic.exe started from a command shell with a
+  hardware class query. Sysmon EID 1 (Process Create) records cmd.exe
+  starting C:\Windows\System32\wbem\WMIC.exe with the command line
+  `wmic  csproduct get uuid`, a request for the UUID property of the
+  Win32_ComputerSystemProduct WMI class through the csproduct alias.
+tags: [blankgrabber-stealer]
+mitre:
+  tactics: [execution]
+  techniques: [T1047]
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/wmic-csproduct-uuid-query
+    expectation:
+      expected: alert
+      summary: "cmd.exe starts wmic.exe with csproduct get uuid"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1082]
