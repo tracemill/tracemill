@@ -1,0 +1,48 @@
+type: job
+name: Windows Indirect Command Execution Via Series Of Forfiles (known gap)
+detection:
+  source: escu
+  name: "ESCU - Windows Indirect Command Execution Via Series Of Forfiles - Rule"
+  id: bfdaabe7-3db8-48c5-80c1-220f9b8f22be
+description: |
+  Validates detection of a series of forfiles.exe launches on one host:
+  Sysmon EID 1 (Process Create) records twenty forfiles.exe launches within
+  a few seconds, each started by its own cmd.exe and each selecting a batch
+  file in C:\Users\Public and requesting `CMD /C ECHO.` with a different line
+  of text.
+
+  Known gap: the rule counts forfiles.exe launches per parent command line,
+  and every launch in this series has a different one, so no group reaches
+  the threshold of twenty and the rule does not fire.
+
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1202]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  sysmon_pid:         gen.int(min=1000, max=3999)
+  sysmon_tid:         gen.int(min=1000, max=9999)
+  user_name:          gen.username()
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/forfiles-cmd-echo-series
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+      sysmon_pid:   ref.sysmon_pid
+      sysmon_tid:   ref.sysmon_tid
+      user_name:    ref.user_name
+    expectation:
+      expected: alert
+      summary: "Twenty forfiles.exe launches request an echo command within one minute"
+      correlation:
+        dest: ref.computer
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1202]

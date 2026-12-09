@@ -58,6 +58,15 @@ tally_json() {
   [[ "$output" == *"COVERAGE_SIEMS entry 'splnk'"* ]]
 }
 
+@test "rejects a known-gap root even when its directory exists" {
+  mkdir -p "$test_library/jobs/splunk-gaps"
+  cp "$test_library/jobs/splunk/o365/bare.yaml" "$test_library/jobs/splunk-gaps/"
+  export COVERAGE_SIEMS=splunk,splunk-gaps
+  run tally_json
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"'splunk-gaps' is a known-gap root"* ]]
+}
+
 @test "rejects a path-like siem" {
   export COVERAGE_SIEMS=../jobs
   run tally_json
