@@ -1,0 +1,27 @@
+type: job
+name: Windows Disable Windows Event Logging Disable HTTP Logging
+detection:
+  source: escu
+  name: "ESCU - Windows Disable Windows Event Logging Disable HTTP Logging - Rule"
+  id: 23fb6787-255f-4d5b-9a66-9fd7504032b5
+description: |
+  Validates detection of appcmd.exe run to request that IIS stop HTTP
+  logging: Sysmon
+  EID 1 (Process Create) records powershell.exe starting appcmd.exe with an
+  `unlock config` command line for the httpLogging section, then with a
+  `set config` command line that passes `/section:httplogging /dontlog:true`
+  for a web site. The events record the requests, not whether IIS applied
+  them.
+
+mitre:
+  tactics: [persistence, defense-impairment]
+  techniques: [T1505.004, T1685.001]
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/appcmd-disable-http-logging
+    expectation:
+      expected: alert
+      summary: "powershell.exe starts appcmd.exe to unlock the httpLogging section and set dontlog:true on a site"
+      mitre:
+        tactics: [defense-impairment]
+        techniques: [T1685.001]
