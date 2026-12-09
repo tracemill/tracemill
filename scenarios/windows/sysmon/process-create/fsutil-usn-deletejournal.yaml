@@ -1,0 +1,104 @@
+type: scenario
+description: |
+  A command shell runs fsutil.exe to delete the NTFS update sequence number (USN) change journal of a volume.
+  Sysmon EID 1 (Process Create) records C:\Windows\System32\fsutil.exe started by cmd.exe with the command line `fsutil  usn deletejournal /D C:`, which requests that the C: volume's change journal be deleted and disabled.
+  The command runs as a domain account at high integrity, with AppData\Local\Temp under the user profile as its working directory.
+  The event records the request, not whether the journal was deleted.
+tags: [eid1]
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1070]
+
+state:
+  domain_short:        CORP
+  domain_tld:          local
+  domain_short_lower:  fn.lower(ref.domain_short)
+  domain_fqdn:         "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:            gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  sysmon_pid:          gen.int(min=1000, max=3999)
+  sysmon_tid:          gen.int(min=1000, max=9999)
+  event_record_id:     gen.int(min=5000, max=9999999)
+  user_name:           Administrator
+  user:                "${ref.domain_short}\\${ref.user_name}"
+  logon_guid_raw:      fn.upper(gen.uuid())
+  logon_guid:          "{${ref.logon_guid_raw}}"
+  logon_id_hex:        gen.hex(len=5, case=lower)
+  logon_id:            "0x${ref.logon_id_hex}"
+  process_guid_raw:    fn.upper(gen.uuid())
+  process_guid:        "{${ref.process_guid_raw}}"
+  process_id:          gen.int(min=4000, max=5999)
+  parent_guid_raw:     fn.upper(gen.uuid())
+  parent_process_guid: "{${ref.parent_guid_raw}}"
+  parent_process_id:   gen.int(min=6000, max=9999)
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Sysmon
+            "@Guid": "{5770385F-C22A-43E0-BF4C-06F5698FFBD9}"
+          EventID: 1
+          Version: 5
+          Level: 4
+          Task: 1
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_tid
+          Channel: Microsoft-Windows-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.process_guid
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": Image
+              "#text": C:\Windows\System32\fsutil.exe
+            - "@Name": FileVersion
+              "#text": 10.0.14393.0 (rs1_release.160715-1616)
+            - "@Name": Description
+              "#text": fsutil.exe
+            - "@Name": Product
+              "#text": "Microsoft® Windows® Operating System"
+            - "@Name": Company
+              "#text": Microsoft Corporation
+            - "@Name": OriginalFileName
+              "#text": fsutil.exe
+            - "@Name": CommandLine
+              "#text": "fsutil  usn deletejournal /D C: "
+            - "@Name": CurrentDirectory
+              "#text": 'C:\Users\ADMINI~1\AppData\Local\Temp\'
+            - "@Name": User
+              "#text": ref.user
+            - "@Name": LogonGuid
+              "#text": ref.logon_guid
+            - "@Name": LogonId
+              "#text": ref.logon_id
+            - "@Name": TerminalSessionId
+              "#text": 0
+            - "@Name": IntegrityLevel
+              "#text": High
+            - "@Name": Hashes
+              "#text": "MD5=F0098B57C5A1C572EDBA78CECECC8155,SHA256=66A36EFFC1CCAC37A95ED1D268C1E5F92F47707F8E0C8039C2BD8C954C5F4100,IMPHASH=8B6CDC215CC5EF9A6E1E5EB858BEBC95"
+            - "@Name": ParentProcessGuid
+              "#text": ref.parent_process_guid
+            - "@Name": ParentProcessId
+              "#text": ref.parent_process_id
+            - "@Name": ParentImage
+              "#text": C:\Windows\System32\cmd.exe
+            - "@Name": ParentCommandLine
+              "#text": '"C:\Windows\system32\cmd.exe" /c "fsutil usn deletejournal /D C:" '

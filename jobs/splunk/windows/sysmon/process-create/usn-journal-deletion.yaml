@@ -1,0 +1,21 @@
+type: job
+name: USN Journal Deletion
+detection:
+  source: escu
+  name: "ESCU - USN Journal Deletion - Rule"
+  id: b6e0ff70-b122-4227-9368-4cf322ab43c3
+description: |
+  Validates detection of fsutil.exe run to delete the NTFS update sequence number (USN) change journal of a volume.
+  Sysmon EID 1 (Process Create) records C:\Windows\System32\fsutil.exe started by cmd.exe with the command line `fsutil  usn deletejournal /D C:`, run as a domain account at high integrity.
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1070]
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/fsutil-usn-deletejournal
+    expectation:
+      expected: alert
+      summary: "fsutil.exe runs usn deletejournal against the C: volume"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1070]
