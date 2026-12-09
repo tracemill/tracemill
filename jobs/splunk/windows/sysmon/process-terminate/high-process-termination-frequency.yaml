@@ -1,0 +1,143 @@
+type: job
+name: High Process Termination Frequency
+detection:
+  source: escu
+  name: "ESCU - High Process Termination Frequency - Rule"
+  id: 17cd75b2-8666-11eb-9ab4-acde48001122
+description: |
+  Validates detection of many processes ending on one host within a few
+  seconds: Sysmon EID 5 (Process terminated) records more than forty
+  processes running from one folder, for example C:\Users\Public\sqlservr.exe,
+  ending in a single burst, all logged by the same Sysmon service process.
+  Each event records that a process ended, not which process ended it. A
+  benign control models helper processes of a log forwarder, for example
+  C:\Program Files\SplunkUniversalForwarder\bin\splunk-admon.exe, ending
+  on another host, with fewer than 15 terminations in a three-second window.
+tags: [clop]
+
+mitre:
+  tactics: [impact]
+  techniques: [T1486]
+
+state:
+  domain_short:        CORP
+  domain_tld:          local
+  domain_short_lower:  fn.lower(ref.domain_short)
+  domain_fqdn:         "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:            gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  sysmon_pid:          gen.int(min=1000, max=3999)
+  sysmon_tid:          gen.int(min=1000, max=9999)
+  record_base:         gen.int(min=100, max=499)
+  pid_base:            gen.int(min=40, max=59)
+  control_computer:    gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  control_sysmon_pid:  gen.int(min=1000, max=3999)
+  control_sysmon_tid:  gen.int(min=1000, max=9999)
+  control_record_base: gen.int(min=600, max=999)
+  control_pid_base:    gen.int(min=60, max=119)
+
+pools:
+  - id: terminated-processes
+    sampling:
+      mode: round_robin
+    csv:
+      data: |
+        record_seq,image
+        01,C:\Users\Public\zoolz.exe
+        02,C:\Users\Public\mysqld-nt.exe
+        03,C:\Users\Public\syntime.exe
+        04,C:\Users\Public\agntsv.exe
+        05,C:\Users\Public\mysqld-opt.exe
+        06,C:\Users\Public\tbirdonfig.exe
+        07,C:\Users\Public\dbeng50.exe
+        08,C:\Users\Public\oautoupds.exe
+        09,C:\Users\Public\thebat.exe
+        10,C:\Users\Public\dbsnmp.exe
+        11,C:\Users\Public\oomm.exe
+        12,C:\Users\Public\thebat64.exe
+        13,C:\Users\Public\ensv.exe
+        14,C:\Users\Public\ossd.exe
+        15,C:\Users\Public\thunderbird.exe
+        16,C:\Users\Public\exel.exe
+        17,C:\Users\Public\onenote.exe
+        18,C:\Users\Public\visio.exe
+        19,C:\Users\Public\firefoxonfig.exe
+        20,C:\Users\Public\orale.exe
+        21,C:\Users\Public\winword.exe
+        22,C:\Users\Public\infopath.exe
+        23,C:\Users\Public\outlook.exe
+        24,C:\Users\Public\wordpad.exe
+        25,C:\Users\Public\isqlplussv.exe
+        26,C:\Users\Public\powerpnt.exe
+        27,C:\Users\Public\xfssvon.exe
+        28,C:\Users\Public\msaess.exe
+        29,C:\Users\Public\sqboreservie.exe
+        30,C:\Users\Public\tmlisten.exe
+        31,C:\Users\Public\msftesql.exe
+        32,C:\Users\Public\sqlagent.exe
+        33,C:\Users\Public\PNTMon.exe
+        34,C:\Users\Public\mspub.exe
+        35,C:\Users\Public\sqlbrowser.exe
+        36,C:\Users\Public\NTAoSMgr.exe
+        37,C:\Users\Public\mydesktopqos.exe
+        38,C:\Users\Public\sqlservr.exe
+        39,C:\Users\Public\Ntrtsan.exe
+        40,C:\Users\Public\mydesktopservie.exe
+        41,C:\Users\Public\sqlwriter.exe
+        42,C:\Users\Public\mbamtray.exe
+        43,C:\Users\Public\mysqld.exe
+        44,C:\Users\Public\steam.exe
+  - id: forwarder-helpers
+    sampling:
+      mode: round_robin
+    csv:
+      data: |
+        record_seq,image
+        01,C:\Program Files\SplunkUniversalForwarder\bin\splunk-MonitorNoHandle.exe
+        02,C:\Program Files\SplunkUniversalForwarder\bin\splunk-netmon.exe
+        03,C:\Program Files\SplunkUniversalForwarder\bin\splunk-powershell.exe
+        04,C:\Program Files\SplunkUniversalForwarder\bin\splunk-regmon.exe
+        05,C:\Program Files\SplunkUniversalForwarder\bin\splunk-winprintmon.exe
+        06,C:\Program Files\SplunkUniversalForwarder\bin\splunk-powershell.exe
+        07,C:\Program Files\SplunkUniversalForwarder\bin\splunk-admon.exe
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-terminate/ransomware-process-terminated
+    loop: 44
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      sysmon_pid:      ref.sysmon_pid
+      sysmon_tid:      ref.sysmon_tid
+      # One pool draw per iteration keeps each record ID with its own image.
+      proc_row:        pool.terminated-processes
+      record_id:       "${ref.record_base}${ref.proc_row.record_seq}"
+      # Interpolation yields a string; min=max turns it into the integer EventRecordID needs.
+      event_record_id: gen.int(min=ref.record_id, max=ref.record_id)
+      image:           ref.proc_row.image
+      pid:             "${ref.pid_base}${ref.proc_row.record_seq}"
+      process_id:      gen.int(min=ref.pid, max=ref.pid)
+    expectation:
+      expected: alert
+      summary: "44 processes under C:\\Users\\Public end on one host in one burst"
+      mitre:
+        tactics: [impact]
+        techniques: [T1489]
+
+  - scenario: scenarios/windows/sysmon/process-terminate/ransomware-process-terminated
+    loop: 7
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.control_computer
+      sysmon_pid:      ref.control_sysmon_pid
+      sysmon_tid:      ref.control_sysmon_tid
+      control_row:     pool.forwarder-helpers
+      record_id:       "${ref.control_record_base}${ref.control_row.record_seq}"
+      event_record_id: gen.int(min=ref.record_id, max=ref.record_id)
+      image:           ref.control_row.image
+      pid:             "${ref.control_pid_base}${ref.control_row.record_seq}"
+      process_id:      gen.int(min=ref.pid, max=ref.pid)
+    expectation:
+      expected: none
+      summary: "Seven log forwarder helper processes end on another host, below the threshold"
