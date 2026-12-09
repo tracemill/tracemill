@@ -1,0 +1,35 @@
+type: job
+name: Windows Cmdline Tool Execution From Non-Shell Process
+detection:
+  source: escu
+  name: "ESCU - Windows Cmdline Tool Execution From Non-Shell Process - Rule"
+  id: 2afa393f-b88d-41b7-9793-623c93a2dfde
+description: |
+  Validates detection of a program other than a command shell or Explorer
+  starting built-in discovery tools directly: Sysmon EID 1 (Process Create)
+  records a process in C:\Temp\ starting systeminfo.exe and then
+  ipconfig.exe with `/all`, with no cmd.exe or PowerShell process between
+  them.
+mitre:
+  tactics: [execution]
+  techniques: [T1059.007]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/temp-exe-runs-sysinfo-ipconfig
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "A process in C:\\Temp starts systeminfo.exe and ipconfig.exe directly"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1082, T1016]
