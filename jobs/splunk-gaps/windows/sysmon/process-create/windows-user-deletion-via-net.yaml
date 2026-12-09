@@ -1,0 +1,27 @@
+type: job
+name: Windows User Deletion Via Net (known gap)
+detection:
+  source: escu
+  name: "ESCU - Windows User Deletion Via Net - Rule"
+  id: b0b6fd2c-8953-4d1b-8f7b-56075ea6ab3e
+description: |
+  Validates detection of a request to delete a user account with net.exe and
+  the abbreviated /del switch: Sysmon EID 1 (Process Create) records cmd.exe
+  starting net.exe with `user /del "<account>"`, and a second Sysmon EID 1
+  records net.exe starting net1.exe with the same arguments.
+
+  Known gap: the rule requires `/delete` in the net1.exe command line, so it
+  does not match the `/del` form and does not fire.
+
+mitre:
+  tactics: [impact]
+  techniques: [T1531]
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/net-user-delete-abbreviated-switch
+    expectation:
+      expected: alert
+      summary: "net.exe and net1.exe start with user /del <account>"
+      mitre:
+        tactics: [impact]
+        techniques: [T1531]
