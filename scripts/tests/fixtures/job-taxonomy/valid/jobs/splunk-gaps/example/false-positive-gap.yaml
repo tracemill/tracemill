@@ -1,0 +1,6 @@
+type: job
+name: Benign activity the rule flags (known gap)
+workloads:
+  - scenario: scenarios/example/benign-process-creation
+    expectation:
+      expected: none
