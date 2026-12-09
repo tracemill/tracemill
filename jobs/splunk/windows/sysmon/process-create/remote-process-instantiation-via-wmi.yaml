@@ -1,0 +1,49 @@
+type: job
+name: Remote Process Instantiation via WMI
+detection:
+  source: escu
+  name: "ESCU - Remote Process Instantiation via WMI - Rule"
+  id: d25d2c3d-d9d8-40ec-8fdf-e86fe155a3da
+description: |
+  Validates detection of wmic.exe requesting a process on a target host.
+  Sysmon EID 1 (Process Create) records cmd.exe starting
+  C:\Windows\System32\wbem\WMIC.exe with a command line that names a target
+  host with /node: and calls `process call create` with a program, for
+  example notepad.exe. A benign control models a management agent running
+  wmic.exe with an operating system query, for example
+  `wmic OS get Version /format:list`, that omits /node: and makes no
+  process-creation request.
+mitre:
+  tactics: [execution]
+  techniques: [T1047]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  control_computer:   gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  control_record_id:  gen.int(min=10000000, max=10999999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/wmic-remote-process-call-create
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+    expectation:
+      expected: alert
+      summary: "cmd.exe starts wmic.exe with /node: and process call create"
+      mitre:
+        tactics: [execution]
+        techniques: [T1047]
+
+  - scenario: scenarios/windows/sysmon/process-create/agent-wmic-os-query-builtin-format
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.control_computer
+      event_record_id: ref.control_record_id
+      parent_image:    'C:\Program Files\Amazon\SSM\ssm-agent-worker.exe'
+    expectation:
+      expected: none
+      summary: "a management agent starts wmic.exe with OS get Version /format:list, no /node: and no process call create"
