@@ -1,0 +1,235 @@
+type: job
+name: Windows Disable Windows Group Policy Features Through Registry
+detection:
+  source: escu
+  name: "ESCU - Windows Disable Windows Group Policy Features Through Registry - Rule"
+  id: 63a449ae-9f04-11ec-945e-acde48001122
+description: |
+  Validates detection of registry writes that configure per-user Windows
+  shell restrictions. Sysmon EID 13 (RegistryEvent value-set) records reg.exe
+  setting a per-user policy DWORD to 1, one event per value, for example
+  NoDesktop under Policies\Explorer or NoColorChoice under Policies\System.
+
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1112]
+
+state:
+  domain_short:              CORP
+  domain_tld:                local
+  domain_short_lower:        fn.lower(ref.domain_short)
+  domain_fqdn:               "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:                  gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  user_sid:                  "S-1-5-21-111222333-444555666-777888999-500"
+  sysmon_pid:                gen.int(min=1000, max=4000)
+  sysmon_tid:                gen.int(min=1000, max=9999)
+  desktop_record_id:         gen.int(min=100000, max=199999)
+  find_record_id:            gen.int(min=200000, max=299999)
+  control_panel_record_id:   gen.int(min=300000, max=399999)
+  file_menu_record_id:       gen.int(min=400000, max=499999)
+  set_taskbar_record_id:     gen.int(min=500000, max=599999)
+  tray_menu_record_id:       gen.int(min=600000, max=699999)
+  taskbar_lock_record_id:    gen.int(min=700000, max=799999)
+  themes_tab_record_id:      gen.int(min=800000, max=899999)
+  documents_props_record_id: gen.int(min=900000, max=999999)
+  visual_style_record_id:    gen.int(min=1000000, max=1099999)
+  color_choice_record_id:    gen.int(min=1100000, max=1199999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/registry/shell-restriction-policy-value-set
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      user_sid:        ref.user_sid
+      sysmon_pid:      ref.sysmon_pid
+      sysmon_tid:      ref.sysmon_tid
+      event_record_id: ref.desktop_record_id
+      policy_key:      Explorer
+      value_name:      NoDesktop
+    expectation:
+      expected: alert
+      summary: "reg.exe sets NoDesktop to 1 under the user's Policies\\Explorer key, the policy that hides and disables every desktop item"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1112]
+
+  - scenario: scenarios/windows/sysmon/registry/shell-restriction-policy-value-set
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      user_sid:        ref.user_sid
+      sysmon_pid:      ref.sysmon_pid
+      sysmon_tid:      ref.sysmon_tid
+      event_record_id: ref.find_record_id
+      policy_key:      Explorer
+      value_name:      NoFind
+    expectation:
+      expected: alert
+      summary: "reg.exe sets NoFind to 1 under the user's Policies\\Explorer key, the policy that removes the Search link from the classic Start menu"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1112]
+
+  - scenario: scenarios/windows/sysmon/registry/shell-restriction-policy-value-set
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      user_sid:        ref.user_sid
+      sysmon_pid:      ref.sysmon_pid
+      sysmon_tid:      ref.sysmon_tid
+      event_record_id: ref.control_panel_record_id
+      policy_key:      Explorer
+      value_name:      NoControlPanel
+    expectation:
+      expected: alert
+      summary: "reg.exe sets NoControlPanel to 1 under the user's Policies\\Explorer key, the policy that blocks Control Panel and Settings"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1112]
+
+  - scenario: scenarios/windows/sysmon/registry/shell-restriction-policy-value-set
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      user_sid:        ref.user_sid
+      sysmon_pid:      ref.sysmon_pid
+      sysmon_tid:      ref.sysmon_tid
+      event_record_id: ref.file_menu_record_id
+      policy_key:      Explorer
+      value_name:      NoFileMenu
+    expectation:
+      expected: alert
+      summary: "reg.exe sets NoFileMenu to 1 under the user's Policies\\Explorer key, the policy that removes the File menu from File Explorer"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1112]
+
+  - scenario: scenarios/windows/sysmon/registry/shell-restriction-policy-value-set
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      user_sid:        ref.user_sid
+      sysmon_pid:      ref.sysmon_pid
+      sysmon_tid:      ref.sysmon_tid
+      event_record_id: ref.set_taskbar_record_id
+      policy_key:      Explorer
+      value_name:      NoSetTaskbar
+    expectation:
+      expected: alert
+      summary: "reg.exe sets NoSetTaskbar to 1 under the user's Policies\\Explorer key, the policy that blocks changes to taskbar and Start menu settings"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1112]
+
+  - scenario: scenarios/windows/sysmon/registry/shell-restriction-policy-value-set
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      user_sid:        ref.user_sid
+      sysmon_pid:      ref.sysmon_pid
+      sysmon_tid:      ref.sysmon_tid
+      event_record_id: ref.tray_menu_record_id
+      policy_key:      Explorer
+      value_name:      NoTrayContextMenu
+    expectation:
+      expected: alert
+      summary: "reg.exe sets NoTrayContextMenu to 1 under the user's Policies\\Explorer key, the policy that removes the taskbar context menus"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1112]
+
+  - scenario: scenarios/windows/sysmon/registry/shell-restriction-policy-value-set
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      user_sid:        ref.user_sid
+      sysmon_pid:      ref.sysmon_pid
+      sysmon_tid:      ref.sysmon_tid
+      event_record_id: ref.taskbar_lock_record_id
+      policy_key:      Explorer
+      value_name:      TaskbarLockAll
+    expectation:
+      expected: alert
+      summary: "reg.exe sets TaskbarLockAll to 1 under the user's Policies\\Explorer key, the policy that locks all taskbar settings"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1112]
+
+  - scenario: scenarios/windows/sysmon/registry/shell-restriction-policy-value-set
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      user_sid:        ref.user_sid
+      sysmon_pid:      ref.sysmon_pid
+      sysmon_tid:      ref.sysmon_tid
+      event_record_id: ref.themes_tab_record_id
+      policy_key:      Explorer
+      value_name:      NoThemesTab
+    expectation:
+      expected: alert
+      summary: "reg.exe sets NoThemesTab to 1 under the user's Policies\\Explorer key, the policy that prevents changing the theme"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1112]
+
+  - scenario: scenarios/windows/sysmon/registry/shell-restriction-policy-value-set
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      user_sid:        ref.user_sid
+      sysmon_pid:      ref.sysmon_pid
+      sysmon_tid:      ref.sysmon_tid
+      event_record_id: ref.documents_props_record_id
+      policy_key:      Explorer
+      value_name:      NoPropertiesMyDocuments
+    expectation:
+      expected: alert
+      summary: "reg.exe sets NoPropertiesMyDocuments to 1 under the user's Policies\\Explorer key, the policy that removes Properties from the Documents context menu"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1112]
+
+  - scenario: scenarios/windows/sysmon/registry/shell-restriction-policy-value-set
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      user_sid:        ref.user_sid
+      sysmon_pid:      ref.sysmon_pid
+      sysmon_tid:      ref.sysmon_tid
+      event_record_id: ref.visual_style_record_id
+      policy_key:      System
+      value_name:      NoVisualStyleChoice
+    expectation:
+      expected: alert
+      summary: "reg.exe sets NoVisualStyleChoice to 1 under the user's Policies\\System key, the policy that prevents changing the visual style"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1112]
+
+  - scenario: scenarios/windows/sysmon/registry/shell-restriction-policy-value-set
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      user_sid:        ref.user_sid
+      sysmon_pid:      ref.sysmon_pid
+      sysmon_tid:      ref.sysmon_tid
+      event_record_id: ref.color_choice_record_id
+      policy_key:      System
+      value_name:      NoColorChoice
+    expectation:
+      expected: alert
+      summary: "reg.exe sets NoColorChoice to 1 under the user's Policies\\System key, the policy that prevents changing the color scheme"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1112]
