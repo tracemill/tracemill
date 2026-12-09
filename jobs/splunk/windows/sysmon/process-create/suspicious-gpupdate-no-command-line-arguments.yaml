@@ -1,0 +1,40 @@
+type: job
+name: Suspicious GPUpdate no Command Line Arguments
+detection:
+  source: escu
+  name: "ESCU - Suspicious GPUpdate no Command Line Arguments - Rule"
+  id: f308490a-473a-40ef-ae64-dd7a6eba284a
+description: |
+  Validates detection of gpupdate.exe started with no command-line
+  arguments. Sysmon EID 1 (Process Create) records an executable, for
+  example one in the user's Desktop folder, starting
+  C:\Windows\System32\gpupdate.exe with a command line that is only its
+  image path.
+tags: [cobalt-strike]
+
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1055]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  user_name:          gen.username()
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/gpupdate-no-command-line-args
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+      user_name:    ref.user_name
+    expectation:
+      expected: alert
+      summary: "An executable, for example on the Desktop, starts gpupdate.exe with no arguments"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1055]
+
