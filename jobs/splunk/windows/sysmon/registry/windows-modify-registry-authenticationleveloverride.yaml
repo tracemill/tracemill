@@ -1,0 +1,38 @@
+type: job
+name: Windows Modify Registry AuthenticationLevelOverride
+detection:
+  source: escu
+  name: "ESCU - Windows Modify Registry AuthenticationLevelOverride - Rule"
+  id: 6410a403-36bb-490f-a06a-11c3be7d2a41
+description: |
+  Validates detection of the per-user Remote Desktop client authentication
+  override being set to 0. Sysmon EID 13 (RegistryEvent value set) records a
+  process, for example C:\Windows\system32\reg.exe, setting the
+  AuthenticationLevelOverride DWORD to 0 under the user's
+  HKU\<SID>\SOFTWARE\Microsoft\Terminal Server Client key. When computer
+  policy permits it, the Remote Desktop Connection client reads 0 as
+  connecting without warning when server authentication fails.
+
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1112]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/registry/rdp-client-auth-level-override-set
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "reg.exe sets AuthenticationLevelOverride to 0 under the user's Terminal Server Client key"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1112]
