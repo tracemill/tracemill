@@ -1,0 +1,25 @@
+type: job
+name: Schtasks scheduling job on remote system
+detection:
+  source: escu
+  name: "ESCU - Schtasks scheduling job on remote system - Rule"
+  id: 1297fb80-f42a-4b4a-9c8a-88c066237cf6
+description: |
+  Validates detection of a schtasks.exe task-creation request in which
+  `/S` names the intended target system: Sysmon EID 1 (Process Create)
+  records cmd.exe starting schtasks.exe with `/Create`, `/S` and a system
+  name, for example localhost, `/RU` and `/RP` with an account and its
+  password, and a task action (`/TR`) of C:\windows\system32\cmd.exe. The
+  event records the command line, not whether the task was created.
+mitre:
+  tactics: [execution, persistence, privilege-escalation]
+  techniques: [T1053.005]
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/cmd-schtasks-create-remote-system-task
+    expectation:
+      expected: alert
+      summary: "cmd.exe starts schtasks.exe with a /Create request naming a target system with /S"
+      mitre:
+        tactics: [execution, persistence, privilege-escalation]
+        techniques: [T1053.005]
