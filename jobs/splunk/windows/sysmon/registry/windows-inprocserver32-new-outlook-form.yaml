@@ -1,0 +1,32 @@
+type: job
+name: Windows InProcServer32 New Outlook Form
+detection:
+  source: escu
+  name: "ESCU - Windows InProcServer32 New Outlook Form - Rule"
+  id: fedb49c4-4bd7-4d42-8fd9-f8c8538c73c4
+description: |
+  Validates detection of a DLL under a FORMS folder of a user profile, for
+  example bob's, being registered as a COM in-process server. Sysmon EID 13
+  (RegistryEvent value-set) records a process with the image path
+  C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE setting the
+  (Default) value of the InprocServer32 key of a class under HKCR\CLSID to
+  the DLL path C:\Users\bob\MICROS~1\FORMS\PINVOKE~1.HEL\hello.dll. The
+  event is evidence of the value write, not of a load of the DLL.
+
+mitre:
+  tactics: [initial-access, defense-evasion]
+  techniques: [T1566, T1112]
+
+state:
+  host_short: gen.hostname(class=windows-workstation)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/registry/outlook-forms-dll-inprocserver32-set
+    bindings:
+      host_short: ref.host_short
+    expectation:
+      expected: alert
+      summary: "A process sets a CLSID's InprocServer32 default value to a DLL under a FORMS folder"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1112]
