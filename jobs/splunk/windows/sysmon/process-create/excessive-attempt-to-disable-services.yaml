@@ -1,0 +1,38 @@
+type: job
+name: Excessive Attempt To Disable Services
+detection:
+  source: escu
+  name: "ESCU - Excessive Attempt To Disable Services - Rule"
+  id: 8fa2a0f0-acd9-11eb-8994-acde48001122
+description: |
+  Validates detection of a batch file requesting that several services be
+  disabled. Sysmon EID 1 (Process Create) records a batch file starting
+  the service control utility, for example sc.exe, once per service, with four or more `config ... start=Disabled`
+  launches within one minute.
+
+mitre:
+  tactics: [impact]
+  techniques: [T1489]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  operator:           gen.username()
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/batch-disables-services-bulk
+    bindings:
+      computer:  ref.computer
+      user_name: ref.operator
+    expectation:
+      expected: alert
+      summary: "A batch file requests that several services be disabled in the same burst"
+      mitre:
+        tactics: [impact]
+        techniques: [T1489]
+      correlation:
+        dest: ref.computer
+        user: ref.operator
