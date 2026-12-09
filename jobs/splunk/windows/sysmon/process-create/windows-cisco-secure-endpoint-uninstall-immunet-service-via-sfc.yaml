@@ -1,0 +1,35 @@
+type: job
+name: Windows Cisco Secure Endpoint Uninstall Immunet Service Via Sfc
+detection:
+  source: escu
+  name: "ESCU - Windows Cisco Secure Endpoint Uninstall Immunet Service Via Sfc - Rule"
+  id: ba6e7f4d-a85e-4a14-8e7d-41f4b82e3c9a
+description: |
+  Validates detection of a request to uninstall the Cisco Secure Endpoint
+  connector's service: Sysmon EID 1 (Process Create) records cmd.exe
+  starting the connector's sfc.exe from
+  C:\Program Files\Cisco\AMP\8.4.2.30317\ with its -u (uninstall) switch.
+
+mitre:
+  tactics: [defense-impairment]
+  techniques: [T1685]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/cisco-sfc-uninstall
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "The Cisco Secure Endpoint sfc.exe starts with -u"
+      mitre:
+        tactics: [defense-impairment]
+        techniques: [T1685]
