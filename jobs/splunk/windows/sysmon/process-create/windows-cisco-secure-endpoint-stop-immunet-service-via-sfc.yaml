@@ -1,0 +1,25 @@
+type: job
+name: Windows Cisco Secure Endpoint Stop Immunet Service Via Sfc
+detection:
+  source: escu
+  name: "ESCU - Windows Cisco Secure Endpoint Stop Immunet Service Via Sfc - Rule"
+  id: 44badcb1-2e8c-4628-9537-021bbae571ad
+description: |
+  Validates detection of a request to stop the Cisco Secure Endpoint
+  connector service: Sysmon EID 1 (Process Create) records cmd.exe starting
+  the connector's sfc.exe from its install directory under
+  C:\Program Files\Cisco\AMP\ with the `-k` switch. The event records the
+  stop request, not whether the service stops.
+
+mitre:
+  tactics: [defense-impairment]
+  techniques: [T1685]
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/cisco-sfc-stop-service
+    expectation:
+      expected: alert
+      summary: "cmd.exe starts the Cisco Secure Endpoint sfc.exe with -k"
+      mitre:
+        tactics: [defense-impairment]
+        techniques: [T1685]
