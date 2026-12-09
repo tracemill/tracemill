@@ -1,0 +1,64 @@
+type: job
+name: Windows Disable LogOff Button Through Registry
+detection:
+  source: escu
+  name: "ESCU - Windows Disable LogOff Button Through Registry - Rule"
+  id: b2fb6830-9ed1-11ec-9fcb-acde48001122
+description: |
+  Validates detection of registry writes that configure a user's Log off
+  option. Sysmon EID 13 (RegistryEvent value-set) records reg.exe setting a
+  logoff policy DWORD, for example NoLogOff or StartMenuLogOff, to 1 under
+  the user's Policies\Explorer key.
+
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1112]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  user_sid:           "S-1-5-21-111222333-444555666-777888999-500"
+  sysmon_pid:         gen.int(min=1000, max=4000)
+  sysmon_tid:         gen.int(min=1000, max=9999)
+  nologoff_record_id:  gen.int(min=5000, max=49999)
+  startmenu_record_id: gen.int(min=50000, max=99999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/registry/shell-restriction-policy-value-set
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      user_sid:        ref.user_sid
+      sysmon_pid:      ref.sysmon_pid
+      sysmon_tid:      ref.sysmon_tid
+      event_record_id: ref.nologoff_record_id
+      policy_key:      Explorer
+      value_name:      NoLogOff
+    expectation:
+      expected: alert
+      summary: "reg.exe sets NoLogOff to 1 under the user's Policies\\Explorer key"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1112]
+
+  - scenario: scenarios/windows/sysmon/registry/shell-restriction-policy-value-set
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      user_sid:        ref.user_sid
+      sysmon_pid:      ref.sysmon_pid
+      sysmon_tid:      ref.sysmon_tid
+      event_record_id: ref.startmenu_record_id
+      policy_key:      Explorer
+      value_name:      StartMenuLogOff
+    expectation:
+      expected: alert
+      summary: "reg.exe sets StartMenuLogOff to 1 under the user's Policies\\Explorer key"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1112]
