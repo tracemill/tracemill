@@ -1,0 +1,36 @@
+type: job
+name: Windows List ENV Variables Via SET Command From Uncommon Parent
+detection:
+  source: escu
+  name: "ESCU - Windows List ENV Variables Via SET Command From Uncommon Parent - Rule"
+  id: aec157f4-8783-4584-aca6-754c4dc7fba9
+description: |
+  Validates detection of wermgr.exe starting cmd.exe to list environment
+  variables. Sysmon EID 1 (Process
+  Create) records the 32-bit wermgr.exe starting cmd.exe with the command
+  line `cmd /c set` at High integrity.
+tags: [qakbot]
+
+mitre:
+  tactics: [defense-evasion, privilege-escalation]
+  techniques: [T1055]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/wermgr-cmd-set-env-listing
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "wermgr.exe starts cmd.exe with the command line cmd /c set"
+      mitre:
+        tactics: [execution, discovery]
+        techniques: [T1059.003, T1082]
