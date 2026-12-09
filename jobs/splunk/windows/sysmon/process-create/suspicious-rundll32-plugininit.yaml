@@ -1,0 +1,65 @@
+type: job
+name: Suspicious Rundll32 PluginInit
+detection:
+  source: escu
+  name: "ESCU - Suspicious Rundll32 PluginInit - Rule"
+  id: 92d51712-ee29-11eb-b1ae-acde48001122
+description: |
+  Validates detection of rundll32.exe started with the PluginInit export on
+  its command line. Sysmon EID 1 (Process Create) records mshta.exe, opened
+  on an HTA file, starting rundll32.exe on a .jpg file in the Public profile
+  folder with the PluginInit export. A benign control models the DCOM
+  launcher starting rundll32.exe with a shell32.dll export and -Embedding on
+  the command line.
+
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1218.011]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  sysmon_pid:         gen.int(min=1000, max=2999)
+  sysmon_tid:         gen.int(min=1000, max=9999)
+  user_name:          Administrator
+  logon_guid_raw:     fn.upper(gen.uuid())
+  logon_id_hex:       gen.hex(len=6, case=lower)
+  attack_record_id:   gen.int(min=5000, max=99999)
+  control_record_id:  gen.int(min=100000, max=199999)
+  control_process_id: gen.int(min=10000, max=19999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/mshta-hta-rundll32-plugininit
+    bindings:
+      domain_short:    ref.domain_short
+      computer:        ref.computer
+      sysmon_pid:      ref.sysmon_pid
+      sysmon_tid:      ref.sysmon_tid
+      user_name:       ref.user_name
+      logon_guid_raw:  ref.logon_guid_raw
+      logon_id_hex:    ref.logon_id_hex
+      event_record_id: ref.attack_record_id
+    expectation:
+      expected: alert
+      summary: "mshta.exe starts rundll32.exe on c:\\users\\public\\collectionBoxConst.jpg,PluginInit"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1218.005, T1218.011]
+
+  - scenario: scenarios/windows/sysmon/process-create/rundll32-shell32-com-local-server
+    bindings:
+      domain_short:    ref.domain_short
+      computer:        ref.computer
+      sysmon_pid:      ref.sysmon_pid
+      sysmon_tid:      ref.sysmon_tid
+      user_name:       ref.user_name
+      logon_guid_raw:  ref.logon_guid_raw
+      logon_id_hex:    ref.logon_id_hex
+      event_record_id: ref.control_record_id
+      process_id:      ref.control_process_id
+    expectation:
+      expected: none
+      summary: "svchost.exe -k DcomLaunch starts rundll32.exe with shell32.dll,SHCreateLocalServerRunDll -Embedding"
