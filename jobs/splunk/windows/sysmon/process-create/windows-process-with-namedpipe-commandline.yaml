@@ -1,0 +1,47 @@
+type: job
+name: Windows Process With NamedPipe CommandLine
+detection:
+  source: escu
+  name: "ESCU - Windows Process With NamedPipe CommandLine - Rule"
+  id: e64399d4-94a8-11ec-a9da-acde48001122
+description: |
+  Validates detection of a process started with a named pipe path on its
+  command line where either the parent or the child runs from outside
+  Program Files, Program Files (x86), System32 and SysWOW64: Sysmon
+  EID 1 (Process Create) records a process in C:\Temp\ starting a program
+  from the user's Temp folder with the command line ` 123 \\.\pipe\<GUID>`.
+  A benign control models Firefox starting a tab content process, where
+  both images are under C:\Program Files\ and the command line carries a
+  \\.\pipe\gecko-crash-server-pipe path.
+
+mitre:
+  tactics: [defense-evasion, privilege-escalation]
+  techniques: [T1055]
+
+state:
+  domain_short:      CORP
+  domain_tld:        local
+  attack_record_id:  gen.int(min=5000, max=99999)
+  control_record_id: gen.int(min=100000, max=199999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/temp-exe-named-pipe-argument
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      event_record_id: ref.attack_record_id
+    expectation:
+      expected: alert
+      summary: "A process in C:\\Temp starts a program from the Temp folder with a named pipe path on its command line"
+      mitre:
+        tactics: [execution]
+        techniques: [T1559]
+
+  - scenario: scenarios/windows/sysmon/process-create/firefox-content-process
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      event_record_id: ref.control_record_id
+    expectation:
+      expected: none
+      summary: "firefox.exe under Program Files starts a content process with a gecko-crash-server-pipe path"
