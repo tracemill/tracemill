@@ -1,0 +1,34 @@
+type: job
+name: Windows For Loop Usage Within Cmd.exe To Execute Commands
+detection:
+  source: escu
+  name: "ESCU - Windows For Loop Usage Within Cmd.exe To Execute Commands - Rule"
+  id: a4ce9079-fc8f-4749-982a-13197c8cf977
+description: |
+  Validates detection of a command run inside a cmd.exe `for /f` loop with
+  the `delims=` option: Sysmon EID 1 (Process Create) records cmd.exe,
+  started with `/c for /f "delims=" %u in ('whoami') do echo %u`, as the
+  parent: the parent loop starts a child cmd.exe with `/c whoami` under a
+  local account at High integrity.
+
+mitre:
+  tactics: [execution]
+  techniques: [T1059.003]
+
+state:
+  domain_short: CORP
+  domain_tld:   local
+  host_short:   gen.hostname(class=windows-server)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/cmd-for-f-loop-runs-whoami
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      host_short:   ref.host_short
+    expectation:
+      expected: alert
+      summary: "cmd.exe running a for /f loop with delims= starts cmd.exe /c whoami"
+      mitre:
+        tactics: [execution, discovery]
+        techniques: [T1059.003, T1033]
