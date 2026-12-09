@@ -1,0 +1,29 @@
+type: job
+name: Windows Browser Process Launched with Unusual Flags
+detection:
+  source: escu
+  name: "ESCU - Windows Browser Process Launched with Unusual Flags - Rule"
+  id: 841e2abc-0442-4e7f-b445-b22680632a08
+description: |
+  Validates detection of a program launching Google Chrome with
+  the --mute-audio and --do-not-de-elevate switches: Sysmon EID 1 (Process
+  Create) records chrome.exe at High integrity, started by a parent process,
+  for example C:\Temp\castlerat_semifix_s.exe, with a command line that
+  holds only `--mute-audio --do-not-de-elevate`.
+mitre:
+  tactics: [collection]
+  techniques: [T1185]
+
+state:
+  user_name: Administrator
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/chrome-no-de-elevate-launch
+    bindings:
+      user_name: ref.user_name
+    expectation:
+      expected: alert
+      summary: "chrome.exe starts with --mute-audio --do-not-de-elevate from an executable in C:\\Temp"
+      mitre:
+        tactics: [collection]
+        techniques: [T1185]
