@@ -1,0 +1,41 @@
+type: job
+name: Excessive number of service control start as disabled
+detection:
+  source: escu
+  name: "ESCU - Excessive number of service control start as disabled - Rule"
+  id: 77592bec-d5cc-11eb-9e60-acde48001122
+description: |
+  Validates detection of repeated requests to disable services. Sysmon EID 1
+  (Process Create) records one parent process starting sc.exe with at least
+  eight distinct `config ... start= disabled` command lines, each naming a
+  different service, within a single 30-minute window.
+
+mitre:
+  tactics: [defense-impairment]
+  techniques: [T1685]
+
+state:
+  domain_short:        CORP
+  domain_tld:          local
+  domain_short_lower:  fn.lower(ref.domain_short)
+  domain_fqdn:         "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:            gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  parent_guid_raw:     fn.upper(gen.uuid())
+  parent_process_guid: "{${ref.parent_guid_raw}}"
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/sc-config-services-disabled
+    bindings:
+      domain_short:        ref.domain_short
+      domain_tld:          ref.domain_tld
+      computer:            ref.computer
+      parent_process_guid: ref.parent_process_guid
+    expectation:
+      expected: alert
+      summary: "One parent starts sc.exe ten times to disable ten services"
+      mitre:
+        tactics: [impact]
+        techniques: [T1489]
+      correlation:
+        dest:                ref.computer
+        parent_process_guid: ref.parent_process_guid
