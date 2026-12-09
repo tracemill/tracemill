@@ -1,0 +1,37 @@
+type: job
+name: Windows DLL Side-Loading Process Child Of Calc
+detection:
+  source: escu
+  name: "ESCU - Windows DLL Side-Loading Process Child Of Calc - Rule"
+  id: 295ca9ed-e97b-4520-90f7-dfb6469902e1
+description: |
+  Validates detection of calc.exe starting a child process other than
+  win32calc.exe. Sysmon EID 1 (Process Create) records calc.exe running from a
+  directory outside the Windows system directories, for example D:\calc.exe,
+  starting C:\Windows\SysWOW64\regsvr32.exe with a DLL name as its only
+  argument, for example 7533.dll.
+tags: [qakbot]
+
+mitre:
+  tactics: [persistence, privilege-escalation, defense-evasion]
+  techniques: [T1574.001]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/calc-spawns-regsvr32
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "calc.exe outside the Windows system directories starts regsvr32.exe with a DLL name"
+      mitre:
+        tactics: [persistence, privilege-escalation, defense-evasion]
+        techniques: [T1574.001]
