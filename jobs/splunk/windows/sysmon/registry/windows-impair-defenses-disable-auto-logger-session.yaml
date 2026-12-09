@@ -1,0 +1,46 @@
+type: job
+name: Windows Impair Defenses Disable Auto Logger Session
+detection:
+  source: escu
+  name: "ESCU - Windows Impair Defenses Disable Auto Logger Session - Rule"
+  id: dc6a5613-d024-47e7-9997-ab6477a483d3
+description: |
+  Validates detection of an ETW AutoLogger session or one of its providers
+  being disabled through the registry. Sysmon EID 13 (RegistryEvent
+  value-set) records a process, for example C:\Windows\system32\reg.exe,
+  setting the Start DWORD of an AutoLogger session key under
+  HKLM\System\CurrentControlSet\Control\WMI\Autologger to 0, or the Enabled
+  DWORD of a provider subkey under such a session key to 0. The event is
+  evidence of the value write, not of any change to a session that is
+  already running.
+
+mitre:
+  tactics: [defense-impairment]
+  techniques: [T1685]
+
+state:
+  domain_short: CORP
+  domain_tld:   local
+
+workloads:
+  - scenario: scenarios/windows/sysmon/registry/autologger-session-start-disable
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+    expectation:
+      expected: alert
+      summary: "reg.exe sets the DefenderApiLogger AutoLogger session Start value to 0"
+      mitre:
+        tactics: [defense-impairment]
+        techniques: [T1685]
+
+  - scenario: scenarios/windows/sysmon/registry/autologger-provider-disable
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+    expectation:
+      expected: alert
+      summary: "regedit.exe sets a provider's Enabled value to 0 under the DefenderApiLogger AutoLogger session"
+      mitre:
+        tactics: [defense-impairment]
+        techniques: [T1685]
