@@ -1,0 +1,51 @@
+type: job
+name: Windows Svchost.exe Parent Process Anomaly
+detection:
+  source: escu
+  name: "ESCU - Windows Svchost.exe Parent Process Anomaly - Rule"
+  id: 1d38e5e9-2ff8-4c47-872c-bf1657cefab5
+description: |
+  Validates detection of svchost.exe started by a process other than
+  services.exe. Sysmon EID 1 (Process Create) records svchost.exe started by
+  a program in a ProgramData subfolder, for example
+  C:\ProgramData\Microsot\MicrosotShared.exe. A benign control models the
+  Service Control Manager, services.exe, starting svchost.exe for a service
+  group, for example WerSvcGroup.
+
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1036.009]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  control_computer:   gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  attack_record_id:   gen.int(min=5000, max=99999)
+  control_record_id:  gen.int(min=100000, max=199999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/syswow64-svchost-started-by-system32-path
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      event_record_id: ref.attack_record_id
+    expectation:
+      expected: alert
+      summary: "A program in a ProgramData subfolder starts svchost.exe"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1036.009]
+
+  - scenario: scenarios/windows/sysmon/process-create/service-host-started-by-services
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.control_computer
+      event_record_id: ref.control_record_id
+    expectation:
+      expected: none
+      summary: "services.exe starts svchost.exe -k WerSvcGroup"
