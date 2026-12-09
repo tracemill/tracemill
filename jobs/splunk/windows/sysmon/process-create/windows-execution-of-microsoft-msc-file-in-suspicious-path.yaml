@@ -1,0 +1,24 @@
+type: job
+name: Windows Execution of Microsoft MSC File In Suspicious Path
+detection:
+  source: escu
+  name: "ESCU - Windows Execution of Microsoft MSC File In Suspicious Path - Rule"
+  id: ac30858b-7c25-4f0a-a7fa-bef036e49dc3
+description: |
+  Validates detection of Explorer starting mmc.exe with a console file under
+  C:\Temp on its command line. Sysmon EID 1 (Process Create) records
+  Explorer starting mmc.exe with a command line that names a console (.msc)
+  file under C:\Temp, for example C:\Temp\FakeExtension\Wia_User_Guide\AI_Prompts.msc.
+
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1218.014]
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/mmc-msc-from-temp
+    expectation:
+      expected: alert
+      summary: "Explorer starts mmc.exe with a console file under C:\\Temp"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1218.014]
