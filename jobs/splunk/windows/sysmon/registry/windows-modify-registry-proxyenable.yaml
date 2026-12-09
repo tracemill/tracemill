@@ -1,0 +1,39 @@
+type: job
+name: Windows Modify Registry ProxyEnable
+detection:
+  source: escu
+  name: "ESCU - Windows Modify Registry ProxyEnable - Rule"
+  id: b27f20bd-ef20-41d1-a1e9-25dedd5bf2f5
+description: |
+  Validates detection of a process writing DWORD 1 to a user's ProxyEnable
+  registry value. Sysmon EID 13 (RegistryEvent value set) records a process,
+  for example reg.exe, setting ProxyEnable to DWORD 1 under a user's
+  SOFTWARE\Microsoft\Windows\CurrentVersion\Internet Settings key. When
+  ProxyEnable is 1, Windows uses the proxy named by that key's ProxyServer
+  value.
+
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1112]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  proxy_record_id:    gen.int(min=85000, max=85999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/registry/internet-settings-proxyserver-set
+    bindings:
+      computer:        ref.computer
+      event_record_id: ref.proxy_record_id
+      value_name:      ProxyEnable
+      details:         "DWORD (0x00000001)"
+    expectation:
+      expected: alert
+      summary: "The per-user Internet Settings ProxyEnable value is set to 1"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1112]
