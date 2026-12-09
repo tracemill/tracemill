@@ -1,0 +1,38 @@
+type: job
+name: Windows Modify Registry Disable RDP
+detection:
+  source: escu
+  name: "ESCU - Windows Modify Registry Disable RDP - Rule"
+  id: 11ed764f-eb9c-4be7-bdad-2209b9d33ee1
+description: |
+  Validates detection of a process setting the local registry value that
+  disables incoming Remote Desktop connections. Sysmon EID 13 (RegistryEvent
+  value-set) records a process, for example C:\Windows\System32\reg.exe,
+  setting the fDenyTSConnections DWORD under
+  HKLM\System\CurrentControlSet\Control\Terminal Server to 1. Windows reads
+  1 as refusing incoming Remote Desktop connections, unless a Group Policy
+  setting for the same value takes precedence.
+
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1112]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/registry/rdp-connections-deny
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "reg.exe sets the Terminal Server fDenyTSConnections registry value to 1"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1112]
