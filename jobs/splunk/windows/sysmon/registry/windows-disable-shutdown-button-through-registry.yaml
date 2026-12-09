@@ -1,0 +1,65 @@
+type: job
+name: Windows Disable Shutdown Button Through Registry
+detection:
+  source: escu
+  name: "ESCU - Windows Disable Shutdown Button Through Registry - Rule"
+  id: 55fb2958-9ecd-11ec-a06a-acde48001122
+description: |
+  Validates detection of registry writes that configure Windows shutdown
+  options. Sysmon EID 13 (RegistryEvent value-set) records each write, for
+  example reg.exe setting the per-user NoClose DWORD to 1 under a user's
+  Policies\Explorer key, which Windows reads as removing Shut Down from the
+  Start menu and the Windows Security screen for that user. Sysmon also
+  records a process setting the machine-wide shutdownwithoutlogon DWORD to 0
+  under the HKLM Policies\System key; when Windows applies this setting, it
+  hides the Shut Down command on the sign-in screen.
+
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1112]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  user_sid:           "S-1-5-21-111222333-444555666-777888999-500"
+  sysmon_pid:         gen.int(min=1000, max=4000)
+  sysmon_tid:         gen.int(min=1000, max=9999)
+  noclose_record_id:  gen.int(min=5000, max=49999)
+  shutdown_record_id: gen.int(min=50000, max=99999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/registry/shell-restriction-policy-value-set
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      user_sid:        ref.user_sid
+      sysmon_pid:      ref.sysmon_pid
+      sysmon_tid:      ref.sysmon_tid
+      event_record_id: ref.noclose_record_id
+      policy_key:      Explorer
+      value_name:      NoClose
+    expectation:
+      expected: alert
+      summary: "reg.exe sets NoClose to 1 under the user's Policies\\Explorer key"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1112]
+
+  - scenario: scenarios/windows/sysmon/registry/shutdownwithoutlogon-policy-disable
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      sysmon_pid:      ref.sysmon_pid
+      sysmon_tid:      ref.sysmon_tid
+      event_record_id: ref.shutdown_record_id
+    expectation:
+      expected: alert
+      summary: "reg.exe sets shutdownwithoutlogon to 0 under the HKLM Policies\\System key"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1112]
