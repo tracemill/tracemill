@@ -1,0 +1,36 @@
+type: job
+name: Windows Suspicious Child Process of Consent.EXE
+detection:
+  source: escu
+  name: "ESCU - Windows Suspicious Child Process of Consent.EXE - Rule"
+  id: 8194b5d4-41ae-4ce7-adfb-92d375e341d2
+description: |
+  Validates detection of a child process of consent.exe, the program that
+  displays the UAC elevation prompt. Sysmon EID 1 (Process Create) records
+  C:\Windows\System32\consent.exe starting C:\Windows\System32\cmd.exe as
+  NT AUTHORITY\SYSTEM at System integrity with the command line
+  cmd.exe /c start cmd.exe.
+
+mitre:
+  tactics: [privilege-escalation, defense-evasion, execution]
+  techniques: [T1068, T1548.002, T1059]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/consent-spawns-system-cmd
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "consent.exe starts cmd.exe as SYSTEM"
+      mitre:
+        tactics: [privilege-escalation, defense-evasion]
+        techniques: [T1548.002]
