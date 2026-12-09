@@ -1,0 +1,110 @@
+type: scenario
+description: |
+  A process starts rundll32.exe with a file whose name ends in .max. Sysmon EID 1 (Process Create) records
+  C:\Windows\SysWOW64\rundll32.exe, started by a parent process, for
+  example vequmgb.exe in the user's AppData\Local\Temp\2 folder, with the command line
+  `c:\windows\system32\rundll32.exe "c:\qhccl\xmfav.max",RAFlush` followed
+  by the parent's own path. The command line names the file
+  c:\qhccl\xmfav.max, one folder below the drive root, and the entry
+  point RAFlush. The process runs as a local account at medium integrity.
+  The event records the launch and the command line, not what the entry
+  point does.
+tags: [eid1, gh0st-rat]
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1218.011]
+
+state:
+  host_short:          gen.hostname(class=windows-workstation)
+  computer:            fn.upper(ref.host_short)
+  user_name:           gen.username()
+  user:                "${ref.computer}\\${ref.user_name}"
+  sysmon_pid:          gen.int(min=1000, max=2999)
+  sysmon_tid:          gen.int(min=1000, max=9999)
+  event_record_id:     gen.int(min=5000, max=99999)
+  logon_guid_raw:      fn.upper(gen.uuid())
+  logon_guid:          "{${ref.logon_guid_raw}}"
+  logon_id_hex:        gen.hex(len=5, case=lower)
+  logon_id:            "0x${ref.logon_id_hex}"
+  process_guid_raw:    fn.upper(gen.uuid())
+  process_guid:        "{${ref.process_guid_raw}}"
+  process_id:          gen.int(min=6000, max=9999)
+  parent_guid_raw:     fn.upper(gen.uuid())
+  parent_process_guid: "{${ref.parent_guid_raw}}"
+  parent_process_id:   gen.int(min=3000, max=5999)
+  profile_dir:         "C:\\Users\\${ref.user_name}"
+  parent_image:        "${ref.profile_dir}\\AppData\\Local\\Temp\\2\\vequmgb.exe"
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Sysmon
+            "@Guid": "{5770385F-C22A-43E0-BF4C-06F5698FFBD9}"
+          EventID: 1
+          Version: 5
+          Level: 4
+          Task: 1
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_tid
+          Channel: Microsoft-Windows-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.process_guid
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": Image
+              "#text": 'C:\Windows\SysWOW64\rundll32.exe'
+            - "@Name": FileVersion
+              "#text": "10.0.17763.1697 (WinBuild.160101.0800)"
+            - "@Name": Description
+              "#text": "Windows host process (Rundll32)"
+            - "@Name": Product
+              "#text": "Microsoft® Windows® Operating System"
+            - "@Name": Company
+              "#text": Microsoft Corporation
+            - "@Name": OriginalFileName
+              "#text": RUNDLL32.EXE
+            - "@Name": CommandLine
+              "#text": "c:\\windows\\system32\\rundll32.exe \"c:\\qhccl\\xmfav.max\",RAFlush ${ref.parent_image}"
+            - "@Name": CurrentDirectory
+              "#text": "${ref.profile_dir}\\Downloads\\"
+            - "@Name": User
+              "#text": ref.user
+            - "@Name": LogonGuid
+              "#text": ref.logon_guid
+            - "@Name": LogonId
+              "#text": ref.logon_id
+            - "@Name": TerminalSessionId
+              "#text": 2
+            - "@Name": IntegrityLevel
+              "#text": Medium
+            - "@Name": Hashes
+              "#text": "MD5=8459D693C951248A5E8E128F299E9618,SHA256=82611E60A2C5DE23A1B976BB3B9A32C4427CB60A002E4C27CADFA84031D87999,IMPHASH=BB17B2FBBFF4BBF5EBDCA7D0BB9E4A5B"
+            - "@Name": ParentProcessGuid
+              "#text": ref.parent_process_guid
+            - "@Name": ParentProcessId
+              "#text": ref.parent_process_id
+            - "@Name": ParentImage
+              "#text": ref.parent_image
+            - "@Name": ParentCommandLine
+              "#text": "${ref.profile_dir}\\AppData\\Local\\Temp\\2\\\\vequmgb.exe  \"${ref.profile_dir}\\Downloads\\gh0strat_dump_SCY.exe\""
+            - "@Name": ParentUser
+              "#text": ref.user
