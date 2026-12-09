@@ -1,0 +1,49 @@
+type: job
+name: Windows Ingress Tool Transfer Using Explorer
+detection:
+  source: escu
+  name: "ESCU - Windows Ingress Tool Transfer Using Explorer - Rule"
+  id: 76753bab-f116-4ea3-8fb9-89b638be58a9
+description: |
+  Validates detection of Windows Explorer started with a web URL as its
+  argument. Sysmon EID 1 (Process Create) records C:\Windows\explorer.exe
+  starting with the quoted Explorer path followed by an http:// URL, from a
+  parent process, for example an executable in C:\Temp. A benign control
+  models winlogon.exe starting explorer.exe with no arguments.
+tags: [darkcrystal-rat]
+
+mitre:
+  tactics: [command-and-control]
+  techniques: [T1105]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  control_computer:   gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  control_record_id:  gen.int(min=100000, max=199999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/explorer-opens-url
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "An executable in C:\\Temp starts explorer.exe with an http:// URL"
+      mitre:
+        tactics: [command-and-control]
+        techniques: [T1105]
+
+  - scenario: scenarios/windows/sysmon/process-create/winlogon-starts-explorer
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.control_computer
+      event_record_id: ref.control_record_id
+    expectation:
+      expected: none
+      summary: "winlogon.exe starts explorer.exe with no arguments"
