@@ -1,0 +1,53 @@
+type: job
+name: Services LOLBAS Execution Process Spawn
+detection:
+  source: escu
+  name: "ESCU - Services LOLBAS Execution Process Spawn - Rule"
+  id: ba9e1954-4c04-11ec-8b74-3e22fbd008af
+description: |
+  Validates detection of the Service Control Manager starting a
+  living-off-the-land binary. Sysmon EID 1 (Process
+  Create) records services.exe starting C:\Windows\System32\rundll32.exe with
+  a DLL named on its command line, as NT AUTHORITY\SYSTEM. A benign control
+  models services.exe starting svchost.exe for a service group, for example
+  WerSvcGroup.
+
+mitre:
+  tactics: [persistence, privilege-escalation]
+  techniques: [T1543.003]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  control_computer:   gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  attack_record_id:   gen.int(min=5000, max=99999)
+  control_record_id:  gen.int(min=100000, max=199999)
+  control_process_id: gen.int(min=10000, max=19999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/services-starts-rundll32-dll
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      event_record_id: ref.attack_record_id
+    expectation:
+      expected: alert
+      summary: "services.exe starts rundll32.exe with a DLL argument"
+      mitre:
+        tactics: [persistence, privilege-escalation, defense-evasion]
+        techniques: [T1543.003, T1218.011]
+
+  - scenario: scenarios/windows/sysmon/process-create/service-host-started-by-services
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.control_computer
+      event_record_id: ref.control_record_id
+      process_id:      ref.control_process_id
+    expectation:
+      expected: none
+      summary: "services.exe starts svchost.exe -k WerSvcGroup"
