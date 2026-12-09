@@ -24,7 +24,7 @@ run_fixture() {
   run_fixture valid
 
   [ "$status" -eq 0 ]
-  [[ "$output" == *"3 job(s) named, normalized-unique"* ]]
+  [[ "$output" == *"5 job(s) named, normalized-unique"* ]]
 }
 
 @test "rejects missing and whitespace-only Test names" {
@@ -71,4 +71,13 @@ run_fixture() {
 
   [ "$status" -eq 1 ]
   [[ "$output" == *'ESCU detection.name must use exact native title form "ESCU - <name> - Rule"'* ]]
+}
+
+@test "enforces the known-gap root both ways" {
+  run_fixture known-gaps
+
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"::error file=jobs/splunk-gaps/example/unmarked-name.yaml::a job under a -gaps root must have a Test name ending in \" (known gap)\""* ]]
+  [[ "$output" == *"::error file=jobs/splunk-gaps/example/no-expectation.yaml::a job under a -gaps root needs at least one workload with expected: alert or expected: none"* ]]
+  [[ "$output" == *"::error file=jobs/splunk/example/stock-marked.yaml::only jobs under a -gaps root may be named \"(known gap)\""* ]]
 }

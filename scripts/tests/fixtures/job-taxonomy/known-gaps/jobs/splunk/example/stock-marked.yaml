@@ -1,0 +1,6 @@
+type: job
+name: Stock job (known gap)
+workloads:
+  - scenario: scenarios/example/process-creation
+    expectation:
+      expected: alert

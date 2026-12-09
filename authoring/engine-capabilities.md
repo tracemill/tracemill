@@ -398,7 +398,9 @@ Rules:
 Worked references (landed, CI-validated):
 
 - `jobs/splunk/aws/bedrock/bedrock-model-enumeration-access-denied-burst.yaml`
-  -- the pair above in full, across three enumeration APIs.
+  -- the pair above in full, for ListFoundationModels; its known-gap
+  sibling `jobs/splunk-gaps/aws/bedrock/bedrock-model-enumeration-access-denied-burst.yaml`
+  applies the same pattern to ListCustomModels and GetFoundationModel.
 - `jobs/splunk/windows/wineventlog/logon/detect-password-spray-attempts.yaml`
   -- `loop: 50` plus an inline round-robin pool lifted through
   `bindings:` (one `pool.*` draw per iteration, fields pathed off the

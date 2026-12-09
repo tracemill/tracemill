@@ -69,6 +69,20 @@ for f in "${job_files[@]}"; do
     ((failure_count += 1))
   fi
 
+  if [[ "$f" =~ ^jobs/[^/]+-gaps/ ]]; then
+    if [[ "$raw_name" != *" (known gap)" ]]; then
+      annotate_file "$f" "a job under a -gaps root must have a Test name ending in \" (known gap)\""
+      ((failure_count += 1))
+    fi
+    if [[ "$(yq -r '[.workloads[]? | select(.expectation.expected == "alert" or .expectation.expected == "none")] | length' "$f")" == "0" ]]; then
+      annotate_file "$f" "a job under a -gaps root needs at least one workload with expected: alert or expected: none"
+      ((failure_count += 1))
+    fi
+  elif [[ "$raw_name" == *"(known gap)"* ]]; then
+    annotate_file "$f" "only jobs under a -gaps root may be named \"(known gap)\""
+    ((failure_count += 1))
+  fi
+
   detection_tag="$(yq -r '.detection | tag' "$f")"
   if [[ "$detection_tag" != "!!null" && "$detection_tag" != "!!map" ]]; then
     annotate_file "$f" "top-level detection must be a single mapping when present"

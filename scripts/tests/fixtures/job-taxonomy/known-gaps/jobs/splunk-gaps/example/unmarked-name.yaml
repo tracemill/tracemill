@@ -1,0 +1,6 @@
+type: job
+name: Gap without the suffix
+workloads:
+  - scenario: scenarios/example/process-creation
+    expectation:
+      expected: alert

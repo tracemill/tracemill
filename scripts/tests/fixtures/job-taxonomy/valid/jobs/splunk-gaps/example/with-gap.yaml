@@ -1,0 +1,6 @@
+type: job
+name: Detect suspicious process creation (known gap)
+workloads:
+  - scenario: scenarios/example/process-creation-variant
+    expectation:
+      expected: alert
