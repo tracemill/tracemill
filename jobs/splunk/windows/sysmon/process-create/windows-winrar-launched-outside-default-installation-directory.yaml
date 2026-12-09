@@ -1,0 +1,32 @@
+type: job
+name: Windows WinRAR Launched Outside Default Installation Directory
+detection:
+  source: escu
+  name: "ESCU - Windows WinRAR Launched Outside Default Installation Directory - Rule"
+  id: 3b711292-9793-4a88-8e89-6e016cfbc09c
+description: |
+  Validates detection of rar.exe running outside the WinRAR installation
+  folder: Sysmon EID 1 (Process Create) records cmd.exe /c starting
+  rar.exe from the _MEI10322 folder under the user's Temp\2 directory,
+  not from Program Files\WinRAR or Program Files (x86)\WinRAR. The `a`
+  command requests an archive, `-r` includes subfolders, and `-hp`
+  requests password protection. The event records the command, not
+  whether an archive was written or what it held.
+
+mitre:
+  tactics: [execution]
+  techniques: [T1047]
+
+state:
+  attack_record_id: gen.int(min=5000, max=99999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/rar-temp-encrypted-archive
+    bindings:
+      event_record_id: ref.attack_record_id
+    expectation:
+      expected: alert
+      summary: "rar.exe runs from a folder under the user's Temp directory"
+      mitre:
+        tactics: [collection]
+        techniques: [T1560.001]
