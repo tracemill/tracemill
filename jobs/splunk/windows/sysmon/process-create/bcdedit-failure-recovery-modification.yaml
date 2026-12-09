@@ -5,15 +5,9 @@ detection:
   name: "ESCU - BCDEdit Failure Recovery Modification - Rule"
   id: 809b31d2-5462-11eb-ae93-0242ac130002
 description: |
-  Detects bcdedit.exe disabling the Windows boot recovery environment
-  (Inhibit System Recovery) -- a precursor ransomware runs so a victim
-  cannot restore the host after encryption.
-
-  Both workloads run on one endpoint identity (host, user, parent shell)
-  with different command lines. The attack workload disables boot recovery
-  (recoveryenabled no) and should fire; the specificity control changes the
-  boot status policy (no recoveryenabled token), which the detection
-  deliberately scopes out and must not fire.
+  Validates detection of a request to disable Windows boot recovery. Sysmon
+  EID 1 (Process Create) records a process launch, for example bcdedit.exe
+  with `/set {default} recoveryenabled no`.
 
 mitre:
   tactics: [impact]
@@ -46,17 +40,3 @@ workloads:
       mitre:
         tactics: [impact]
         techniques: [T1490]
-
-  # Specificity control: bcdedit boot-status-policy change (no recoveryenabled
-  # token) -- the detection is scoped to recoveryenabled, so this must not fire.
-  - scenario: scenarios/windows/sysmon/process-create/bcdedit-boot-config-set
-    bindings:
-      computer:            ref.computer
-      username:            ref.username
-      user:                ref.user
-      parent_image:        ref.parent_image
-      parent_command_line: ref.parent_command_line
-      command_line:        "bcdedit.exe  /set {default} bootstatuspolicy ignoreallfailures"
-    expectation:
-      expected: none
-      summary: "bcdedit boot-status-policy change does not match the recoveryenabled filter"

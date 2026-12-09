@@ -1,0 +1,36 @@
+type: job
+name: Prevent Automatic Repair Mode using Bcdedit
+detection:
+  source: escu
+  name: "ESCU - Prevent Automatic Repair Mode using Bcdedit - Rule"
+  id: 7742aa92-c9d9-11eb-bbfc-acde48001122
+description: |
+  Validates detection of a request to make Windows ignore boot failures:
+  Sysmon EID 1 (Process Create) records a command shell, for example
+  cmd.exe, starting a process that asks for the default boot entry's boot
+  status policy to ignore all failures, for example bcdedit.exe with
+  `/set {default} bootstatuspolicy ignoreallfailures`. The event records
+  the request, not whether the boot configuration changed.
+
+mitre:
+  tactics: [impact]
+  techniques: [T1490]
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/bcdedit-boot-config-set
+    bindings:
+      process_guid_raw:    fn.upper(gen.uuid())
+      parent_guid_raw:     fn.upper(gen.uuid())
+      logon_guid_raw:      fn.upper(gen.uuid())
+      sysmon_pid:          gen.int(min=1000, max=2999)
+      parent_process_id:   gen.int(min=3000, max=4999)
+      process_id:          gen.int(min=5000, max=9999)
+      command_line:        "bcdedit  /set {default} bootstatuspolicy ignoreallfailures"
+      current_directory:   "C:\\Temp\\"
+      parent_command_line: '"cmd.exe" /s /k pushd "C:\Temp"'
+    expectation:
+      expected: alert
+      summary: "bcdedit.exe started with /set {default} bootstatuspolicy ignoreallfailures"
+      mitre:
+        tactics: [impact]
+        techniques: [T1490]
