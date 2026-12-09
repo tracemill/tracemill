@@ -1,0 +1,44 @@
+type: job
+name: Windows Modify Registry No Auto Reboot With Logon User
+detection:
+  source: escu
+  name: "ESCU - Windows Modify Registry No Auto Reboot With Logon User - Rule"
+  id: 6a12fa9f-580d-4627-8c7f-313e359bdc6a
+description: |
+  Validates detection of a process setting the NoAutoRebootWithLoggedOnUsers
+  Windows Update policy value to 1. Sysmon EID 13 (RegistryEvent value-set)
+  records a Windows Update policy write by reg.exe, for example setting the
+  NoAutoRebootWithLoggedOnUsers DWORD to 1 under
+  HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU. When Automatic
+  Updates is configured for scheduled installation (AUOptions set to 4), a
+  value of 1 leaves the restart after an update install to the signed-in
+  user instead of restarting automatically.
+
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1112]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  event_record_id:    gen.int(min=5000, max=999999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/registry/windows-update-policy-value-set
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      event_record_id: ref.event_record_id
+      update_key:      "WindowsUpdate\\AU"
+      value_name:      NoAutoRebootWithLoggedOnUsers
+      value_data:      "0x00000001"
+    expectation:
+      expected: alert
+      summary: "reg.exe sets NoAutoRebootWithLoggedOnUsers to 1 under the HKLM WindowsUpdate\\AU policy key"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1112]
