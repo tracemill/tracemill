@@ -1,0 +1,24 @@
+type: job
+name: Curl Execution with Percent Encoded URL
+detection:
+  source: escu
+  name: "ESCU - Curl Execution with Percent Encoded URL - Rule"
+  id: 9a8d5516-4c5e-11ef-9d42-acde48001122
+description: |
+  Validates detection of curl run with a URL argument containing doubled
+  percent signs and an -o output option. Sysmon EID 1 (Process Create)
+  records cmd.exe starting C:\Windows\System32\curl.exe with a URL
+  argument containing doubled percent signs and the -o option naming an
+  output file.
+mitre:
+  tactics: [defense-evasion, command-and-control]
+  techniques: [T1027, T1105]
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/curl-percent-encoded-download
+    expectation:
+      expected: alert
+      summary: "cmd.exe starts curl.exe with a URL argument containing doubled percent signs and an -o output option"
+      mitre:
+        tactics: [defense-evasion, command-and-control]
+        techniques: [T1027, T1105]
