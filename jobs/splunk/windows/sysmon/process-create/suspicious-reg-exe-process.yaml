@@ -1,0 +1,65 @@
+type: job
+name: Suspicious Reg exe Process
+detection:
+  source: escu
+  name: "ESCU - Suspicious Reg exe Process - Rule"
+  id: a6b3ab4e-dd77-4213-95fa-fc94701995e0
+description: |
+  Validates detection of a command shell, started by a process other than
+  Explorer, that starts reg.exe: Sysmon EID 1 (Process Create) records
+  cmd.exe, started by a non-interactive powershell.exe, running a reg add
+  command, and reg.exe created by that shell with an add command for the
+  HideFileExt value under the current user's Explorer\Advanced key. A
+  benign control models a helper of the Splunk Universal Forwarder,
+  running as SYSTEM, starting cmd.exe /c "ver" on the same host; the
+  control contains no reg.exe child event.
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1112]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  shell_record_id:    gen.int(min=5000, max=49999)
+  reg_record_id:      gen.int(min=50000, max=99999)
+  control_record_id:  gen.int(min=100000, max=199999)
+  control_process_id: gen.int(min=10000, max=24000)
+  shell_process_id:   gen.int(min=25000, max=99999)
+  control_parent_process_id: gen.int(min=3000, max=5999)
+  sysmon_pid:         gen.int(min=100, max=999)
+  sysmon_tid:         gen.int(min=1000, max=9999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/cmd-reg-add-hide-file-extensions
+    bindings:
+      domain_short:     ref.domain_short
+      domain_tld:       ref.domain_tld
+      computer:         ref.computer
+      shell_record_id:  ref.shell_record_id
+      reg_record_id:    ref.reg_record_id
+      shell_process_id: ref.shell_process_id
+      sysmon_pid:       ref.sysmon_pid
+      sysmon_tid:       ref.sysmon_tid
+    expectation:
+      expected: alert
+      summary: "cmd.exe started by PowerShell starts reg.exe with an add command for HideFileExt"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1112]
+
+  - scenario: scenarios/windows/sysmon/process-create/forwarder-helper-runs-cmd-ver
+    bindings:
+      domain_short:     ref.domain_short
+      domain_tld:       ref.domain_tld
+      computer:         ref.computer
+      event_record_id:  ref.control_record_id
+      process_id:       ref.control_process_id
+      parent_process_id: ref.control_parent_process_id
+      sysmon_pid:       ref.sysmon_pid
+      sysmon_tid:       ref.sysmon_tid
+    expectation:
+      expected: none
+      summary: "A Splunk Universal Forwarder helper starts cmd.exe /c \"ver\"; the control has no reg.exe child event"
