@@ -1,0 +1,70 @@
+type: job
+name: Windows Modify Registry MaxConnectionPerServer
+detection:
+  source: escu
+  name: "ESCU - Windows Modify Registry MaxConnectionPerServer - Rule"
+  id: 064cd09f-1ff4-4823-97e0-45c2f5b087ec
+description: |
+  Validates detection of a process setting the per-user WinINet connection
+  limits to 10. Sysmon EID 13 (RegistryEvent value-set) records a process,
+  for example C:\ProgramData\images.exe, setting MaxConnectionsPer1_0Server
+  and MaxConnectionsPerServer to DWORD 10 under the user's Internet Settings
+  key.
+
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1112]
+
+state:
+  domain_short:              CORP
+  domain_tld:                local
+  domain_short_lower:        fn.lower(ref.domain_short)
+  domain_fqdn:               "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:                  gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  username:                  gen.username()
+  user_rid:                  gen.int(min=1001, max=1999)
+  sysmon_pid:                gen.int(min=1000, max=4000)
+  sysmon_tid:                gen.int(min=1000, max=9999)
+  temp_pid:                  gen.int(min=4001, max=6999)
+  programdata_pid:           gen.int(min=7000, max=9999)
+  temp_per1_0_record_id:     gen.int(min=10000, max=19999)
+  temp_perserver_record_id:  gen.int(min=20000, max=29999)
+  pd_per1_0_record_id:       gen.int(min=30000, max=39999)
+  pd_perserver_record_id:    gen.int(min=40000, max=49999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/registry/internet-settings-max-connections-set
+    bindings:
+      computer:            ref.computer
+      username:            ref.username
+      user_rid:            ref.user_rid
+      sysmon_pid:          ref.sysmon_pid
+      sysmon_tid:          ref.sysmon_tid
+      process_pid:         ref.temp_pid
+      per1_0_record_id:    ref.temp_per1_0_record_id
+      perserver_record_id: ref.temp_perserver_record_id
+      image:               "C:\\Temp\\PO894Y23.PDF.exe"
+    expectation:
+      expected: alert
+      summary: "A process in C:\\Temp sets both per-user WinINet connection limits to 10"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1112]
+
+  - scenario: scenarios/windows/sysmon/registry/internet-settings-max-connections-set
+    start_after: 2s
+    bindings:
+      computer:            ref.computer
+      username:            ref.username
+      user_rid:            ref.user_rid
+      sysmon_pid:          ref.sysmon_pid
+      sysmon_tid:          ref.sysmon_tid
+      process_pid:         ref.programdata_pid
+      per1_0_record_id:    ref.pd_per1_0_record_id
+      perserver_record_id: ref.pd_perserver_record_id
+    expectation:
+      expected: alert
+      summary: "A process in C:\\ProgramData sets both per-user WinINet connection limits to 10"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1112]
