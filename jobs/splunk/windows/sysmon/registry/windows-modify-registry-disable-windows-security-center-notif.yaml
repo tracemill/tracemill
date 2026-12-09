@@ -1,0 +1,34 @@
+type: job
+name: Windows Modify Registry Disable Windows Security Center Notif
+detection:
+  source: escu
+  name: "ESCU - Windows Modify Registry Disable Windows Security Center Notif - Rule"
+  id: 27ed3e79-6d86-44dd-b9ab-524451c97a7b
+description: |
+  Validates detection of a process writing a registry DWORD of 0. For
+  example, a process such as C:\Temp\Install cheat 1_7.exe writes
+  UseActionCenterExperience under
+  HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\ImmersiveShell. Microsoft
+  does not document this value; the event records the value write only.
+
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1112]
+
+state:
+  domain_short: CORP
+  domain_tld:   local
+
+workloads:
+  - scenario: scenarios/windows/sysmon/registry/notification-setting-disable-value-set
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      setting_key:  "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\ImmersiveShell"
+      value_name:   UseActionCenterExperience
+    expectation:
+      expected: alert
+      summary: "A process sets UseActionCenterExperience to 0 under the HKLM ImmersiveShell key"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1112]
