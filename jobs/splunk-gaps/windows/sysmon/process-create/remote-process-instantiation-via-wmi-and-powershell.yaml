@@ -1,0 +1,31 @@
+type: job
+name: Remote Process Instantiation via WMI and PowerShell (known gap)
+detection:
+  source: escu
+  name: "ESCU - Remote Process Instantiation via WMI and PowerShell - Rule"
+  id: 112638b4-4634-11ec-b9ab-3e22fbd008af
+description: |
+  Validates detection of a remote process start requested through WMI from
+  PowerShell: Sysmon EID 1 (Process Create) records cmd.exe starting
+  powershell.exe with an Invoke-WmiMethod command that names a remote host
+  with the full -ComputerName parameter and requests the Create method of
+  the Win32_Process class (`-Class Win32_Process -Name create`), with
+  -ArgumentList giving the command line to start.
+
+  Known gap: the rule matches only the -CN alias; the full -ComputerName
+  parameter name is not matched, so the rule does not fire.
+
+mitre:
+  tactics: [execution]
+  techniques: [T1047]
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/powershell-invoke-wmimethod-remote-process-create
+    bindings:
+      target_param: "-ComputerName"
+    expectation:
+      expected: alert
+      summary: "PowerShell requests Win32_Process Create on the host given with -ComputerName"
+      mitre:
+        tactics: [execution]
+        techniques: [T1047]
