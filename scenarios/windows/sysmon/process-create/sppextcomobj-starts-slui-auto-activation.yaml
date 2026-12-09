@@ -1,0 +1,95 @@
+type: scenario
+description: |
+  The Software Protection Platform starts the Windows Activation Client
+  for a scheduled silent activation. Sysmon EID 1 (Process Create) records
+  C:\Windows\system32\SppExtComObj.exe -Embedding starting
+  C:\Windows\System32\SLUI.exe with an activation rule string that
+  includes Action=AutoActivateSilent and Trigger=TimerEvent, as
+  NT AUTHORITY\NETWORK SERVICE at System integrity.
+tags: [eid1]
+
+state:
+  computer:            gen.hostname(class=windows-server)
+  sysmon_pid:          gen.int(min=1000, max=1999)
+  sysmon_tid:          gen.int(min=1000, max=9999)
+  event_record_id:     gen.int(min=5000, max=99999)
+  process_guid_raw:    fn.upper(gen.uuid())
+  process_guid:        "{${ref.process_guid_raw}}"
+  process_id:          gen.int(min=3000, max=4999)
+  parent_guid_raw:     fn.upper(gen.uuid())
+  parent_process_guid: "{${ref.parent_guid_raw}}"
+  parent_process_id:   gen.int(min=2000, max=2999)
+  logon_guid_raw:      fn.upper(gen.uuid())
+  logon_guid:          "{${ref.logon_guid_raw}}"
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Sysmon
+            "@Guid": "{5770385F-C22A-43E0-BF4C-06F5698FFBD9}"
+          EventID: 1
+          Version: 5
+          Level: 4
+          Task: 1
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_tid
+          Channel: Microsoft-Windows-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.process_guid
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": Image
+              "#text": 'C:\Windows\System32\slui.exe'
+            - "@Name": FileVersion
+              "#text": "10.0.14393.4946 (rs1_release.220131-0721)"
+            - "@Name": Description
+              "#text": Windows Activation Client
+            - "@Name": Product
+              "#text": "Microsoft® Windows® Operating System"
+            - "@Name": Company
+              "#text": Microsoft Corporation
+            - "@Name": OriginalFileName
+              "#text": slui.exe
+            - "@Name": CommandLine
+              "#text": '"C:\Windows\System32\SLUI.exe" RuleId=502ff3ba-669a-4674-bbb1-601f34a3b968;Action=AutoActivateSilent;AppId=55c92734-d682-4d71-983e-d6ec3f16059f;SkuId=21c56779-b449-4d20-adfc-eece0e1ad74b;NotificationInterval=1440;Trigger=TimerEvent'
+            - "@Name": CurrentDirectory
+              "#text": 'C:\Windows\system32\'
+            - "@Name": User
+              "#text": 'NT AUTHORITY\NETWORK SERVICE'
+            - "@Name": LogonGuid
+              "#text": ref.logon_guid
+            - "@Name": LogonId
+              "#text": "0x3e4"
+            - "@Name": TerminalSessionId
+              "#text": 0
+            - "@Name": IntegrityLevel
+              "#text": System
+            - "@Name": Hashes
+              "#text": "MD5=5696ACC92F0DA79A239D33FB9EAEE268,SHA256=1E497C6C9442F78CA7647BDF79B059ACBDFEFAC204C12BFE32A484377F7395F8,IMPHASH=BE6A8F73F7A470237F542B6CFB4ECD5B"
+            - "@Name": ParentProcessGuid
+              "#text": ref.parent_process_guid
+            - "@Name": ParentProcessId
+              "#text": ref.parent_process_id
+            - "@Name": ParentImage
+              "#text": 'C:\Windows\System32\SppExtComObj.Exe'
+            - "@Name": ParentCommandLine
+              "#text": 'C:\Windows\system32\SppExtComObj.exe -Embedding'

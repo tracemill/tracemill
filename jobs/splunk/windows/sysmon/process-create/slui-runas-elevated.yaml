@@ -1,0 +1,43 @@
+type: job
+name: SLUI RunAs Elevated
+detection:
+  source: escu
+  name: "ESCU - SLUI RunAs Elevated - Rule"
+  id: 8d124810-b3e4-11eb-96c7-acde48001122
+description: |
+  Validates detection of the Windows Activation Client started with the
+  arguments -Verb runas: Sysmon EID 1 (Process Create) records
+  powershell.exe starting slui.exe with the command-line arguments
+  -Verb runas at High integrity for a local account. A benign control
+  models the Software Protection Platform starting slui.exe for a
+  scheduled silent activation, with no -Verb runas arguments.
+
+mitre:
+  tactics: [privilege-escalation, defense-evasion]
+  techniques: [T1548.002]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  host_short:         gen.hostname(class=windows-workstation)
+  control_record_id:  gen.int(min=100000, max=199999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/powershell-starts-slui-verb-runas
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      host_short:   ref.host_short
+    expectation:
+      expected: alert
+      summary: "powershell.exe starts slui.exe with the arguments -Verb runas"
+      mitre:
+        tactics: [privilege-escalation, defense-evasion]
+        techniques: [T1548.002]
+
+  - scenario: scenarios/windows/sysmon/process-create/sppextcomobj-starts-slui-auto-activation
+    bindings:
+      event_record_id: ref.control_record_id
+    expectation:
+      expected: none
+      summary: "SppExtComObj.exe starts slui.exe for a silent activation, without -Verb runas"
