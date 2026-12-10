@@ -1,6 +1,6 @@
 type: scenario
 description: |
-  A local account registers a scheduled task that runs rundll32.exe at system startup with a file in the user's roaming application data directory. Security EID 4698 (A scheduled task was created) records a local account registering a task, for example \Windows Free Internet Download Manager 2756960808, whose description presents it as a download manager, with a boot trigger and one action that runs C:\Windows\system32\rundll32.exe with an argument that names a file and an entry point, for example "C:\Users\<user>\AppData\Roaming\NetDownloadManager_2756960808\hx1jn.dwn",StartW, as the SYSTEM account with the highest available privileges. The event carries the task name and the full task definition. It records the registration, not whether the task later ran or what the file contains.
+  A local account registers a scheduled task configured to run rundll32.exe as SYSTEM at startup with a file in the user's roaming application data directory. Security EID 4698 (A scheduled task was created) records a local account registering a task, for example \Windows Free Internet Download Manager 2756960808, whose description presents it as a download manager, with a boot trigger and one action configured to run C:\Windows\system32\rundll32.exe with an argument that names a file and an entry point, for example "C:\Users\<user>\AppData\Roaming\NetDownloadManager_2756960808\hx1jn.dwn",StartW, as the SYSTEM account with the highest available privileges. The event carries the task name and the full task definition. It records the registration, not whether the task later ran or what the file contains.
 tags: [eid4698, trickbot]
 mitre:
   tactics: [execution, persistence, privilege-escalation]
@@ -15,7 +15,7 @@ state:
   host_upper:         fn.upper(ref.host_short)
   host_lower:         fn.lower(ref.host_short)
   computer:           "${ref.host_lower}.${ref.domain_fqdn}"
-  subject_user:       Administrator
+  subject_user:       gen.username()
   # The Security-channel input resolves SID fields to DOMAIN\account; a local
   # account's domain is the host name.
   subject_account:    "${ref.host_upper}\\${ref.subject_user}"
