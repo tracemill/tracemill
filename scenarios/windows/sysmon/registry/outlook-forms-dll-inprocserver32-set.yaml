@@ -1,0 +1,82 @@
+type: scenario
+description: |
+  A process registers a DLL under a FORMS folder of a user profile, for
+  example bob's, as the in-process server of a COM class. Sysmon EID 13
+  (RegistryEvent value-set) records a process with the image path
+  C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE setting the
+  (Default) value of the InprocServer32 key of a class under HKCR\CLSID, for
+  example {00000000-1234-1234-1234-000000000000}, to the DLL path
+  C:\Users\bob\MICROS~1\FORMS\PINVOKE~1.HEL\hello.dll. COM loads the DLL
+  named by a class's InprocServer32 default value when a client activates
+  that class in process. The event is evidence of the value write, not of a
+  load of the DLL.
+tags: [eid13]
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1112]
+
+state:
+  domain_short:        CORP
+  domain_tld:          local
+  domain_short_lower:  fn.lower(ref.domain_short)
+  domain_fqdn:         "${ref.domain_short_lower}.${ref.domain_tld}"
+  host_short:          gen.hostname(class=windows-workstation)
+  host_short_lower:    fn.lower(ref.host_short)
+  host_short_upper:    fn.upper(ref.host_short)
+  computer:            "${ref.host_short_lower}.${ref.domain_fqdn}"
+  sysmon_pid:          gen.int(min=1000, max=4000)
+  sysmon_tid:          gen.int(min=1000, max=9999)
+  event_record_id:     gen.int(min=100000, max=999999)
+  process_guid_raw:    fn.upper(gen.uuid())
+  process_guid:        "{${ref.process_guid_raw}}"
+  process_id:          gen.int(min=4001, max=9999)
+  user_name:           Administrator
+  user:                "${ref.host_short_upper}\\${ref.user_name}"
+  profile_name:        bob
+  clsid:               "{00000000-1234-1234-1234-000000000000}"
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Sysmon
+            "@Guid": "{5770385F-C22A-43E0-BF4C-06F5698FFBD9}"
+          EventID: 13
+          Version: 2
+          Level: 4
+          Task: 13
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_tid
+          Channel: Microsoft-Windows-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": EventType
+              "#text": SetValue
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.process_guid
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": Image
+              "#text": "C:\\Program Files\\Microsoft Office\\root\\Office16\\OUTLOOK.EXE"
+            - "@Name": TargetObject
+              "#text": "HKCR\\CLSID\\${ref.clsid}\\InprocServer32\\(Default)"
+            - "@Name": Details
+              "#text": "C:\\Users\\${ref.profile_name}\\MICROS~1\\FORMS\\PINVOKE~1.HEL\\hello.dll"
+            - "@Name": User
+              "#text": ref.user
