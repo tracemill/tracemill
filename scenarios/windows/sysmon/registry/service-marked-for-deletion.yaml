@@ -4,9 +4,8 @@ description: |
   records services.exe setting the DeleteFlag value under a service key in
   HKLM\System\CurrentControlSet\Services, for example the malware-test
   service, to DWORD 1. The Service Control Manager sets this value when a
-  caller asks it to delete the service. The event records that request, not
-  which process made it or the later removal of the key.
-tags: [eid13, brute-ratel]
+  caller asks it to delete the service.
+tags: [eid13]
 mitre:
   tactics: [impact]
   techniques: [T1489]
