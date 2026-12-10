@@ -1,6 +1,6 @@
 type: scenario
 description: |
-  A process other than the browser requests read access to a web browser's profile data. Windows Security EID 4663 (An attempt was made to access an object) records a process, for example an executable in C:\Temp, requesting ReadData or ListDirectory (AccessMask 0x1) on a File object in the user's browser profile, for example the Chrome Login Data file under AppData\Local\Google\Chrome\User Data\Default or a Firefox profile folder under AppData\Roaming\Mozilla\Firefox\Profiles. The event records the access request, not whether the process read, copied or decrypted any saved credentials.
+  A process other than the browser requests read access to a web browser's user data. Windows Security EID 4663 (An attempt was made to access an object) records a process, for example an executable in C:\Temp, requesting ReadData or ListDirectory (AccessMask 0x1) on a File object that is a file or directory in the browser's user data, for example the Chrome Login Data file under AppData\Local\Google\Chrome\User Data\Default, the Chrome Local State file under AppData\Local\Google\Chrome\User Data, or a Firefox profile folder under AppData\Roaming\Mozilla\Firefox\Profiles. The event records the access request, not whether the process read, copied or decrypted any saved credentials.
 tags: [eid4663]
 mitre:
   tactics: [credential-access]
