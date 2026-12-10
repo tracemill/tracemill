@@ -1,0 +1,81 @@
+type: scenario
+description: |
+  An ETW provider is disabled in an AutoLogger session through the registry.
+  Sysmon EID 13 (RegistryEvent value-set) records a process, for example
+  C:\Windows\regedit.exe, setting the Enabled DWORD of a provider subkey,
+  for example {0063715b-eeda-4007-9429-ad526f62696e}, under an AutoLogger
+  session key, for example
+  HKLM\System\CurrentControlSet\Control\WMI\Autologger\DefenderApiLogger,
+  to 0. An AutoLogger session enables a provider listed under its key only
+  when that provider's Enabled value is 1, so with the value at 0 the session
+  does not enable that provider the next time it starts. The event is
+  evidence of the value write, not of any change to a session that is
+  already running.
+tags: [eid13]
+mitre:
+  tactics: [defense-impairment]
+  techniques: [T1685]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  user_name:          gen.username()
+  user:               "${ref.domain_short}\\${ref.user_name}"
+  sysmon_pid:         gen.int(min=1000, max=4000)
+  sysmon_tid:         gen.int(min=1000, max=9999)
+  process_pid:        gen.int(min=4001, max=9999)
+  process_guid_raw:   gen.uuid()
+  process_guid:       "{${ref.process_guid_raw}}"
+  event_record_id:    gen.int(min=5000, max=999999)
+  image:              "C:\\Windows\\regedit.exe"
+  session_name:       DefenderApiLogger
+  provider_guid:      "{0063715b-eeda-4007-9429-ad526f62696e}"
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Sysmon
+            "@Guid": "{5770385f-c22a-43e0-bf4c-06f5698ffbd9}"
+          EventID: 13
+          Version: 2
+          Level: 4
+          Task: 13
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_tid
+          Channel: Microsoft-Windows-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": EventType
+              "#text": SetValue
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.process_guid
+            - "@Name": ProcessId
+              "#text": ref.process_pid
+            - "@Name": Image
+              "#text": ref.image
+            - "@Name": TargetObject
+              "#text": "HKLM\\System\\CurrentControlSet\\Control\\WMI\\Autologger\\${ref.session_name}\\${ref.provider_guid}\\Enabled"
+            - "@Name": Details
+              "#text": "DWORD (0x00000000)"
+            - "@Name": User
+              "#text": ref.user
