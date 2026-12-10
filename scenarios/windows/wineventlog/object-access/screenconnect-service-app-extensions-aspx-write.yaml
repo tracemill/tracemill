@@ -1,0 +1,87 @@
+type: scenario
+description: |
+  The ScreenConnect server service requests write access to a web page file
+  directly in its extensions folder. Windows Security EID 4663 (An attempt
+  was made to access an object) records
+  C:\Program Files (x86)\ScreenConnect\Bin\ScreenConnect.Service.exe
+  requesting WriteData (AccessMask 0x2) on
+  C:\Program Files (x86)\ScreenConnect\App_Extensions\evilapp - Copy.aspx
+  under a local account. Windows logs the event only when file system
+  auditing is enabled and the effective audit policy covers WriteData for
+  this account on the file. The event records the access request, not the contents written or
+  whether the page is later served.
+tags: [eid4663]
+mitre:
+  tactics: [initial-access]
+  techniques: [T1190]
+
+state:
+  domain_short:        CORP
+  domain_tld:          local
+  domain_short_lower:  fn.lower(ref.domain_short)
+  domain_fqdn:         "${ref.domain_short_lower}.${ref.domain_tld}"
+  host_short:          gen.hostname(class=windows-server)
+  host_short_upper:    fn.upper(ref.host_short)
+  host_short_lower:    fn.lower(ref.host_short)
+  computer:            "${ref.host_short_lower}.${ref.domain_fqdn}"
+  user_name:           gen.username()
+  # The forwarder that captured the event resolves the subject SID to HOST\account.
+  subject_account:     "${ref.host_short_upper}\\${ref.user_name}"
+  logon_id:            gen.regex(pattern=0x[1-9a-f][0-9a-f]{4})
+  event_record_id:     gen.int(min=5000, max=9999999)
+  thread_id:           gen.int(min=1000, max=9999)
+  process_id:          gen.regex(pattern=0x[1-9a-f][0-9a-f]{2}[048c])
+  handle_id:           gen.regex(pattern=0x[1-9a-f][0-9a-f]{2}[048c])
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Security-Auditing
+            "@Guid": "{54849625-5478-4994-A5BA-3E3B0328C30D}"
+          EventID: 4663
+          Version: 1
+          Level: 0
+          Task: 12800
+          Opcode: 0
+          Keywords: "0x8020000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": 4
+            "@ThreadID": ref.thread_id
+          Channel: Security
+          Computer: ref.computer
+          Security: {}
+        EventData:
+          Data:
+            - "@Name": SubjectUserSid
+              "#text": ref.subject_account
+            - "@Name": SubjectUserName
+              "#text": ref.user_name
+            - "@Name": SubjectDomainName
+              "#text": ref.host_short_upper
+            - "@Name": SubjectLogonId
+              "#text": ref.logon_id
+            - "@Name": ObjectServer
+              "#text": Security
+            - "@Name": ObjectType
+              "#text": File
+            - "@Name": ObjectName
+              "#text": "C:\\Program Files (x86)\\ScreenConnect\\App_Extensions\\evilapp - Copy.aspx"
+            - "@Name": HandleId
+              "#text": ref.handle_id
+            - "@Name": AccessList
+              "#text": "%%4417\n\t\t\t\t"
+            - "@Name": AccessMask
+              "#text": "0x2"
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": ProcessName
+              "#text": "C:\\Program Files (x86)\\ScreenConnect\\Bin\\ScreenConnect.Service.exe"
+            - "@Name": ResourceAttributes
+              "#text": "S:AI"
