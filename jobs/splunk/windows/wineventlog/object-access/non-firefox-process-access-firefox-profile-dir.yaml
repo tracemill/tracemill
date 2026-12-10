@@ -1,0 +1,30 @@
+type: job
+name: Non Firefox Process Access Firefox Profile Dir
+detection:
+  source: escu
+  name: "ESCU - Non Firefox Process Access Firefox Profile Dir - Rule"
+  id: e6fc13b0-1609-11ec-b533-acde48001122
+description: |
+  Validates detection of a process requesting access to a Firefox profile when its executable path does not end in \firefox.exe or \explorer.exe and does not contain sql. Windows Security EID 4663 (An attempt was made to access an object) records a process, for example an executable in C:\Temp, requesting ListDirectory (AccessMask 0x1) on a profile folder under AppData\Roaming\Mozilla\Firefox\Profiles, for example zi625t82.default-release. The event records the access request, not whether the process read any saved credentials from the profile.
+
+tags: [snake-keylogger]
+mitre:
+  tactics: [credential-access]
+  techniques: [T1555.003]
+
+state:
+  domain_short: CORP
+  domain_tld:   local
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/object-access/browser-profile-read-request
+    bindings:
+      domain_short:   ref.domain_short
+      domain_tld:     ref.domain_tld
+      object_relpath: "AppData\\Roaming\\Mozilla\\Firefox\\Profiles\\zi625t82.default-release"
+    expectation:
+      expected: alert
+      summary: "An executable in C:\\Temp requests read access to the Firefox profile folder zi625t82.default-release"
+      mitre:
+        tactics: [credential-access]
+        techniques: [T1555.003]
