@@ -1,0 +1,38 @@
+type: job
+name: Windows RDP Server Registry Entry Created
+detection:
+  source: escu
+  name: "ESCU - Windows RDP Server Registry Entry Created - Rule"
+  id: 61f10919-c360-4e56-9cda-f1f34500cfda
+description: |
+  Validates detection of a Remote Desktop destination being recorded in the
+  registry. Sysmon EID 13 (RegistryEvent value-set) records the Remote
+  Desktop Connection client mstsc.exe setting the UsernameHint value under a
+  host subkey, for example 10.0.1.15, of the per-user
+  SOFTWARE\Microsoft\Terminal Server Client\Servers key, with the account
+  name as its data. The event records the client writing the value; it does
+  not establish whether the remote session succeeded.
+
+mitre:
+  tactics: [lateral-movement]
+  techniques: [T1021.001]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/registry/rdp-server-username-hint-set
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "mstsc.exe sets UsernameHint under a Terminal Server Client Servers host subkey"
+      mitre:
+        tactics: [lateral-movement]
+        techniques: [T1021.001]
