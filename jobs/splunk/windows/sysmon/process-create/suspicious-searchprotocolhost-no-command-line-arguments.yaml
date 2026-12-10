@@ -1,0 +1,26 @@
+type: job
+name: Suspicious SearchProtocolHost no Command Line Arguments
+detection:
+  source: escu
+  name: "ESCU - Suspicious SearchProtocolHost no Command Line Arguments - Rule"
+  id: f52d2db8-31f9-4aa7-a176-25779effe55c
+description: |
+  Validates detection of SearchProtocolHost.exe starting with no
+  command-line arguments. Sysmon EID 1 (Process Create) records a process,
+  for example an executable on the user's desktop, launching
+  C:\Windows\System32\SearchProtocolHost.exe with a command line that is
+  only the binary's path.
+
+tags: [cobalt-strike]
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1055]
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/searchprotocolhost-no-args
+    expectation:
+      expected: alert
+      summary: "SearchProtocolHost.exe starts with a command line that is only its path"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1055]
