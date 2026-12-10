@@ -1,0 +1,42 @@
+type: job
+name: Schedule Task with HTTP Command Arguments (known gap)
+detection:
+  source: escu
+  name: "ESCU - Schedule Task with HTTP Command Arguments - Rule"
+  id: 523c2684-a101-11eb-916b-acde48001122
+description: |
+  Validates detection of a scheduled task whose action passes a web address to
+  a program: Security EID 4698 (A scheduled task was created) records a local
+  account registering a task that runs mshta with an http argument on a
+  repeating time trigger.
+
+  Known gap: the rule groups its results by a task-name field that only the
+  classic text rendering of Security events produces. Events collected in XML
+  form (the Splunk Add-on for Microsoft Windows default for the Security log,
+  and the only form it supports for Windows Event Forwarding) carry the task
+  name in a differently named field, so the rule drops every XML event and
+  does not fire.
+
+mitre:
+  tactics: [execution, persistence, privilege-escalation]
+  techniques: [T1053]
+
+state:
+  domain_short:     CORP
+  domain_tld:       local
+  host_short:       gen.hostname(class=windows-workstation)
+  attack_record_id: gen.int(min=200000, max=999999)
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/object-access/scheduled-task-mshta-url-time-trigger
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      host_short:      ref.host_short
+      event_record_id: ref.attack_record_id
+    expectation:
+      expected: alert
+      summary: "A local account registers a scheduled task that runs mshta with an http argument"
+      mitre:
+        tactics: [execution, persistence, privilege-escalation]
+        techniques: [T1053]
