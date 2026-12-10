@@ -1,0 +1,34 @@
+type: job
+name: Windows Service Deletion In Registry
+detection:
+  source: escu
+  name: "ESCU - Windows Service Deletion In Registry - Rule"
+  id: daed6823-b51c-4843-a6ad-169708f1323e
+description: |
+  Validates detection of a service being marked for deletion. Sysmon EID 13
+  (RegistryEvent value set) records services.exe setting the DeleteFlag
+  value under a service key in HKLM\System\CurrentControlSet\Services, for
+  example the malware-test service, to DWORD 1, which the Service Control
+  Manager does when a caller asks it to delete the service.
+
+mitre:
+  tactics: [impact]
+  techniques: [T1489]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/registry/service-marked-for-deletion
+    bindings:
+      computer: ref.computer
+    expectation:
+      expected: alert
+      summary: "A service's DeleteFlag value is set to 1"
+      mitre:
+        tactics: [impact]
+        techniques: [T1489]
