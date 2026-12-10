@@ -1,0 +1,36 @@
+type: job
+name: Short Lived Scheduled Task
+detection:
+  source: escu
+  name: "ESCU - Short Lived Scheduled Task - Rule"
+  id: 6fa31414-546e-11ec-adfa-acde48001122
+description: |
+  Validates detection of a scheduled task that is registered and deleted again within seconds. Security EventID 4698 records an account registering a task whose Exec action names a program, and EventID 4699 records the same account deleting that task on the same host, for example ten seconds later.
+
+mitre:
+  tactics: [execution, persistence, privilege-escalation]
+  techniques: [T1053.005]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/object-access/scheduled-task-created-then-deleted
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "Scheduled task registered and deleted on one host within thirty seconds"
+      mitre:
+        tactics: [execution, persistence, privilege-escalation]
+        techniques: [T1053.005]
+      # The transaction and stats drop the per-event record key; the
+      # generated workstation dest is the per-run unique value on the row.
+      correlation:
+        dest: ref.computer
