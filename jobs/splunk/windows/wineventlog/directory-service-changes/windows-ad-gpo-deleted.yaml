@@ -1,0 +1,51 @@
+type: job
+name: Windows AD GPO Deleted
+detection:
+  source: escu
+  name: "ESCU - Windows AD GPO Deleted - Rule"
+  id: 0d41772b-35ab-4e1c-a2ba-d0b455481aee
+description: |
+  Validates detection of a Group Policy Object link removed from an Active
+  Directory container. Security EID 5136 (A directory service object was
+  modified) records the container's gPLink attribute rewritten in one
+  directory operation, a Value Deleted entry with the old link list and a
+  Value Added entry with the new list, where a link in the old list, for
+  example to the policy cn={F12AD28C-02E9-42B4-A0A7-6E89C066B65F},cn=policies,cn=system, is missing from the new one.
+
+mitre:
+  tactics: [defense-evasion, privilege-escalation, defense-impairment]
+  techniques: [T1685, T1484.001]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_short_upper: fn.upper(ref.domain_short)
+  domain_tld_upper:   fn.upper(ref.domain_tld)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  domain_controller:  gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  subject_user:       gen.username()
+  subject_logon_hex:  gen.hex(len=5, case=lower)
+  subject_logon_id:   "0x${ref.subject_logon_hex}"
+  removed_gpo_guid:   "{F12AD28C-02E9-42B4-A0A7-6E89C066B65F}"
+  # The rule uppercases the removed link's DN into its output ObjectDN.
+  removed_gpo_dn:     "CN=${ref.removed_gpo_guid},CN=POLICIES,CN=SYSTEM,DC=${ref.domain_short_upper},DC=${ref.domain_tld_upper}"
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/directory-service-changes/gpo-link-removed
+    bindings:
+      domain_short:     ref.domain_short
+      domain_tld:       ref.domain_tld
+      computer:         ref.domain_controller
+      subject_user:     ref.subject_user
+      subject_logon_id: ref.subject_logon_id
+      removed_gpo_guid: ref.removed_gpo_guid
+    expectation:
+      expected: alert
+      summary: "A domain root's gPLink is rewritten without the link to one Group Policy Object (EventID 5136 Value Deleted and Value Added)"
+      mitre:
+        tactics: [defense-evasion, privilege-escalation]
+        techniques: [T1484.001]
+      correlation:
+        ObjectDN:       ref.removed_gpo_dn
+        SubjectLogonId: ref.subject_logon_id
