@@ -1,6 +1,6 @@
 type: scenario
 description: |
-  A process sets the machine policy that requires smart card sign-in.
+  A process sets the scforceoption policy value to 1 for interactive sign-in.
   Sysmon EID 13 (RegistryEvent value-set) records reg.exe setting the
   scforceoption DWORD to 1 under
   HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System. Windows

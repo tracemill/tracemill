@@ -5,9 +5,9 @@ detection:
   name: "ESCU - Windows Modify Registry on Smart Card Group Policy - Rule"
   id: 1522145a-8e86-4f83-89a8-baf62a8f489d
 description: |
-  Validates detection of the machine policy that requires smart card sign-in
-  being set. Sysmon EID 13 (RegistryEvent value-set) records reg.exe setting
-  the scforceoption DWORD to 1 under
+  Validates detection of a process setting the scforceoption policy value to
+  1 for interactive sign-in. Sysmon EID 13 (RegistryEvent value-set) records
+  reg.exe setting the scforceoption DWORD to 1 under
   HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System, the value
   Windows reads as the "Interactive logon: Require Windows Hello for Business
   or smart card" security policy setting. The event is evidence of the value
