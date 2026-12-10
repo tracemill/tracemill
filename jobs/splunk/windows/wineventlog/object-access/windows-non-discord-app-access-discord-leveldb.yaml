@@ -1,0 +1,29 @@
+type: job
+name: Windows Non Discord App Access Discord LevelDB
+detection:
+  source: escu
+  name: "ESCU - Windows Non Discord App Access Discord LevelDB - Rule"
+  id: 1166360c-d495-45ac-87a6-8948aac1fa07
+description: |
+  Validates detection of a process other than the Discord client requesting access to Discord's local storage. Windows Security EID 4663 (An attempt was made to access an object) records a process running outside the Windows and Program Files folders, for example an executable in C:\Temp, requesting ReadData (or ListDirectory) access to the leveldb folder under AppData\Roaming\discord\Local Storage in the user's profile. The event records the access request, not what the process read from the folder.
+mitre:
+  tactics: [discovery]
+  techniques: [T1012]
+
+state:
+  domain_short: CORP
+  domain_tld:   local
+  host_short:   gen.hostname(class=windows-workstation)
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/object-access/discord-leveldb-read
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      host_short:   ref.host_short
+    expectation:
+      expected: alert
+      summary: "A process in C:\\Temp requests ReadData access to the Discord Local Storage leveldb folder"
+      mitre:
+        tactics: [credential-access]
+        techniques: [T1552.001]
