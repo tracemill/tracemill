@@ -1,12 +1,11 @@
 type: scenario
 description: |
-  The Remote Desktop client records the account used for a destination.
+  The Remote Desktop client saves a username hint for a destination.
   Sysmon EID 13 (RegistryEvent value-set) records the Remote Desktop
   Connection client, for example C:\Windows\system32\mstsc.exe, setting the
   UsernameHint value under a host subkey, for example 10.0.1.15, of the
   per-user SOFTWARE\Microsoft\Terminal Server Client\Servers key, with the
-  account name as its data. Windows keeps one subkey there per server the
-  account has connected to. The event records the client writing the value;
+  account name as its data. The event records the client writing the value;
   it does not establish whether the remote session succeeded.
 tags: [eid13]
 mitre:

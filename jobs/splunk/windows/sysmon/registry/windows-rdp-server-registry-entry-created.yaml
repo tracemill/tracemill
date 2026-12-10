@@ -6,12 +6,12 @@ detection:
   id: 61f10919-c360-4e56-9cda-f1f34500cfda
 description: |
   Validates detection of a Remote Desktop destination being recorded in the
-  registry. Sysmon EID 13 (RegistryEvent value-set) records the Remote
-  Desktop Connection client mstsc.exe setting the UsernameHint value under a
-  host subkey, for example 10.0.1.15, of the per-user
+  registry. Sysmon EID 13 (RegistryEvent value-set) records a process, for
+  example mstsc.exe, setting the UsernameHint value under a host subkey, for
+  example 10.0.1.15, of the per-user
   SOFTWARE\Microsoft\Terminal Server Client\Servers key, with the account
-  name as its data. The event records the client writing the value; it does
-  not establish whether the remote session succeeded.
+  name as its data. The event records the value write; it does not
+  establish whether the remote session succeeded.
 
 mitre:
   tactics: [lateral-movement]
