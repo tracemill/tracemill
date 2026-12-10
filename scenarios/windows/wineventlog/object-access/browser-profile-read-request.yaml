@@ -1,0 +1,82 @@
+type: scenario
+description: |
+  A process other than the browser requests read access to a web browser's user data. Windows Security EID 4663 (An attempt was made to access an object) records a process, for example an executable in C:\Temp, requesting ReadData or ListDirectory (AccessMask 0x1) on a File object that is a file or directory in the browser's user data, for example the Chrome Login Data file under AppData\Local\Google\Chrome\User Data\Default, the Chrome Local State file under AppData\Local\Google\Chrome\User Data, or a Firefox profile folder under AppData\Roaming\Mozilla\Firefox\Profiles. The event records the access request, not whether the process read, copied or decrypted any saved credentials.
+tags: [eid4663]
+mitre:
+  tactics: [credential-access]
+  techniques: [T1555.003]
+
+state:
+  domain_short:        CORP
+  domain_tld:          local
+  domain_short_lower:  fn.lower(ref.domain_short)
+  domain_fqdn:         "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer_raw:        gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  computer:            fn.lower(ref.computer_raw)
+  user_name:           gen.username()
+  # SubjectUserSid uses the resolved DOMAIN\account name, not a raw SID.
+  subject_sid:         "${ref.domain_short}\\${ref.user_name}"
+  profile_name:        "${ref.user_name}.${ref.domain_short}"
+  object_relpath:      "AppData\\Local\\Google\\Chrome\\User Data\\Default\\Login Data"
+  object_name:         "C:\\Users\\${ref.profile_name}\\${ref.object_relpath}"
+  process_name:        "C:\\Temp\\snakekeylogger.exe"
+  # Captures differ in the line ending inside the token list (LF vs CRLF).
+  access_list:         "%%4416\n\t\t\t\t"
+  logon_id:            gen.regex(pattern=0x[1-9a-f][0-9a-f]{4})
+  handle_id:           gen.regex(pattern=0x[1-9a-f][0-9a-f][048c])
+  process_id:          gen.regex(pattern=0x1[0-9a-f]{2}[048c])
+  event_record_id:     gen.int(min=5000, max=9999999)
+  thread_id:           gen.int(min=1000, max=9999)
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Security-Auditing
+            "@Guid": "{54849625-5478-4994-A5BA-3E3B0328C30D}"
+          EventID: 4663
+          Version: 1
+          Level: 0
+          Task: 12800
+          Opcode: 0
+          Keywords: "0x8020000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": 4
+            "@ThreadID": ref.thread_id
+          Channel: Security
+          Computer: ref.computer
+          Security: {}
+        EventData:
+          Data:
+            - "@Name": SubjectUserSid
+              "#text": ref.subject_sid
+            - "@Name": SubjectUserName
+              "#text": ref.user_name
+            - "@Name": SubjectDomainName
+              "#text": ref.domain_short
+            - "@Name": SubjectLogonId
+              "#text": ref.logon_id
+            - "@Name": ObjectServer
+              "#text": Security
+            - "@Name": ObjectType
+              "#text": File
+            - "@Name": ObjectName
+              "#text": ref.object_name
+            - "@Name": HandleId
+              "#text": ref.handle_id
+            - "@Name": AccessList
+              "#text": ref.access_list
+            - "@Name": AccessMask
+              "#text": "0x1"
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": ProcessName
+              "#text": ref.process_name
+            - "@Name": ResourceAttributes
+              "#text": "S:AI"
