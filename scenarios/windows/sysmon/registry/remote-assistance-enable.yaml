@@ -3,13 +3,12 @@ description: |
   A process sets the fAllowToGetHelp value under the Terminal Server key to
   1. Sysmon EID 13 (RegistryEvent value-set) records a process, for example
   C:\Windows\SysWOW64\reg.exe, setting the fAllowToGetHelp DWORD under
-  HKLM\System\CurrentControlSet\Control\Terminal Server to 1. The write
-  needs administrative rights. The event is evidence of the value write, not
-  of any Remote Assistance session.
+  HKLM\System\CurrentControlSet\Control\Terminal Server to 1. The event is
+  evidence of the value write, not of any Remote Assistance session.
 tags: [eid13, azorult]
 mitre:
-  tactics: [lateral-movement]
-  techniques: [T1021.001]
+  tactics: [defense-evasion]
+  techniques: [T1112]
 
 state:
   domain_short:       CORP

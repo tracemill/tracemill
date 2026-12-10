@@ -34,5 +34,5 @@ workloads:
       expected: alert
       summary: "reg.exe sets the Terminal Server fAllowToGetHelp registry value to 1"
       mitre:
-        tactics: [lateral-movement]
-        techniques: [T1021.001]
+        tactics: [defense-evasion]
+        techniques: [T1112]
