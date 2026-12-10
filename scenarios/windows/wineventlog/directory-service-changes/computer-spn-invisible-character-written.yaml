@@ -1,0 +1,95 @@
+type: scenario
+description: |
+  A servicePrincipalName value that ends in an invisible Unicode character is written to a computer object in Active Directory. Security EID 5136 (A directory service object was modified) on a domain controller records a domain account, identified by its SID, writing a value of the servicePrincipalName attribute of a computer object, for example CN=<server>,CN=Computers in the domain, and the operation type, for example %%14674 for an addition (Value Added) or %%14675 for a deletion (Value Deleted). The value is a service class and a computer name, for example HOST/<workstation name>, followed by an invisible character, for example U+200C (Zero Width Non-Joiner), that is not visible when the value is displayed. The event records the attribute write, not how Kerberos later resolves the name.
+tags: [eid5136]
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1562.010]
+
+state:
+  domain_label:        corp
+  domain_tld:          local
+  domain_fqdn:         "${ref.domain_label}.${ref.domain_tld}"
+  domain_dn:           "DC=${ref.domain_label},DC=${ref.domain_tld}"
+  computer:            gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  subject_user:        gen.username()
+  subject_domain:      ref.domain_label
+  sid_a:               gen.int(min=1000000000, max=2147483647)
+  sid_b:               gen.int(min=100000000, max=2147483647)
+  sid_c:               gen.int(min=100000000, max=2147483647)
+  subject_rid:         gen.int(min=1100, max=9999)
+  subject_sid:         "S-1-5-21-${ref.sid_a}-${ref.sid_b}-${ref.sid_c}-${ref.subject_rid}"
+  subject_logon_id:    gen.regex(pattern=0x[1-9a-f][0-9a-f]{6})
+  target_host_raw:     gen.hostname(class=windows-server)
+  target_host:         fn.upper(ref.target_host_raw)
+  object_dn:           "CN=${ref.target_host},CN=Computers,${ref.domain_dn}"
+  object_guid_raw:     fn.upper(gen.uuid())
+  object_guid:         "{${ref.object_guid_raw}}"
+  spn_service:         HOST
+  spn_host_raw:        gen.hostname(class=windows-workstation)
+  spn_host:            fn.upper(ref.spn_host_raw)
+  spn_suffix:          "\u200C"
+  spn_value:           "${ref.spn_service}/${ref.spn_host}${ref.spn_suffix}"
+  operation_type:      "%%14674"
+  op_correlation_raw:  fn.upper(gen.uuid())
+  op_correlation_id:   "{${ref.op_correlation_raw}}"
+  proc_id:             gen.int(min=500, max=900)
+  thread_id:           gen.int(min=500, max=6000)
+  event_record_id:     gen.int(min=100000, max=9999999)
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Security-Auditing
+            "@Guid": "{54849625-5478-4994-A5BA-3E3B0328C30D}"
+          EventID: 5136
+          Version: 0
+          Level: 0
+          Task: 14081
+          Opcode: 0
+          Keywords: "0x8020000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.proc_id
+            "@ThreadID": ref.thread_id
+          Channel: Security
+          Computer: ref.computer
+          Security: {}
+        EventData:
+          Data:
+            - "@Name": OpCorrelationID
+              "#text": ref.op_correlation_id
+            - "@Name": AppCorrelationID
+              "#text": "-"
+            - "@Name": SubjectUserSid
+              "#text": ref.subject_sid
+            - "@Name": SubjectUserName
+              "#text": ref.subject_user
+            - "@Name": SubjectDomainName
+              "#text": ref.subject_domain
+            - "@Name": SubjectLogonId
+              "#text": ref.subject_logon_id
+            - "@Name": DSName
+              "#text": ref.domain_fqdn
+            - "@Name": DSType
+              "#text": "%%14676"
+            - "@Name": ObjectDN
+              "#text": ref.object_dn
+            - "@Name": ObjectGUID
+              "#text": ref.object_guid
+            - "@Name": ObjectClass
+              "#text": computer
+            - "@Name": AttributeLDAPDisplayName
+              "#text": servicePrincipalName
+            - "@Name": AttributeSyntaxOID
+              "#text": "2.5.5.12"
+            - "@Name": AttributeValue
+              "#text": ref.spn_value
+            - "@Name": OperationType
+              "#text": ref.operation_type
