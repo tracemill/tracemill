@@ -1,0 +1,39 @@
+type: job
+name: Windows Remote Services Allow Remote Assistance
+detection:
+  source: escu
+  name: "ESCU - Windows Remote Services Allow Remote Assistance - Rule"
+  id: 9bce3a97-bc97-4e89-a1aa-ead151c82fbb
+description: |
+  Validates detection of a process setting the local registry value that
+  allows Remote Assistance requests. Sysmon EID 13 (RegistryEvent
+  value-set) records a process, for example C:\Windows\SysWOW64\reg.exe,
+  setting the fAllowToGetHelp DWORD under
+  HKLM\System\CurrentControlSet\Control\Terminal Server to 1. Windows reads
+  1 as letting a user of the host request Remote Assistance, unless a Group
+  Policy setting for Solicited Remote Assistance takes precedence.
+tags: [azorult]
+
+mitre:
+  tactics: [lateral-movement]
+  techniques: [T1021.001]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/registry/remote-assistance-enable
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "reg.exe sets the Terminal Server fAllowToGetHelp registry value to 1"
+      mitre:
+        tactics: [lateral-movement]
+        techniques: [T1021.001]
