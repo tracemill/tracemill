@@ -1,0 +1,25 @@
+type: job
+name: Windows RunMRU Command Execution
+detection:
+  source: escu
+  name: "ESCU - Windows RunMRU Command Execution - Rule"
+  id: a15aa1ab-2b79-467f-8201-65e0f32d5b1a
+description: |
+  Validates detection of a command entered in the Run dialog. Sysmon EID 13
+  (RegistryEvent value-set) records Explorer.EXE writing a powershell.exe
+  command line that requests a script from a web URL and pipes it to iex as
+  a lettered entry under the signed-in user's RunMRU key. The event records
+  the Run dialog entry, not what the command did.
+
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1202]
+
+workloads:
+  - scenario: scenarios/windows/sysmon/registry/runmru-command-entry-set
+    expectation:
+      expected: alert
+      summary: "Explorer writes a powershell.exe download-and-run command to the user's Run dialog history"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1202]
