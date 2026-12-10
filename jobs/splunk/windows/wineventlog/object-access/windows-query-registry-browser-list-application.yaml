@@ -5,7 +5,7 @@ detection:
   name: "ESCU - Windows Query Registry Browser List Application - Rule"
   id: 45ebd21c-f4bf-4ced-bd49-d25b6526cebb
 description: |
-  Validates detection of a process outside the Windows and Program Files directories requesting access to the registry keys where web browsers register themselves. Windows Security EID 4663 (An attempt was made to access an object) records a process, for example an executable under the user's Downloads folder, requesting Query key value access (AccessMask 0x1) on a browser registration key in the local machine hive, for example SOFTWARE\Clients\StartMenuInternet\Google Chrome. The event records the access request, not which values the process read.
+  Validates detection of a process outside the System32, SysWOW64 and WinSxS folders under Windows and outside both Program Files directories requesting access to the registry keys where web browsers register themselves. Windows Security EID 4663 (An attempt was made to access an object) records a process, for example an executable under the user's Downloads folder, requesting Query key value access (AccessMask 0x1) on a browser registration key in the local machine hive, for example SOFTWARE\Clients\StartMenuInternet\Google Chrome. The event records the access request, not which values the process read.
 mitre:
   tactics: [discovery]
   techniques: [T1012]
@@ -23,7 +23,6 @@ workloads:
   - scenario: scenarios/windows/wineventlog/object-access/installed-software-key-query
     bindings:
       domain_short:    ref.domain_short
-      domain_tld:      ref.domain_tld
       computer:        ref.computer
       user_name:       ref.user_name
       event_record_id: ref.attack_record_id

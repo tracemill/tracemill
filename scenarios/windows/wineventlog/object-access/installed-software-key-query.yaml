@@ -7,13 +7,11 @@ mitre:
   techniques: [T1012]
 
 state:
-  domain_short:        CORP
-  domain_tld:          local
-  domain_short_lower:  fn.lower(ref.domain_short)
-  domain_fqdn:         "${ref.domain_short_lower}.${ref.domain_tld}"
-  computer:            gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  host_short:          gen.hostname(class=windows-workstation)
+  computer:            fn.lower(ref.host_short)
+  domain_short:        fn.upper(ref.host_short)
   user_name:           gen.username()
-  # The masters carry the resolved DOMAIN\account form, not a raw SID.
+  # SubjectUserSid contains the resolved DOMAIN\account name.
   subject_sid:         "${ref.domain_short}\\${ref.user_name}"
   key_path:            "SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Google Chrome"
   object_name:         "\\REGISTRY\\MACHINE\\${ref.key_path}"
