@@ -1,0 +1,42 @@
+type: job
+name: Windows KrbRelayUp Service Creation
+detection:
+  source: escu
+  name: "ESCU - Windows KrbRelayUp Service Creation - Rule"
+  id: e40ef542-8241-4419-9af4-6324582ea60a
+description: |
+  Validates detection of a Windows service named KrbSCM being installed. System EID 7045 (Service Control Manager) records the service name KrbSCM with its configured binary path, for example cmd.exe, and its configured service type, start type and account, for example an auto start user mode service under LocalSystem.
+
+mitre:
+  tactics: [persistence, privilege-escalation]
+  techniques: [T1543.003]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  sid_a:              gen.int(min=1000000000, max=4294967295)
+  sid_b:              gen.int(min=1000000000, max=4294967295)
+  sid_c:              gen.int(min=1000000000, max=4294967295)
+  user_sid:           "S-1-5-21-${ref.sid_a}-${ref.sid_b}-${ref.sid_c}-500"
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/service-control-manager/service-installed
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+      user_sid:     ref.user_sid
+      service_name: KrbSCM
+      image_path:   cmd.exe
+      service_type: user mode service
+      start_type:   auto start
+      account_name: LocalSystem
+    expectation:
+      expected: alert
+      summary: "A service named KrbSCM is installed with the binary path cmd.exe"
+      mitre:
+        tactics: [persistence, privilege-escalation, execution]
+        techniques: [T1543.003, T1569.002]
