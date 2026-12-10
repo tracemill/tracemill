@@ -1,0 +1,34 @@
+type: job
+name: Windows Query Registry UnInstall Program List
+detection:
+  source: escu
+  name: "ESCU - Windows Query Registry UnInstall Program List - Rule"
+  id: 535fd4fc-7151-4062-9d7e-e896bea77bf6
+description: |
+  Validates detection of a process requesting access to the registry keys where Windows lists installed programs. Windows Security EID 4663 (An attempt was made to access an object) records a process, for example an executable in C:\Temp, requesting Query key value access (AccessMask 0x1) on a program's uninstall entry in the local machine hive, for example SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Google Chrome. The event records the access request, not which values the process read.
+mitre:
+  tactics: [discovery]
+  techniques: [T1012]
+
+state:
+  host_short:  gen.hostname(class=windows-workstation)
+  # A standalone host: Computer is the lowercase host name and the subject
+  # domain is its uppercase NetBIOS name.
+  computer:    fn.lower(ref.host_short)
+  host_upper:  fn.upper(ref.host_short)
+  record_id:   gen.int(min=100000, max=999999)
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/object-access/installed-software-key-query
+    bindings:
+      domain_short:    ref.host_upper
+      computer:        ref.computer
+      event_record_id: ref.record_id
+      key_path:        "SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Google Chrome"
+      process_name:    "C:\\Temp\\redline.exe"
+    expectation:
+      expected: alert
+      summary: "A process in C:\\Temp requests Query key value access to the Google Chrome uninstall entry"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1012]
