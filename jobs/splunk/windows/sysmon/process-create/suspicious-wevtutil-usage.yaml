@@ -1,0 +1,50 @@
+type: job
+name: Suspicious wevtutil Usage
+detection:
+  source: escu
+  name: "ESCU - Suspicious wevtutil Usage - Rule"
+  id: 2827c0fd-e1be-4868-ae25-59d28e0f9d4f
+description: |
+  Validates detection of wevtutil.exe asked to clear a commonly targeted
+  Windows event log. Sysmon EID 1 (Process Create) records wscript.exe
+  starting wevtutil.exe with the cl (clear-log) command naming the Windows
+  PowerShell log. A benign control models the Microsoft Office Click-to-Run
+  integration component launching wevtutil.exe with the im
+  (install-manifest) command on another host.
+tags: [shrinklocker]
+
+mitre:
+  tactics: [defense-impairment]
+  techniques: [T1685.005]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  control_computer:   gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  control_record_id:  gen.int(min=100000, max=199999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/wevtutil-clear-log
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "wscript.exe starts wevtutil cl to clear the Windows PowerShell log"
+      mitre:
+        tactics: [defense-impairment]
+        techniques: [T1685.005]
+
+  - scenario: scenarios/windows/sysmon/process-create/wevtutil-install-office-event-manifest
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.control_computer
+      event_record_id: ref.control_record_id
+    expectation:
+      expected: none
+      summary: "Office's Integrator.exe starts wevtutil.exe with the im command for wordEtw.man"
