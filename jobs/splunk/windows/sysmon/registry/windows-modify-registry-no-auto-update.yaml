@@ -1,0 +1,40 @@
+type: job
+name: Windows Modify Registry No Auto Update
+detection:
+  source: escu
+  name: "ESCU - Windows Modify Registry No Auto Update - Rule"
+  id: fbd4f333-17bb-4eab-89cb-860fa2e0600e
+description: |
+  Validates detection of a policy write that disables Automatic Updates.
+  For example, Sysmon EID 13 (RegistryEvent value-set) records reg.exe
+  setting the NoAutoUpdate DWORD to 1 under
+  HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU.
+
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1112]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  event_record_id:    gen.int(min=5000, max=999999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/registry/windows-update-policy-value-set
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      event_record_id: ref.event_record_id
+      update_key:      "WindowsUpdate\\AU"
+      value_name:      NoAutoUpdate
+      value_data:      "0x00000001"
+    expectation:
+      expected: alert
+      summary: "reg.exe sets NoAutoUpdate to 1 under the HKLM WindowsUpdate\\AU policy key"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1112]
