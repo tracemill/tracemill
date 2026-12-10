@@ -228,7 +228,7 @@ event-category level groups related events together:
 | `windows/wineventlog` | `logon` | 4624, 4625, 4634, 4647, 4648 |
 | `windows/wineventlog` | `process-tracking` | 4688, 4689 |
 | `windows/wineventlog` | `privilege-use` | 4672, 4673 |
-| `windows/wineventlog` | `object-access` | 4656, 4663, 4698 |
+| `windows/wineventlog` | `object-access` | 4656, 4663, 4698, 4699 |
 | `windows/wineventlog` | `policy-change` | 4719 |
 | `windows/wineventlog` | `certification-services` | 4876 |
 | `windows/wineventlog` | `event-log` | 104, 1102 |
