@@ -1,0 +1,30 @@
+type: job
+name: Windows Product Key Registry Query
+detection:
+  source: escu
+  name: "ESCU - Windows Product Key Registry Query - Rule"
+  id: 977da0c0-c7d5-45de-8b7e-f79e959ca13d
+description: |
+  Validates detection of a process requesting read access to the Windows licensing registry key. Windows Security EID 4663 (An attempt was made to access an object) records a process, for example powershell.exe, requesting Query key value access (AccessMask 0x1) on the SOFTWARE\Microsoft\Windows NT\CurrentVersion\SoftwareProtectionPlatform key in the local machine hive, where the Software Protection Platform keeps Windows licensing settings such as the backup product key. The event records the access request, not which values the process read.
+mitre:
+  tactics: [discovery]
+  techniques: [T1012]
+
+state:
+  computer:        gen.hostname(class=windows-server)
+  user_name:       gen.username()
+  event_record_id: gen.int(min=100000, max=999999)
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/object-access/software-protection-key-query
+    bindings:
+      computer:        ref.computer
+      user_name:       ref.user_name
+      event_record_id: ref.event_record_id
+      process_name:    "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+    expectation:
+      expected: alert
+      summary: "powershell.exe requests Query key value access to the SoftwareProtectionPlatform key"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1012]
