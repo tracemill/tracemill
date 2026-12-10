@@ -1,11 +1,10 @@
 type: scenario
 description: |
-  The watchdog scheduled task of the Level remote management tool is
-  registered. Security EID 4698 (A scheduled task was created) records the
-  local SYSTEM account registering the task \Level\Level Watchdog, with the
-  task's XML definition: a time trigger that repeats every ten minutes and an
-  action that starts C:\Program Files\Level\level.exe --check-service as
-  the SYSTEM account. The event also carries the process ID, parent process ID
+  A scheduled task named \Level\Level Watchdog is registered. Security EID
+  4698 (A scheduled task was created) records the local SYSTEM account
+  registering the task, with the task's XML definition: a time trigger that
+  repeats every ten minutes and an action configured to run
+  C:\Program Files\Level\level.exe --check-service as the SYSTEM account. The event also carries the process ID, parent process ID
   and process start key of the client process that registered the task. The
   event records the registration, not whether the task later ran.
 tags: [eid4698, level-rmm]
@@ -23,7 +22,7 @@ state:
   lsa_pid:                  gen.int(min=500, max=900)
   lsa_tid:                  gen.int(min=500, max=8000)
   event_record_id:          gen.int(min=100000, max=999999)
-  client_process_id:        gen.int(min=1000, max=9999)
+  client_process_id:        gen.int(min=2000, max=9999)
   parent_process_id:        gen.int(min=500, max=1500)
   # Boot ID in the top 16 bits, per-boot process sequence in the low 48.
   client_process_start_key: gen.int(min=186054959605743700, max=186054959605790000)

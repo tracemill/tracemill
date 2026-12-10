@@ -5,11 +5,11 @@ detection:
   name: "ESCU - Windows Level RMM Watchdog Task Created - Rule"
   id: c4abe40f-91fb-42c0-bcc1-74ada766d0d8
 description: |
-  Validates detection of the Level remote management tool's watchdog
-  scheduled task being registered. Windows Security EID 4698 (A scheduled
-  task was created) records the local SYSTEM account registering the task
-  \Level\Level Watchdog, whose action starts
-  C:\Program Files\Level\level.exe --check-service every ten minutes.
+  Validates detection of the scheduled task \Level\Level Watchdog being
+  registered. Windows Security EID 4698 (A scheduled task was created)
+  records the local SYSTEM account registering the task, whose definition
+  configures C:\Program Files\Level\level.exe --check-service to run every
+  ten minutes.
 
 mitre:
   tactics: [execution, persistence, privilege-escalation, command-and-control]
