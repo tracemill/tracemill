@@ -1,0 +1,79 @@
+type: scenario
+description: |
+  The watchdog scheduled task of the Level remote management tool is
+  registered. Security EID 4698 (A scheduled task was created) records the
+  local SYSTEM account registering the task \Level\Level Watchdog, with the
+  task's XML definition: a time trigger that repeats every ten minutes and an
+  action that starts C:\Program Files\Level\level.exe --check-service as
+  the SYSTEM account. The event also carries the process ID, parent process ID
+  and process start key of the client process that registered the task. The
+  event records the registration, not whether the task later ran.
+tags: [eid4698, level-rmm]
+mitre:
+  tactics: [execution, persistence, privilege-escalation, command-and-control]
+  techniques: [T1053, T1219]
+
+state:
+  host_short:               gen.hostname(class=windows-server)
+  computer:                 fn.upper(ref.host_short)
+  machine_account:          "${ref.computer}$"
+  domain_short:             WORKGROUP
+  activity_id_raw:          gen.regex(pattern=[0-9A-F]{8}-[0-9A-F]{4}-0000-[0-9A-F]{4}-[0-9A-F]{12})
+  activity_id:              "{${ref.activity_id_raw}}"
+  lsa_pid:                  gen.int(min=500, max=900)
+  lsa_tid:                  gen.int(min=500, max=8000)
+  event_record_id:          gen.int(min=100000, max=999999)
+  client_process_id:        gen.int(min=1000, max=9999)
+  parent_process_id:        gen.int(min=500, max=1500)
+  # Boot ID in the top 16 bits, per-boot process sequence in the low 48.
+  client_process_start_key: gen.int(min=186054959605743700, max=186054959605790000)
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Security-Auditing
+            "@Guid": "{54849625-5478-4994-A5BA-3E3B0328C30D}"
+          EventID: 4698
+          Version: 1
+          Level: 0
+          Task: 12804
+          Opcode: 0
+          Keywords: "0x8020000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation:
+            "@ActivityID": ref.activity_id
+          Execution:
+            "@ProcessID": ref.lsa_pid
+            "@ThreadID": ref.lsa_tid
+          Channel: Security
+          Computer: ref.computer
+          Security: {}
+        EventData:
+          Data:
+            - "@Name": SubjectUserSid
+              "#text": S-1-5-18
+            - "@Name": SubjectUserName
+              "#text": ref.machine_account
+            - "@Name": SubjectDomainName
+              "#text": ref.domain_short
+            - "@Name": SubjectLogonId
+              "#text": "0x3e7"
+            - "@Name": TaskName
+              "#text": "\\Level\\Level Watchdog"
+            - "@Name": TaskContent
+              "#text": "<?xml version=\"1.0\" encoding=\"UTF-16\"?>\r\n<Task version=\"1.3\" xmlns=\"http://schemas.microsoft.com/windows/2004/02/mit/task\">\r\n  <RegistrationInfo>\r\n    <Description>Ensures the Level service is always running. For more details, see https://docs.level.io/1.0/admin-guides/level-watchdog-task.</Description>\r\n    <URI>\\Level\\Level Watchdog</URI>\r\n  </RegistrationInfo>\r\n  <Triggers>\r\n    <TimeTrigger>\r\n      <Repetition>\r\n        <Interval>PT10M</Interval>\r\n        <StopAtDurationEnd>true</StopAtDurationEnd>\r\n      </Repetition>\r\n      <StartBoundary>2023-11-20T15:14:24Z</StartBoundary>\r\n      <Enabled>true</Enabled>\r\n    </TimeTrigger>\r\n  </Triggers>\r\n  <Settings>\r\n    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>\r\n    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>\r\n    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>\r\n    <AllowHardTerminate>true</AllowHardTerminate>\r\n    <StartWhenAvailable>false</StartWhenAvailable>\r\n    <RunOnlyIfNetworkAvailable>false</RunOnlyIfNetworkAvailable>\r\n    <IdleSettings>\r\n      <Duration>PT10M</Duration>\r\n      <WaitTimeout>PT1H</WaitTimeout>\r\n      <StopOnIdleEnd>true</StopOnIdleEnd>\r\n      <RestartOnIdle>false</RestartOnIdle>\r\n    </IdleSettings>\r\n    <AllowStartOnDemand>true</AllowStartOnDemand>\r\n    <Enabled>true</Enabled>\r\n    <Hidden>false</Hidden>\r\n    <RunOnlyIfIdle>false</RunOnlyIfIdle>\r\n    <DisallowStartOnRemoteAppSession>false</DisallowStartOnRemoteAppSession>\r\n    <UseUnifiedSchedulingEngine>true</UseUnifiedSchedulingEngine>\r\n    <WakeToRun>false</WakeToRun>\r\n    <ExecutionTimeLimit>PT72H</ExecutionTimeLimit>\r\n    <Priority>7</Priority>\r\n  </Settings>\r\n  <Actions Context=\"Author\">\r\n    <Exec>\r\n      <Command>C:\\Program Files\\Level\\level.exe</Command>\r\n      <Arguments>--check-service</Arguments>\r\n    </Exec>\r\n  </Actions>\r\n  <Principals>\r\n    <Principal id=\"Author\">\r\n      <UserId>system</UserId>\r\n      <LogonType>InteractiveToken</LogonType>\r\n      <RunLevel>LeastPrivilege</RunLevel>\r\n    </Principal>\r\n  </Principals>\r\n</Task>"
+            - "@Name": ClientProcessStartKey
+              "#text": ref.client_process_start_key
+            - "@Name": ClientProcessId
+              "#text": ref.client_process_id
+            - "@Name": ParentProcessId
+              "#text": ref.parent_process_id
+            - "@Name": RpcCallClientLocality
+              "#text": "0"
+            - "@Name": FQDN
+              "#text": ref.computer
