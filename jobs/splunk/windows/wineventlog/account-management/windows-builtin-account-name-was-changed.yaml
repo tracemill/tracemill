@@ -1,0 +1,48 @@
+type: job
+name: Windows Builtin Account Name Was Changed
+detection:
+  source: escu
+  name: "ESCU - Windows Builtin Account Name Was Changed - Rule"
+  id: 65e6e8b9-c68c-460f-beb8-48cfe91b4d21
+description: |
+  Validates detection of a built-in account being renamed. Security EID 4781 (The name of an account was changed) records an account, for example the computer's own account acting as SYSTEM, changing the name of an account whose SID ends in a reserved relative ID from 500 to 504, for example 500, the built-in Administrator account, with the target's old and new names and its domain. The event records the rename, not what the account is used for afterwards.
+mitre:
+  tactics: [defense-evasion, persistence, privilege-escalation, initial-access]
+  techniques: [T1078.003, T1036.010]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  host_short:         gen.hostname(class=windows-server)
+  host_short_upper:   fn.upper(ref.host_short)
+  computer:           "${ref.host_short_upper}.${ref.domain_fqdn}"
+  sid_a:              gen.int(min=1000000000, max=4294967295)
+  sid_b:              gen.int(min=1000000000, max=4294967295)
+  sid_c:              gen.int(min=100000000, max=999999999)
+  target_sid:         "S-1-5-21-${ref.sid_a}-${ref.sid_b}-${ref.sid_c}-500"
+  old_name:           gen.username()
+  new_name:           gen.regex(pattern=[a-z]{4})
+  correlation:        {}
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/account-management/account-name-changed
+    bindings:
+      computer:         ref.computer
+      provider_guid:    "{54849625-5478-4994-A5BA-3E3B0328C30D}"
+      correlation:      ref.correlation
+      old_name:         ref.old_name
+      new_name:         ref.new_name
+      target_domain:    ref.domain_short_lower
+      target_sid:       ref.target_sid
+      subject_user:     "${ref.host_short_upper}$"
+      subject_domain:   ref.domain_short_lower
+      subject_sid:      S-1-5-18
+      subject_logon_id: "0x3e7"
+    expectation:
+      expected: alert
+      summary: "The computer's own account renames the built-in Administrator account (relative ID 500)"
+      mitre:
+        tactics: [persistence, privilege-escalation]
+        techniques: [T1098]
