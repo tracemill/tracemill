@@ -224,7 +224,8 @@ event-category level groups related events together:
 | `windows/sysmon` | `clipboard-change` | EID 24 |
 | `windows/sysmon` | `file-executable-detected` | EID 29 |
 | `windows/powershell` | `script-block` | 4104 |
-| `windows/wineventlog` | `account-management` | 4720, 4722, 4725–4728, 4731–4733, 4738, 4794 |
+| `windows/wineventlog` | `account-management` | 4720, 4722–4728, 4731–4733, 4738, 4741, 4742, 4781, 4794, 4798 |
+| `windows/wineventlog` | `directory-service-changes` | 5136, 5137 |
 | `windows/wineventlog` | `logon` | 4624, 4625, 4634, 4647, 4648 |
 | `windows/wineventlog` | `process-tracking` | 4688, 4689 |
 | `windows/wineventlog` | `privilege-use` | 4672, 4673 |
