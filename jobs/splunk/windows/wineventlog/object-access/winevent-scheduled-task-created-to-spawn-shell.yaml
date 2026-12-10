@@ -1,0 +1,36 @@
+type: job
+name: WinEvent Scheduled Task Created to Spawn Shell
+detection:
+  source: escu
+  name: "ESCU - WinEvent Scheduled Task Created to Spawn Shell - Rule"
+  id: 203ef0ea-9bd8-11eb-8201-acde48001122
+description: |
+  Validates detection of a scheduled task registered to run a command shell. Security EID 4698 (A scheduled task was created) records a domain account registering a task, for example \OneLinerTestTask5, with a logon trigger and an action that runs a shell program, for example c:\\temp\\cmd.exe. The event records the registration, not whether the task later ran.
+
+mitre:
+  tactics: [execution, persistence, privilege-escalation]
+  techniques: [T1053.005]
+
+state:
+  domain_short: CORP
+  domain_tld:   local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:  "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:     gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  subject_user: Administrator
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/object-access/scheduled-task-created-logon-trigger
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+      subject_user: ref.subject_user
+      task_name:    '\OneLinerTestTask5'
+      command:      'c:\\temp\\cmd.exe'
+    expectation:
+      expected: alert
+      summary: "A domain account registers a logon-triggered task whose action runs cmd.exe"
+      mitre:
+        tactics: [execution, persistence, privilege-escalation]
+        techniques: [T1053.005]
