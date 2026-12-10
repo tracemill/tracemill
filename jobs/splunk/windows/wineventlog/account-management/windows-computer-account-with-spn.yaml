@@ -1,0 +1,20 @@
+type: job
+name: Windows Computer Account With SPN
+detection:
+  source: escu
+  name: "ESCU - Windows Computer Account With SPN - Rule"
+  id: 9a3e57e7-33f4-470e-b25d-165baa6e8357
+description: |
+  Validates detection of a computer account created as a workstation trust account with HOST/ or RestrictedKrbHost/ service principal names. Windows Security EID 4741 (A computer account was created) records the creating account, for example a domain account, and the new computer account, for example a workstation name ending in $, with the Workstation Trust Account flag (0x80) and service principal names, for example HOST/ and RestrictedKrbHost/ entries for its short and fully qualified host names. The event records the account's creation, not any later use of the account.
+mitre:
+  tactics: [credential-access]
+  techniques: [T1558]
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/account-management/computer-account-created
+    expectation:
+      expected: alert
+      summary: "A domain account creates a workstation trust computer account with HOST/ and RestrictedKrbHost/ service principal names"
+      mitre:
+        tactics: [persistence]
+        techniques: [T1136.002]
