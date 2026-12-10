@@ -1,0 +1,36 @@
+type: job
+name: Windows Modify Registry to Add or Modify Firewall Rule
+detection:
+  source: escu
+  name: "ESCU - Windows Modify Registry to Add or Modify Firewall Rule - Rule"
+  id: 43254751-e2ce-409a-b6b4-4f851e8dcc26
+description: |
+  Validates detection of a Windows Firewall rule being written through the
+  registry. Sysmon EID 13 (RegistryEvent value-set) records a process, for
+  example svchost.exe, writing a firewall rule value under the SharedAccess
+  FirewallRules registry key, for example a value defining an enabled
+  inbound allow rule for a program.
+
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1112]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/registry/firewall-rule-value-set
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "svchost.exe writes a rule value under the SharedAccess FirewallRules registry key"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1112]
