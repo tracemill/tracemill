@@ -1,0 +1,29 @@
+type: job
+name: Windows Hosts File Access
+detection:
+  source: escu
+  name: "ESCU - Windows Hosts File Access - Rule"
+  id: b34bcf35-5380-4b00-b208-5531303fb751
+description: |
+  Validates detection of a process requesting access to the Windows hosts file. Windows Security EID 4663 (An attempt was made to access an object) records cmd.exe requesting WriteData and AppendData access to C:\Windows\System32\drivers\etc\hosts under a local account. The event records the access request, not what the process later writes to the file.
+
+mitre:
+  tactics: [discovery]
+  techniques: [T1012]
+
+state:
+  host_short: gen.hostname(class=windows-workstation)
+  computer:   fn.upper(ref.host_short)
+  user_name:  gen.username()
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/object-access/hosts-file-write-request
+    bindings:
+      computer:  ref.computer
+      user_name: ref.user_name
+    expectation:
+      expected: alert
+      summary: "cmd.exe requests WriteData and AppendData access to C:\\Windows\\System32\\drivers\\etc\\hosts"
+      mitre:
+        tactics: [impact]
+        techniques: [T1565.001]
