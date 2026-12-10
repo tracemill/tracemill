@@ -1,0 +1,61 @@
+type: job
+name: Remote Process Instantiation via WMI and PowerShell
+detection:
+  source: escu
+  name: "ESCU - Remote Process Instantiation via WMI and PowerShell - Rule"
+  id: 112638b4-4634-11ec-b9ab-3e22fbd008af
+description: |
+  Validates detection of a remote process start requested through WMI from
+  PowerShell. Sysmon EID 1 (Process Create) records cmd.exe starting
+  powershell.exe with an Invoke-WmiMethod command that names a remote host
+  with -CN and requests the Create method of the Win32_Process class
+  (`-Class Win32_Process -Name create`), with -ArgumentList giving the
+  command line to start. A benign control models a management agent, for
+  example the AWS Systems Manager agent worker, starting powershell.exe on
+  the same host with a registry query.
+mitre:
+  tactics: [execution]
+  techniques: [T1047]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  sysmon_pid:         gen.int(min=1000, max=2999)
+  sysmon_tid:         gen.int(min=1000, max=9999)
+  attack_record_id:   gen.int(min=5000, max=99999)
+  control_record_id:  gen.int(min=100000, max=199999)
+  control_pid:        gen.int(min=10000, max=14999)
+  control_parent_pid: gen.int(min=15000, max=19999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/powershell-invoke-wmimethod-remote-process-create
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      sysmon_pid:      ref.sysmon_pid
+      sysmon_tid:      ref.sysmon_tid
+      event_record_id: ref.attack_record_id
+    expectation:
+      expected: alert
+      summary: "PowerShell requests Win32_Process Create on the host given with -CN"
+      mitre:
+        tactics: [execution]
+        techniques: [T1047]
+
+  - scenario: scenarios/windows/sysmon/process-create/ssm-powershell-registry-query
+    bindings:
+      domain_short:      ref.domain_short
+      domain_tld:        ref.domain_tld
+      computer:          ref.computer
+      sysmon_pid:        ref.sysmon_pid
+      sysmon_tid:        ref.sysmon_tid
+      event_record_id:   ref.control_record_id
+      process_id:        ref.control_pid
+      parent_process_id: ref.control_parent_pid
+    expectation:
+      expected: none
+      summary: "A management agent runs a PowerShell registry query that calls no WMI method"
