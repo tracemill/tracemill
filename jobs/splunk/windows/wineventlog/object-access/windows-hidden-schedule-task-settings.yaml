@@ -1,0 +1,34 @@
+type: job
+name: Windows Hidden Schedule Task Settings
+detection:
+  source: escu
+  name: "ESCU - Windows Hidden Schedule Task Settings - Rule"
+  id: 0b730470-5fe8-4b13-93a7-fe0ad014d0cc
+description: |
+  Validates detection of a scheduled task registered with the Hidden setting enabled. Windows Security EID 4698 (A scheduled task was created) records a domain account registering a task whose XML sets Hidden to true, so the Task Scheduler console lists it only when hidden tasks are shown, with a repeating time trigger and an action that starts an executable under the user's local application data directory.
+
+mitre:
+  tactics: [execution, persistence, privilege-escalation]
+  techniques: [T1053]
+
+state:
+  domain_short:     CORP
+  domain_tld:       local
+  host_short:       gen.hostname(class=windows-server)
+  user_name:        gen.username()
+  attack_record_id: gen.int(min=200000, max=999999)
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/object-access/hidden-scheduled-task-registered
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      host_short:      ref.host_short
+      user_name:       ref.user_name
+      event_record_id: ref.attack_record_id
+    expectation:
+      expected: alert
+      summary: "A domain account registers a scheduled task whose XML sets Hidden to true"
+      mitre:
+        tactics: [execution, persistence, privilege-escalation]
+        techniques: [T1053]
