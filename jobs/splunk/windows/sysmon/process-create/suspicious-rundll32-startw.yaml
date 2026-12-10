@@ -1,0 +1,63 @@
+type: job
+name: Suspicious Rundll32 StartW
+detection:
+  source: escu
+  name: "ESCU - Suspicious Rundll32 StartW - Rule"
+  id: 9319dda5-73f2-4d43-a85a-67ce961bddb7
+description: |
+  Validates detection of rundll32.exe started to call the StartW export of a
+  DLL. Sysmon EID 1 (Process Create) records cmd.exe, running a /c command,
+  starting C:\Windows\System32\rundll32.exe with the command line
+  `c:\windows\system32\rundll32.exe  C:\payloads\beacon.dll,StartW`. A benign
+  control models the DCOM launcher starting rundll32.exe with a shell32.dll
+  export and -Embedding on the command line.
+
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1218.011]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  sysmon_pid:         gen.int(min=1000, max=2999)
+  sysmon_tid:         gen.int(min=1000, max=9999)
+  user_name:          Administrator
+  logon_guid_raw:     fn.upper(gen.uuid())
+  logon_id_hex:       gen.hex(len=5, case=lower)
+  attack_record_id:   gen.int(min=5000, max=99999)
+  control_record_id:  gen.int(min=100000, max=199999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/rundll32-startw-export
+    bindings:
+      domain_short:    ref.domain_short
+      computer:        ref.computer
+      sysmon_pid:      ref.sysmon_pid
+      sysmon_tid:      ref.sysmon_tid
+      user_name:       ref.user_name
+      logon_guid_raw:  ref.logon_guid_raw
+      logon_id_hex:    ref.logon_id_hex
+      event_record_id: ref.attack_record_id
+    expectation:
+      expected: alert
+      summary: "cmd.exe starts rundll32.exe calling the StartW export of a DLL"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1218.011]
+
+  - scenario: scenarios/windows/sysmon/process-create/rundll32-shell32-com-local-server
+    bindings:
+      domain_short:    ref.domain_short
+      computer:        ref.computer
+      sysmon_pid:      ref.sysmon_pid
+      sysmon_tid:      ref.sysmon_tid
+      user_name:       ref.user_name
+      logon_guid_raw:  ref.logon_guid_raw
+      logon_id_hex:    ref.logon_id_hex
+      event_record_id: ref.control_record_id
+    expectation:
+      expected: none
+      summary: "svchost.exe -k DcomLaunch starts rundll32.exe with shell32.dll,SHCreateLocalServerRunDll -Embedding"
