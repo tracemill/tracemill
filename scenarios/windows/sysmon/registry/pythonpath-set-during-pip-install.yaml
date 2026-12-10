@@ -1,0 +1,182 @@
+type: scenario
+description: |
+  A pip install command starts, and a different process later writes the
+  user's PYTHONPATH value under the same process ID. Sysmon EID 1 (Process
+  Create) records the base Python interpreter, for example python.exe under
+  the user's AppData\Local\Programs\Python\Python314, started by a virtual
+  environment's python.exe launcher, for example one in a redpy folder on the
+  user's Desktop, running pip's __pip-runner__.py with an install command for
+  setuptools into a pip-build-env directory under the user's Temp folder. Sysmon
+  EID 13 (RegistryEvent value-set) then records a different process (a
+  different process GUID) with the same process ID, for example
+  powershell.exe, writing the PYTHONPATH value under the user's
+  HKU\<SID>\Environment key with a directory in that environment's
+  Lib\site-packages, for example redpy_demo. Python inserts the directories in
+  PYTHONPATH ahead of its default module search path
+  (https://docs.python.org/3/using/cmdline.html#envvar-PYTHONPATH), so a
+  later interpreter that honors PYTHONPATH can search this directory before
+  its standard library directories. The events record the launch and the
+  write, not a later import.
+tags: [eid1, eid13]
+mitre:
+  tactics: [persistence, privilege-escalation, defense-evasion]
+  techniques: [T1574.007]
+
+state:
+  domain_short:        CORP
+  domain_tld:          local
+  domain_short_lower:  fn.lower(ref.domain_short)
+  domain_fqdn:         "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:            gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  sysmon_pid:          gen.int(min=1000, max=2999)
+  sysmon_tid:          gen.int(min=1000, max=9999)
+  user_name:           Administrator
+  user:                "${ref.domain_short}\\${ref.user_name}"
+  user_rid:            "500"
+  user_sid:            "S-1-5-21-111222333-444555666-777888999-${ref.user_rid}"
+  logon_guid_raw:      fn.upper(gen.uuid())
+  logon_guid:          "{${ref.logon_guid_raw}}"
+  logon_id_hex:        gen.hex(len=5, case=lower)
+  logon_id:            "0x${ref.logon_id_hex}"
+  process_guid_raw:    fn.upper(gen.uuid())
+  process_guid:        "{${ref.process_guid_raw}}"
+  # Both events carry one process ID under different process GUIDs, as captured.
+  process_id:          gen.int(min=3000, max=5999)
+  parent_guid_raw:     fn.upper(gen.uuid())
+  parent_process_guid: "{${ref.parent_guid_raw}}"
+  parent_process_id:   gen.int(min=6000, max=8999)
+  writer_guid_raw:     fn.upper(gen.uuid())
+  writer_process_guid: "{${ref.writer_guid_raw}}"
+  process_record_id:   gen.int(min=5000, max=499999)
+  registry_record_id:  gen.int(min=500000, max=999999)
+  image:               "C:\\Users\\${ref.user_name}\\AppData\\Local\\Programs\\Python\\Python314\\python.exe"
+  venv_dir:            "C:\\Users\\${ref.user_name}\\Desktop\\redpy"
+  parent_image:        "${ref.venv_dir}\\Scripts\\python.exe"
+  command_line:        "${ref.parent_image} ${ref.venv_dir}\\Lib\\site-packages\\pip\\__pip-runner__.py install --ignore-installed --no-user --prefix C:\\Users\\${ref.user_name}\\AppData\\Local\\Temp\\2\\pip-build-env-bdqrqxas\\overlay --no-warn-script-location --disable-pip-version-check --no-compile --target \"\" --no-binary :none: --only-binary :none: -i https://pypi.org/simple -- setuptools>=40.8.0"
+  current_directory:   "${ref.venv_dir}\\"
+  writer_image:        "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+  target_object:       "HKU\\${ref.user_sid}\\Environment\\PYTHONPATH"
+  package_dir_name:    redpy_demo
+  details:             "${ref.venv_dir}\\Lib\\site-packages\\${ref.package_dir_name}"
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Sysmon
+            "@Guid": "{5770385f-c22a-43e0-bf4c-06f5698ffbd9}"
+          EventID: 1
+          Version: 5
+          Level: 4
+          Task: 1
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.process_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_tid
+          Channel: Microsoft-Windows-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.process_guid
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": Image
+              "#text": ref.image
+            - "@Name": FileVersion
+              "#text": "3.14.6"
+            - "@Name": Description
+              "#text": Python
+            - "@Name": Product
+              "#text": Python
+            - "@Name": Company
+              "#text": Python Software Foundation
+            - "@Name": OriginalFileName
+              "#text": python.exe
+            - "@Name": CommandLine
+              "#text": ref.command_line
+            - "@Name": CurrentDirectory
+              "#text": ref.current_directory
+            - "@Name": User
+              "#text": ref.user
+            - "@Name": LogonGuid
+              "#text": ref.logon_guid
+            - "@Name": LogonId
+              "#text": ref.logon_id
+            - "@Name": TerminalSessionId
+              "#text": "2"
+            - "@Name": IntegrityLevel
+              "#text": High
+            - "@Name": Hashes
+              "#text": "MD5=5AF6D8DFE0F5B64C65EDA60D23C2C199,SHA256=03168C01B7B7491423350E82C26FEE71F35B43694D1319D3C668BDA6903A0C38,IMPHASH=A0FAD384DB41CC8B86FA51996BB88AC7"
+            - "@Name": ParentProcessGuid
+              "#text": ref.parent_process_guid
+            - "@Name": ParentProcessId
+              "#text": ref.parent_process_id
+            - "@Name": ParentImage
+              "#text": ref.parent_image
+            - "@Name": ParentCommandLine
+              "#text": ref.command_line
+            - "@Name": ParentUser
+              "#text": ref.user
+
+  - wait:
+      duration: "27s"
+
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Sysmon
+            "@Guid": "{5770385f-c22a-43e0-bf4c-06f5698ffbd9}"
+          EventID: 13
+          Version: 2
+          Level: 4
+          Task: 13
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.registry_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_tid
+          Channel: Microsoft-Windows-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": EventType
+              "#text": SetValue
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.writer_process_guid
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": Image
+              "#text": ref.writer_image
+            - "@Name": TargetObject
+              "#text": ref.target_object
+            - "@Name": Details
+              "#text": ref.details
+            - "@Name": User
+              "#text": ref.user
