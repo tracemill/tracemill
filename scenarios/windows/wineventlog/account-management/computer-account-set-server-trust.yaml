@@ -1,0 +1,117 @@
+type: scenario
+description: |
+  A computer account is changed to a server trust account. Windows Security EID 4742 (A computer account was changed) records a domain account, for example the domain's built-in Administrator account (RID 500), changing another computer account's User Account Control flags from Workstation Trust Account (OldUacValue 0x80, %%2055 'Workstation Trust Account' - Disabled) to Server Trust Account (NewUacValue 0x100, %%2088 'Server Trust Account' - Enabled), with its PrimaryGroupId set to 516 (Domain Controllers). The event records the account change, not whether the host then acts as a domain controller.
+tags: [eid4742]
+mitre:
+  tactics: [persistence, privilege-escalation]
+  techniques: [T1098]
+
+state:
+  domain_short:        CORP
+  domain_tld:          local
+  domain_short_lower:  fn.lower(ref.domain_short)
+  domain_fqdn:         "${ref.domain_short_lower}.${ref.domain_tld}"
+  host_short:          gen.hostname(class=windows-server)
+  host_upper:          fn.upper(ref.host_short)
+  computer:            "${ref.host_upper}.${ref.domain_fqdn}"
+  sid_a:               gen.int(min=10000000, max=4294967295)
+  sid_b:               gen.int(min=1000000000, max=4294967295)
+  sid_c:               gen.int(min=100000000, max=4294967295)
+  domain_sid:          "S-1-5-21-${ref.sid_a}-${ref.sid_b}-${ref.sid_c}"
+  target_host:         gen.hostname(class=windows-workstation)
+  target_host_lower:   fn.lower(ref.target_host)
+  target_machine:      "${ref.target_host_lower}$"
+  target_rid:          gen.int(min=1100, max=9999)
+  target_sid:          "${ref.domain_sid}-${ref.target_rid}"
+  subject_user:        fn.lower(gen.username())
+  subject_rid:         500
+  subject_user_sid:    "${ref.domain_sid}-${ref.subject_rid}"
+  subject_logon_id:    gen.regex(pattern=0x1[0-9a-f]{6})
+  lsa_pid:             gen.int(min=500, max=900)
+  lsa_tid:             gen.int(min=1000, max=8000)
+  event_record_id:     gen.int(min=100000, max=999999)
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Security-Auditing
+            "@Guid": "{54849625-5478-4994-A5BA-3E3B0328C30D}"
+          EventID: 4742
+          Version: 0
+          Level: 0
+          Task: 13825
+          Opcode: 0
+          Keywords: "0x8020000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.lsa_pid
+            "@ThreadID": ref.lsa_tid
+          Channel: Security
+          Computer: ref.computer
+          Security: {}
+        EventData:
+          Data:
+            - "@Name": ComputerAccountChange
+              "#text": "-"
+            - "@Name": TargetUserName
+              "#text": ref.target_machine
+            - "@Name": TargetDomainName
+              "#text": ref.domain_short
+            - "@Name": TargetSid
+              "#text": ref.target_sid
+            - "@Name": SubjectUserSid
+              "#text": ref.subject_user_sid
+            - "@Name": SubjectUserName
+              "#text": ref.subject_user
+            - "@Name": SubjectDomainName
+              "#text": ref.domain_short
+            - "@Name": SubjectLogonId
+              "#text": ref.subject_logon_id
+            - "@Name": PrivilegeList
+              "#text": "-"
+            - "@Name": SamAccountName
+              "#text": "-"
+            - "@Name": DisplayName
+              "#text": "-"
+            - "@Name": UserPrincipalName
+              "#text": "-"
+            - "@Name": HomeDirectory
+              "#text": "-"
+            - "@Name": HomePath
+              "#text": "-"
+            - "@Name": ScriptPath
+              "#text": "-"
+            - "@Name": ProfilePath
+              "#text": "-"
+            - "@Name": UserWorkstations
+              "#text": "-"
+            - "@Name": PasswordLastSet
+              "#text": "-"
+            - "@Name": AccountExpires
+              "#text": "-"
+            - "@Name": PrimaryGroupId
+              "#text": "516"
+            - "@Name": AllowedToDelegateTo
+              "#text": "-"
+            - "@Name": OldUacValue
+              "#text": "0x80"
+            - "@Name": NewUacValue
+              "#text": "0x100"
+            - "@Name": UserAccountControl
+              "#text": "\r\n\t\t%%2055\r\n\t\t%%2088"
+            - "@Name": UserParameters
+              "#text": "-"
+            - "@Name": SidHistory
+              "#text": "-"
+            - "@Name": LogonHours
+              "#text": "-"
+            - "@Name": DnsHostName
+              "#text": "-"
+            - "@Name": ServicePrincipalNames
+              "#text": "-"
