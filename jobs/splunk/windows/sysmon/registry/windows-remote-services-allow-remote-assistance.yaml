@@ -5,13 +5,12 @@ detection:
   name: "ESCU - Windows Remote Services Allow Remote Assistance - Rule"
   id: 9bce3a97-bc97-4e89-a1aa-ead151c82fbb
 description: |
-  Validates detection of a process setting the local registry value that
-  allows Remote Assistance requests. Sysmon EID 13 (RegistryEvent
-  value-set) records a process, for example C:\Windows\SysWOW64\reg.exe,
-  setting the fAllowToGetHelp DWORD under
-  HKLM\System\CurrentControlSet\Control\Terminal Server to 1. Windows reads
-  1 as letting a user of the host request Remote Assistance, unless a Group
-  Policy setting for Solicited Remote Assistance takes precedence.
+  Validates detection of a process setting the fAllowToGetHelp value under
+  the Terminal Server key to 1. Sysmon EID 13 (RegistryEvent value-set)
+  records a process, for example C:\Windows\SysWOW64\reg.exe, setting the
+  fAllowToGetHelp DWORD under
+  HKLM\System\CurrentControlSet\Control\Terminal Server to 1. The event is
+  evidence of the value write, not of any Remote Assistance session.
 tags: [azorult]
 
 mitre:
