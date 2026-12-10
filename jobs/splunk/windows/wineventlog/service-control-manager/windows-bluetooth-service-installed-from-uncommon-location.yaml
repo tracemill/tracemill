@@ -1,0 +1,47 @@
+type: job
+name: Windows Bluetooth Service Installed From Uncommon Location
+detection:
+  source: escu
+  name: "ESCU - Windows Bluetooth Service Installed From Uncommon Location - Rule"
+  id: f12b81e6-2fa2-48e0-95cd-f5f7e4d9ac89
+description: |
+  Validates detection of a Windows service installed with a Bluetooth-related name and a binary under a user profile. System EID 7045 (Service Control Manager) records the service name, for example Bluetooth Service, with its configured binary path, for example BluetoothService.exe in the AppData\Roaming\Bluetooth directory of a user profile, and its configured service type, start type and account, for example a demand-start user mode service under LocalSystem. The event records the installation, not the service starting.
+
+mitre:
+  tactics: [persistence, privilege-escalation, defense-evasion]
+  techniques: [T1543.003, T1036]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  user_name:          gen.username()
+  sid_a:              gen.int(min=100000000, max=2147483647)
+  sid_b:              gen.int(min=100000000, max=2147483647)
+  sid_c:              gen.int(min=1000000000, max=4294967295)
+  user_sid:           "S-1-5-21-${ref.sid_a}-${ref.sid_b}-${ref.sid_c}-500"
+  scm_tid:            gen.int(min=4000, max=9999)
+  event_record_id:    gen.int(min=100000, max=999999)
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/service-control-manager/service-installed
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      user_sid:        ref.user_sid
+      scm_tid:         ref.scm_tid
+      event_record_id: ref.event_record_id
+      service_name:    Bluetooth Service
+      image_path:      "C:\\Users\\${ref.user_name}\\AppData\\Roaming\\Bluetooth\\BluetoothService.exe"
+      service_type:    user mode service
+      start_type:      demand start
+      account_name:    LocalSystem
+    expectation:
+      expected: alert
+      summary: "A service named Bluetooth Service is installed with a binary under AppData\\Roaming\\Bluetooth"
+      mitre:
+        tactics: [persistence, privilege-escalation, execution]
+        techniques: [T1543.003, T1569.002]
