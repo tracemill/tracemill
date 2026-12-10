@@ -30,7 +30,7 @@ workloads:
       event_record_id: ref.attack_record_id
     expectation:
       expected: alert
-      summary: "A domain account registers the scheduled task \\WallPaperChangeApp running calc.exe"
+      summary: "A domain account registers the scheduled task \\WallPaperChangeApp with calc.exe as its configured action"
       mitre:
         tactics: [execution, persistence, privilege-escalation]
         techniques: [T1053.005]
