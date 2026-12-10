@@ -1,0 +1,40 @@
+type: job
+name: Process Kill Base On File Path
+detection:
+  source: escu
+  name: "ESCU - Process Kill Base On File Path - Rule"
+  id: 5ffaa42c-acdb-11eb-9ad3-acde48001122
+description: |
+  Validates detection of a wmic request to terminate processes by executable
+  path. Sysmon EID 1 (Process Create) records cmd.exe, running a batch file,
+  starting WMIC.exe with a `process where ExecutablePath='<path>' delete`
+  command line. The event records the command, not whether a matching
+  process was running or was ended. A benign control models a management
+  agent running a wmic operating system query with the built-in list format.
+
+tags: [xmrig]
+mitre:
+  tactics: [defense-impairment]
+  techniques: [T1685]
+
+state:
+  attack_record_id:  gen.int(min=5000, max=99999)
+  control_record_id: gen.int(min=100000, max=199999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/wmic-process-delete-by-executable-path
+    bindings:
+      record_id: ref.attack_record_id
+    expectation:
+      expected: alert
+      summary: "wmic.exe starts with process where ExecutablePath='<path>' delete"
+      mitre:
+        tactics: [defense-impairment]
+        techniques: [T1685]
+
+  - scenario: scenarios/windows/sysmon/process-create/agent-wmic-os-query-builtin-format
+    bindings:
+      event_record_id: ref.control_record_id
+    expectation:
+      expected: none
+      summary: "wmic.exe runs os get with /format:list, naming no process, executable path or delete verb"
