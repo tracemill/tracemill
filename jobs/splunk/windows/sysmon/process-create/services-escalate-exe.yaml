@@ -1,0 +1,51 @@
+type: job
+name: Services Escalate Exe
+detection:
+  source: escu
+  name: "ESCU - Services Escalate Exe - Rule"
+  id: c448488c-b7ec-11eb-8253-acde48001122
+description: |
+  Validates detection of a service started from the ADMIN$ administrative
+  share. Sysmon EID 1 (Process Create) records services.exe starting an
+  executable by its UNC path on the loopback address, for example
+  \\127.0.0.1\ADMIN$\dcf35e4.exe, as NT AUTHORITY\SYSTEM at System
+  integrity. A benign control models services.exe starting svchost.exe from
+  C:\Windows\System32 for a service group, for example WerSvcGroup.
+tags: [cobalt-strike]
+mitre:
+  tactics: [privilege-escalation, defense-evasion]
+  techniques: [T1548]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  control_computer:   gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  attack_record_id:   gen.int(min=5000, max=99999)
+  control_record_id:  gen.int(min=100000, max=199999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/service-starts-admin-share-exe
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      event_record_id: ref.attack_record_id
+    expectation:
+      expected: alert
+      summary: "services.exe starts \\\\127.0.0.1\\ADMIN$\\dcf35e4.exe"
+      mitre:
+        tactics: [execution]
+        techniques: [T1569.002]
+
+  - scenario: scenarios/windows/sysmon/process-create/service-host-started-by-services
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.control_computer
+      event_record_id: ref.control_record_id
+    expectation:
+      expected: none
+      summary: "services.exe starts svchost.exe -k WerSvcGroup"
