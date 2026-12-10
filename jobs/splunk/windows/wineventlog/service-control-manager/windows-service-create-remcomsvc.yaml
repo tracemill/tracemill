@@ -1,0 +1,45 @@
+type: job
+name: Windows Service Create RemComSvc
+detection:
+  source: escu
+  name: "ESCU - Windows Service Create RemComSvc - Rule"
+  id: 0be4b5d6-c449-4084-b945-2392b519c33b
+description: |
+  Validates detection of a Windows service installed under the name RemCom Service. System EID 7045 (Service Control Manager) records the service name with its configured binary path, for example %SystemRoot%\system32\RemComSvc.exe, and its configured account, for example LocalSystem. The event records the installation, not which process requested it or the service starting.
+tags: [remcom]
+
+mitre:
+  tactics: [persistence, privilege-escalation]
+  techniques: [T1543.003]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  sid_a:              gen.int(min=1000000000, max=4294967295)
+  sid_b:              gen.int(min=1000000000, max=4294967295)
+  sid_c:              gen.int(min=1000000000, max=4294967295)
+  user_sid:           "S-1-5-21-${ref.sid_a}-${ref.sid_b}-${ref.sid_c}-500"
+  event_record_id:    gen.int(min=100000, max=999999)
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/service-control-manager/service-installed
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      user_sid:        ref.user_sid
+      event_record_id: ref.event_record_id
+      service_name:    RemCom Service
+      image_path:      "%SystemRoot%\\system32\\RemComSvc.exe"
+      service_type:    user mode service
+      start_type:      demand start
+      account_name:    LocalSystem
+    expectation:
+      expected: alert
+      summary: "The service RemCom Service is installed"
+      mitre:
+        tactics: [persistence, privilege-escalation, execution]
+        techniques: [T1543.003, T1569.002]
