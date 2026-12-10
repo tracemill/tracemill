@@ -5,7 +5,7 @@ detection:
   name: "ESCU - Non Chrome Process Accessing Chrome Default Dir - Rule"
   id: 81263de4-160a-11ec-944f-acde48001122
 description: |
-  Validates detection of a process other than Chrome requesting access to the Chrome Default profile. Windows Security EID 4663 (An attempt was made to access an object) records a process, for example an executable in C:\Temp, requesting ReadData (AccessMask 0x1) on a file under AppData\Local\Google\Chrome\User Data\Default, for example Login Data, which holds the saved passwords. The event records the access request, not whether the process read or decrypted the saved passwords.
+  Validates detection of a process requesting access to the Chrome Default profile when its executable path does not end in \chrome.exe, \explorer.exe or \dllhost.exe and does not contain sql. Windows Security EID 4663 (An attempt was made to access an object) records a process, for example an executable in C:\Temp, requesting ReadData (AccessMask 0x1) on a file under AppData\Local\Google\Chrome\User Data\Default, for example Login Data, which holds the saved passwords. The event records the access request, not whether the process read or decrypted the saved passwords.
 
 tags: [snake-keylogger]
 mitre:
