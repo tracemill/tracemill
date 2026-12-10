@@ -5,7 +5,7 @@ detection:
   name: "ESCU - Windows Unusual FileZilla XML Config Access - Rule"
   id: 47dc0426-cbe4-4253-8b86-1a983c3f9951
 description: |
-  Validates detection of a process other than the FileZilla client or OneDrive requesting access to a FileZilla configuration file. Windows Security EID 4663 (An attempt was made to access an object) records a process, for example C:\Windows\System32\cmd.exe, requesting ReadData (AccessMask 0x1) on a File object under AppData\Roaming\FileZilla in the user's profile, for example recentservers.xml. The event records the access request, not what the process did with the file's contents.
+  Validates detection of access to FileZilla's recentservers.xml or sitemanager.xml by a process outside the excluded FileZilla FTP Client and Microsoft OneDrive installation paths under C:\Program Files and C:\Program Files (x86). Windows Security EID 4663 (An attempt was made to access an object) records a process, for example C:\Windows\System32\cmd.exe, requesting ReadData (AccessMask 0x1) on a File object under AppData\Roaming\FileZilla in the user's profile, for example recentservers.xml. The event records the access request, not what the process did with the file's contents.
 mitre:
   tactics: [credential-access]
   techniques: [T1552.001]
