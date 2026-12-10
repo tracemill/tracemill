@@ -1,0 +1,35 @@
+type: job
+name: Windows Scheduled Tasks for CompMgmtLauncher or Eventvwr
+detection:
+  source: escu
+  name: "ESCU - Windows Scheduled Tasks for CompMgmtLauncher or Eventvwr - Rule"
+  id: feb43b86-8c38-46cd-865e-20ce8a96c26c
+description: |
+  Validates detection of a scheduled task registered to start the Computer Management launcher.
+  Windows Security EID 4698 (A scheduled task was created) records an account registering the task \CompMgmtLauncher, whose task XML runs C:\Windows\System32\CompMgmtLauncher.exe at logon with the highest available privileges.
+
+mitre:
+  tactics: [execution, persistence, privilege-escalation]
+  techniques: [T1053]
+
+state:
+  domain_short:     CORP
+  domain_tld:       local
+  host_short:       gen.hostname(class=windows-server)
+  user_name:        gen.username()
+  attack_record_id: gen.int(min=200000, max=999999)
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/object-access/scheduled-task-compmgmtlauncher-at-logon
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      host_short:      ref.host_short
+      user_name:       ref.user_name
+      event_record_id: ref.attack_record_id
+    expectation:
+      expected: alert
+      summary: "A scheduled task whose action runs CompMgmtLauncher.exe at logon is registered"
+      mitre:
+        tactics: [execution, persistence, privilege-escalation]
+        techniques: [T1053]
