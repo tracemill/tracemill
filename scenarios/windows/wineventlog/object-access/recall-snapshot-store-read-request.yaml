@@ -1,0 +1,81 @@
+type: scenario
+description: |
+  A process requests read access to a file in the Windows Recall snapshot store. Windows Security EID 4663 (An attempt was made to access an object) records a process, for example python.exe under the user's AppData\Local\Programs\Python folder, requesting ReadData (or ListDirectory) access, AccessList %%4416 with AccessMask 0x1, on a File object under the user's AppData\Local\CoreAIPlatform.00\UKP directory, for example a file in its ImageStore folder. The requesting process is not one of the Windows AI host processes (aihost.exe or aixhost.exe). Windows logs the event only when file system auditing is enabled and the effective audit policy covers ReadData for this account on the file. The event records the access request, not whether any snapshot data was read or copied.
+tags: [eid4663]
+mitre:
+  tactics: [collection, execution]
+  techniques: [T1119, T1059]
+
+state:
+  host_short:        gen.hostname(class=windows-workstation)
+  computer:          fn.lower(ref.host_short)
+  user_name:         gen.username()
+  sid_a:             gen.int(min=1000000000, max=4294967295)
+  sid_b:             gen.int(min=1000000000, max=4294967295)
+  sid_c:             gen.int(min=1000000000, max=4294967295)
+  user_sid:          "S-1-5-21-${ref.sid_a}-${ref.sid_b}-${ref.sid_c}-500"
+  profile_dir:       "C:\\Users\\${ref.user_name}"
+  ukp_guid_raw:      fn.upper(gen.uuid())
+  image_id:          gen.uuid()
+  object_relpath:    "AppData\\Local\\CoreAIPlatform.00\\UKP\\{${ref.ukp_guid_raw}}\\ImageStore\\${ref.image_id}"
+  object_name:       "${ref.profile_dir}\\${ref.object_relpath}"
+  process_relpath:   "AppData\\Local\\Programs\\Python\\Python312\\python.exe"
+  process_name:      "${ref.profile_dir}\\${ref.process_relpath}"
+  logon_id:          gen.regex(pattern=0x[1-9a-f][0-9a-f]{4})
+  handle_id:         gen.regex(pattern=0x[1-9a-f][0-9a-f][048c])
+  process_id:        gen.regex(pattern=0x[1-9a-f][0-9a-f]{2}[048c])
+  event_record_id:   gen.int(min=5000, max=9999999)
+  thread_id:         gen.int(min=100, max=9999)
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Security-Auditing
+            "@Guid": "{54849625-5478-4994-A5BA-3E3B0328C30D}"
+          EventID: 4663
+          Version: 1
+          Level: 0
+          Task: 12800
+          Opcode: 0
+          Keywords: "0x8020000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": 4
+            "@ThreadID": ref.thread_id
+          Channel: Security
+          Computer: ref.computer
+          Security: {}
+        EventData:
+          Data:
+            - "@Name": SubjectUserSid
+              "#text": ref.user_sid
+            - "@Name": SubjectUserName
+              "#text": ref.user_name
+            - "@Name": SubjectDomainName
+              "#text": ref.computer
+            - "@Name": SubjectLogonId
+              "#text": ref.logon_id
+            - "@Name": ObjectServer
+              "#text": Security
+            - "@Name": ObjectType
+              "#text": File
+            - "@Name": ObjectName
+              "#text": ref.object_name
+            - "@Name": HandleId
+              "#text": ref.handle_id
+            - "@Name": AccessList
+              "#text": "%%4416\r\n\t\t\t\t"
+            - "@Name": AccessMask
+              "#text": "0x1"
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": ProcessName
+              "#text": ref.process_name
+            - "@Name": ResourceAttributes
+              "#text": "S:AI"
