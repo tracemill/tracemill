@@ -5,7 +5,7 @@ detection:
   name: "ESCU - WinEvent Scheduled Task Created Within Public Path - Rule"
   id: 5d9c6eee-988c-11eb-8253-acde48001122
 description: |
-  Validates detection of a scheduled task registered to run a program from a user-writable directory. Security EID 4698 (A scheduled task was created) records a domain account registering a task, for example \OneLinerTestTask5, with a logon trigger and an action that runs a program from a temp directory, for example c:\\temp\\cmd.exe. The event records the registration, not whether the task later ran.
+  Validates detection of a scheduled task registered to run a program from a temp directory. Security EID 4698 (A scheduled task was created) records a domain account registering a task, for example \OneLinerTestTask5, with a logon trigger and an action that runs a program, for example c:\\temp\\cmd.exe. The event records the registration, not whether the task later ran.
 
 mitre:
   tactics: [execution, persistence, privilege-escalation]
