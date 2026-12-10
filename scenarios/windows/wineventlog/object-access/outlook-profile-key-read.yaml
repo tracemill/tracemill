@@ -13,8 +13,7 @@ state:
   domain_fqdn:         "${ref.domain_short_lower}.${ref.domain_tld}"
   computer:            gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
   user_name:           gen.username()
-  # The master carries the resolved DOMAIN\account form, not a raw SID, both
-  # as the subject and inside the user hive path.
+  # SubjectUserSid and the user hive path both use the resolved DOMAIN\account name.
   subject_sid:         "${ref.domain_short}\\${ref.user_name}"
   key_relpath:         "SOFTWARE\\Microsoft\\Office\\16.0\\Outlook\\Profiles\\Outlook\\9375CFF0413111d3B88A00104B2A6676"
   object_name:         "\\REGISTRY\\USER\\${ref.subject_sid}\\${ref.key_relpath}"
