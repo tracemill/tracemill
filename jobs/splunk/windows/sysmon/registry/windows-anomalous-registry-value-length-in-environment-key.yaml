@@ -1,0 +1,33 @@
+type: job
+name: Windows Anomalous Registry Value Length in Environment Key
+detection:
+  source: escu
+  name: "ESCU - Windows Anomalous Registry Value Length in Environment Key - Rule"
+  id: f5bde743-245a-4e1f-a152-3971cec6e9ef
+description: |
+  Validates detection of a long script stored in a user environment
+  variable. Sysmon EID 13 (RegistryEvent value-set) records a process, for
+  example C:\Windows\System32\WScript.exe, setting a string value, for example
+  INTERNAL_DB_CACHE, under the user's HKU\<SID>\Environment key to a block of
+  obfuscated PowerShell script text of nearly 20,000 characters. The event is
+  evidence of the value write, not of any process later reading or running
+  the text.
+tags: [vip-keylogger]
+
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1112]
+
+state:
+  host_short: gen.hostname(class=windows-workstation)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/registry/environment-key-script-value-set
+    bindings:
+      host_short: ref.host_short
+    expectation:
+      expected: alert
+      summary: "WScript.exe sets a user Environment value to a block of script text of nearly 20,000 characters"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1112, T1027.011]
