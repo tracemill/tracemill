@@ -1,6 +1,6 @@
 type: scenario
 description: |
-  An account deletes a user account. Security EID 4726 (A user account was deleted) records the account that made the change, for example a domain user, its logon ID, and the deleted account, for example a domain user account, with its domain and SID. The SubjectUserSid field carries a resolved DOMAIN\name value, for example CORP\jdoe, as a forwarder that resolves directory objects writes it. The event records the deletion, not why the account was removed or what it had access to.
+  An account deletes a user account. Security EID 4726 (A user account was deleted) records the account that made the change, for example a domain user, its logon ID, and the deleted account, for example a domain user account, with its domain and SID. The SubjectUserSid field contains an account name, for example CORP\jdoe. The event records the deletion, not why the account was removed or what it had access to.
 tags: [eid4726]
 mitre:
   tactics: [impact]
