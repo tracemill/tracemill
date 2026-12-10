@@ -33,7 +33,7 @@ workloads:
       expected: alert
       summary: "Edge starts with a PDF on a USB drive as its argument and the drive root as its working directory"
       mitre:
-        tactics: [initial-access, lateral-movement]
-        techniques: [T1200, T1091]
+        tactics: [initial-access]
+        techniques: [T1200]
       correlation:
         dest: ref.computer

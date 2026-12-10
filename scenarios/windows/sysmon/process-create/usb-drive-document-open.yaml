@@ -1,18 +1,19 @@
 type: scenario
 description: |
-  A USB storage device gets a drive letter and a user opens a document on
-  it. Sysmon EID 13 (RegistryEvent value-set) records WUDFHost.exe setting
+  WUDFHost writes a drive letter to a USB disk's FriendlyName value.
+  Explorer then starts Edge with a PDF path on that drive as its argument.
+  Sysmon EID 13 (RegistryEvent value-set) records WUDFHost.exe setting
   the FriendlyName value of the device's key under
   HKLM\SOFTWARE\Microsoft\Windows Portable Devices\Devices to the drive
   letter, for example D:\, for a USB mass-storage disk. Sysmon EID 1
   (Process Create) then records Explorer starting Microsoft Edge with a PDF
   file at the root of that drive as its argument and the drive root as its
-  working directory. The events record the drive letter assignment and the
-  launch, not what the document contains.
+  working directory. The events record the registry write and the launch,
+  not what the document contains.
 tags: [eid1, eid13]
 mitre:
-  tactics: [initial-access, lateral-movement]
-  techniques: [T1200, T1091]
+  tactics: [initial-access]
+  techniques: [T1200]
 
 state:
   domain_short:         CORP
@@ -42,8 +43,6 @@ state:
   parent_process_id:    gen.int(min=7000, max=9999)
 
 steps:
-  # No wait step: the rule joins the two events by host and drive letter;
-  # the captured minutes between them are environmental.
   - emit:
       event_type: windows.wineventlog@v1
       fields:
