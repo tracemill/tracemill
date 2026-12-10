@@ -6,8 +6,9 @@ detection:
   id: 2e768497-04e0-4188-b800-70dd2be0e30d
 description: |
   Validates detection of an explorer.exe process started by regsvr32.exe
-  writing several binary values with eight-character hexadecimal names under the user's
-  SOFTWARE\Microsoft hive. Sysmon EID 1 (Process Create) records the 32-bit
+  writing several binary values with eight-character hexadecimal names
+  beneath SOFTWARE\Microsoft in the user's registry hive. Sysmon EID 1
+  (Process Create) records the 32-bit
   regsvr32.exe, given a DLL name as its only argument, for example 7533.dll,
   starting C:\Windows\SysWOW64\explorer.exe, and Sysmon EID 13 (RegistryEvent
   value-set) records that same process setting binary values, for example

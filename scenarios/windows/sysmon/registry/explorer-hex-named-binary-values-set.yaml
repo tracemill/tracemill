@@ -1,8 +1,9 @@
 type: scenario
 description: |
   A 32-bit explorer.exe started by regsvr32.exe writes a series of binary
-  values with eight-character hexadecimal names under a key in the user's
-  HKU\<SID>\SOFTWARE\Microsoft hive. Sysmon EID 1 (Process Create) records
+  values with eight-character hexadecimal names under a key beneath
+  SOFTWARE\Microsoft in the user's registry hive. Sysmon EID 1 (Process
+  Create) records
   C:\Windows\SysWOW64\regsvr32.exe, given a DLL name as its only argument,
   for example 7533.dll, starting C:\Windows\SysWOW64\explorer.exe with its
   bare image path as the command line, at High integrity under a user
