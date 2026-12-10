@@ -1,0 +1,24 @@
+type: job
+name: Recursive Delete of Directory In Batch CMD
+detection:
+  source: escu
+  name: "ESCU - Recursive Delete of Directory In Batch CMD - Rule"
+  id: ba570b3a-d356-11eb-8358-acde48001122
+description: |
+  Validates detection of an attempt to delete a folder tree with
+  `rd /s /q`. Sysmon EID 1 (Process Create) records cscript.exe, running a
+  .js file, starting cmd.exe with a command line that runs rd /s /q on the
+  $Recycle.bin folder of a drive.
+
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1070.004]
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/cscript-cmd-rd-recycle-bin
+    expectation:
+      expected: alert
+      summary: "cscript.exe starts cmd.exe /c rd /s /q on the D: drive's $Recycle.bin folder"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1070.004]
