@@ -1,0 +1,20 @@
+type: job
+name: Windows Unusual Intelliform Storage Registry Access
+detection:
+  source: escu
+  name: "ESCU - Windows Unusual Intelliform Storage Registry Access - Rule"
+  id: 99d69078-7dae-4ffe-9f3d-063242772f5a
+description: |
+  Validates detection of a process whose executable path falls outside three specific Internet Explorer and COM Surrogate paths requesting access to the Internet Explorer IntelliForms storage key in the registry. Windows Security EID 4663 (An attempt was made to access an object) records a process, for example C:\Windows\System32\reg.exe, requesting Query key value access (AccessMask 0x1) on a key in the user's registry hive, for example SOFTWARE\Microsoft\Internet Explorer\IntelliForms\Storage2, a legacy Internet Explorer AutoComplete password store. The event records the access request, not which values the process read.
+mitre:
+  tactics: [credential-access]
+  techniques: [T1552.001]
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/object-access/intelliform-storage-key-read
+    expectation:
+      expected: alert
+      summary: "reg.exe requests Query key value access to the IntelliForms Storage2 key"
+      mitre:
+        tactics: [credential-access]
+        techniques: [T1552.002]
