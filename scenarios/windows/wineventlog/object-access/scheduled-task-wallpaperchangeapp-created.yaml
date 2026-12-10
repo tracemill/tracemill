@@ -1,6 +1,6 @@
 type: scenario
 description: |
-  A domain account registers a scheduled task named \WallPaperChangeApp that starts calc.exe once a day. Windows Security EID 4698 (A scheduled task was created) records the account registering the task \WallPaperChangeApp with a daily calendar trigger, the account itself as the principal with an interactive token and least privilege, and an action that runs calc.exe. The event records the task registration, not whether the task later ran.
+  A domain account registers a scheduled task named \WallPaperChangeApp with a daily trigger and calc.exe as its configured action. Windows Security EID 4698 (A scheduled task was created) records the account registering the task \WallPaperChangeApp with a daily calendar trigger, the account itself as the principal with an interactive token and least privilege, and an action that runs calc.exe. The event records the task registration, not whether the task later ran.
 tags: [eid4698]
 mitre:
   tactics: [execution, persistence, privilege-escalation]
