@@ -1,0 +1,84 @@
+type: scenario
+description: |
+  An account registers a scheduled task configured to start the Computer Management launcher at logon with the highest available privileges.
+  Windows Security EID 4698 (A scheduled task was created) records an account registering the task \CompMgmtLauncher through the Task Scheduler service.
+  The task XML carries a logon trigger, the HighestAvailable run level for that account, and one action whose command is C:\Windows\System32\CompMgmtLauncher.exe with no arguments.
+  The event also carries the process ID, parent process ID and process start key of the client that registered the task.
+  The event records the registration, not that the task ran or what the launcher started.
+tags: [eid4698, valleyrat]
+mitre:
+  tactics: [execution, persistence, privilege-escalation]
+  techniques: [T1053]
+
+state:
+  domain_short:             CORP
+  domain_tld:               local
+  domain_short_lower:       fn.lower(ref.domain_short)
+  domain_fqdn:              "${ref.domain_short_lower}.${ref.domain_tld}"
+  host_short:               gen.hostname(class=windows-server)
+  host_short_lower:         fn.lower(ref.host_short)
+  computer:                 "${ref.host_short_lower}.${ref.domain_fqdn}"
+  user_name:                gen.username()
+  # The Security-channel WinEventLog input resolves SID fields to DOMAIN\account
+  # before indexing, so this field carries a resolved name rather than a raw SID.
+  subject_sid:              "${ref.domain_short}\\${ref.user_name}"
+  subject_logon_id:         gen.regex(pattern=0x[1-9a-f][0-9a-f]{4})
+  client_process_id:        gen.int(min=5000, max=9999)
+  parent_process_id:        gen.int(min=1000, max=4999)
+  # Boot ID in the top 16 bits, per-boot process sequence in the low 48.
+  client_process_start_key: gen.int(min=185773484629032960, max=185773484629132960)
+  activity_id_raw:          fn.lower(gen.uuid())
+  activity_id:              "{${ref.activity_id_raw}}"
+  lsa_pid:                  gen.int(min=500, max=900)
+  lsa_tid:                  gen.int(min=1000, max=8000)
+  event_record_id:          gen.int(min=200000, max=999999)
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Security-Auditing
+            "@Guid": "{54849625-5478-4994-a5ba-3e3b0328c30d}"
+          EventID: 4698
+          Version: 1
+          Level: 0
+          Task: 12804
+          Opcode: 0
+          Keywords: "0x8020000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation:
+            "@ActivityID": ref.activity_id
+          Execution:
+            "@ProcessID": ref.lsa_pid
+            "@ThreadID": ref.lsa_tid
+          Channel: Security
+          Computer: ref.computer
+          Security: {}
+        EventData:
+          Data:
+            - "@Name": SubjectUserSid
+              "#text": ref.subject_sid
+            - "@Name": SubjectUserName
+              "#text": ref.user_name
+            - "@Name": SubjectDomainName
+              "#text": ref.domain_short
+            - "@Name": SubjectLogonId
+              "#text": ref.subject_logon_id
+            - "@Name": TaskName
+              "#text": "\\CompMgmtLauncher"
+            - "@Name": TaskContent
+              "#text": "<?xml version=\"1.0\" encoding=\"UTF-16\"?>\r\n<Task version=\"1.2\" xmlns=\"http://schemas.microsoft.com/windows/2004/02/mit/task\">\r\n  <RegistrationInfo>\r\n    <URI>\\CompMgmtLauncher</URI>\r\n  </RegistrationInfo>\r\n  <Triggers>\r\n    <LogonTrigger>\r\n      <Enabled>true</Enabled>\r\n    </LogonTrigger>\r\n  </Triggers>\r\n  <Principals>\r\n    <Principal id=\"Author\">\r\n      <RunLevel>HighestAvailable</RunLevel>\r\n      <UserId>${ref.domain_short}\\${ref.user_name}</UserId>\r\n      <LogonType>InteractiveToken</LogonType>\r\n    </Principal>\r\n  </Principals>\r\n  <Settings>\r\n    <MultipleInstancesPolicy>Parallel</MultipleInstancesPolicy>\r\n    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>\r\n    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>\r\n    <AllowHardTerminate>true</AllowHardTerminate>\r\n    <StartWhenAvailable>false</StartWhenAvailable>\r\n    <RunOnlyIfNetworkAvailable>false</RunOnlyIfNetworkAvailable>\r\n    <IdleSettings>\r\n      <Duration>PT10M</Duration>\r\n      <WaitTimeout>PT1H</WaitTimeout>\r\n      <StopOnIdleEnd>true</StopOnIdleEnd>\r\n      <RestartOnIdle>false</RestartOnIdle>\r\n    </IdleSettings>\r\n    <AllowStartOnDemand>true</AllowStartOnDemand>\r\n    <Enabled>true</Enabled>\r\n    <Hidden>false</Hidden>\r\n    <RunOnlyIfIdle>false</RunOnlyIfIdle>\r\n    <WakeToRun>false</WakeToRun>\r\n    <ExecutionTimeLimit>PT72H</ExecutionTimeLimit>\r\n    <Priority>7</Priority>\r\n  </Settings>\r\n  <Actions Context=\"Author\">\r\n    <Exec>\r\n      <Command>C:\\Windows\\System32\\CompMgmtLauncher.exe</Command>\r\n    </Exec>\r\n  </Actions>\r\n</Task>"
+            - "@Name": ClientProcessStartKey
+              "#text": ref.client_process_start_key
+            - "@Name": ClientProcessId
+              "#text": ref.client_process_id
+            - "@Name": ParentProcessId
+              "#text": ref.parent_process_id
+            - "@Name": RpcCallClientLocality
+              "#text": "0"
+            - "@Name": FQDN
+              "#text": ref.computer
