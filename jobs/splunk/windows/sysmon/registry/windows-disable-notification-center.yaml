@@ -1,0 +1,31 @@
+type: job
+name: Windows Disable Notification Center
+detection:
+  source: escu
+  name: "ESCU - Windows Disable Notification Center - Rule"
+  id: 1cd983c8-8fd6-11ec-a09d-acde48001122
+description: |
+  Validates detection of a registry write that configures Windows to hide
+  the Notification Center for a user: a process, for example reg.exe, sets
+  the DisableNotificationCenter DWORD to 1 under the user's
+  HKU\<SID>\SOFTWARE\Policies\Microsoft\Windows\Explorer key.
+
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1112]
+
+state:
+  domain_short: CORP
+  domain_tld:   local
+
+workloads:
+  - scenario: scenarios/windows/sysmon/registry/disable-notification-center-policy-set
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+    expectation:
+      expected: alert
+      summary: "reg.exe sets DisableNotificationCenter to 1 under the user's Policies\\Microsoft\\Windows\\Explorer key"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1112]
