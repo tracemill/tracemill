@@ -1,0 +1,124 @@
+type: job
+name: Windows Hide Notification Features Through Registry
+detection:
+  source: escu
+  name: "ESCU - Windows Hide Notification Features Through Registry - Rule"
+  id: cafa4bce-9f06-11ec-a7b2-acde48001122
+description: |
+  Validates detection of registry writes that configure Windows to hide
+  notification-area items. Sysmon EID 13 (RegistryEvent value-set) records
+  reg.exe setting a DWORD value to 1 under the user's
+  HKU\<SID>\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer key
+  for each of the policy values that Windows reads as hiding the clock, the
+  Security and Maintenance icon, the network icon, the battery meter and the
+  volume icon in the notification area.
+
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1112]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  user_sid:           "S-1-5-21-111222333-444555666-777888999-500"
+  sysmon_pid:         gen.int(min=1000, max=4000)
+  sysmon_tid:         gen.int(min=1000, max=9999)
+  clock_record_id:    gen.int(min=37100, max=37139)
+  health_record_id:   gen.int(min=37140, max=37149)
+  network_record_id:  gen.int(min=37150, max=37159)
+  power_record_id:    gen.int(min=37160, max=37169)
+  volume_record_id:   gen.int(min=37170, max=37199)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/registry/shell-restriction-policy-value-set
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      user_sid:        ref.user_sid
+      sysmon_pid:      ref.sysmon_pid
+      sysmon_tid:      ref.sysmon_tid
+      event_record_id: ref.clock_record_id
+      policy_key:      Explorer
+      value_name:      HideClock
+    expectation:
+      expected: alert
+      summary: "reg.exe sets the HideClock policy value to 1"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1112]
+
+  - scenario: scenarios/windows/sysmon/registry/shell-restriction-policy-value-set
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      user_sid:        ref.user_sid
+      sysmon_pid:      ref.sysmon_pid
+      sysmon_tid:      ref.sysmon_tid
+      event_record_id: ref.health_record_id
+      policy_key:      Explorer
+      value_name:      HideSCAHealth
+    expectation:
+      expected: alert
+      summary: "reg.exe sets the HideSCAHealth policy value to 1"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1112]
+
+  - scenario: scenarios/windows/sysmon/registry/shell-restriction-policy-value-set
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      user_sid:        ref.user_sid
+      sysmon_pid:      ref.sysmon_pid
+      sysmon_tid:      ref.sysmon_tid
+      event_record_id: ref.network_record_id
+      policy_key:      Explorer
+      value_name:      HideSCANetwork
+    expectation:
+      expected: alert
+      summary: "reg.exe sets the HideSCANetwork policy value to 1"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1112]
+
+  - scenario: scenarios/windows/sysmon/registry/shell-restriction-policy-value-set
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      user_sid:        ref.user_sid
+      sysmon_pid:      ref.sysmon_pid
+      sysmon_tid:      ref.sysmon_tid
+      event_record_id: ref.power_record_id
+      policy_key:      Explorer
+      value_name:      HideSCAPower
+    expectation:
+      expected: alert
+      summary: "reg.exe sets the HideSCAPower policy value to 1"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1112]
+
+  - scenario: scenarios/windows/sysmon/registry/shell-restriction-policy-value-set
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      user_sid:        ref.user_sid
+      sysmon_pid:      ref.sysmon_pid
+      sysmon_tid:      ref.sysmon_tid
+      event_record_id: ref.volume_record_id
+      policy_key:      Explorer
+      value_name:      HideSCAVolume
+    expectation:
+      expected: alert
+      summary: "reg.exe sets the HideSCAVolume policy value to 1"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1112]
