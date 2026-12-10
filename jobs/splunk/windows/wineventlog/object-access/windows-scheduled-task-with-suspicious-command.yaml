@@ -1,0 +1,38 @@
+type: job
+name: Windows Scheduled Task with Suspicious Command
+detection:
+  source: escu
+  name: "ESCU - Windows Scheduled Task with Suspicious Command - Rule"
+  id: 1f44c126-c26a-4dd3-83bb-0f9a0f03ecc3
+description: |
+  Validates detection of a scheduled task registered with a command that is commonly abused, such as a command shell. Security EID 4698 (A scheduled task was created) records a domain account registering a task, for example \OneLinerTestTask5, with a logon trigger and an action that runs a shell program, for example c:\\temp\\cmd.exe, with no arguments. The event records the registration, not whether the task later ran.
+
+mitre:
+  tactics: [execution, persistence, privilege-escalation]
+  techniques: [T1053.005]
+
+state:
+  domain_short: CORP
+  domain_tld:   local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:  "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:     gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  subject_user: gen.username()
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/object-access/scheduled-task-created-logon-trigger
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+      subject_user: ref.subject_user
+      task_name:    '\OneLinerTestTask5'
+      command:      'c:\\temp\\cmd.exe'
+    expectation:
+      expected: alert
+      correlation:
+        dest: ref.computer
+      summary: "A domain account registers a logon-triggered task whose action runs cmd.exe"
+      mitre:
+        tactics: [execution, persistence, privilege-escalation]
+        techniques: [T1053.005]
