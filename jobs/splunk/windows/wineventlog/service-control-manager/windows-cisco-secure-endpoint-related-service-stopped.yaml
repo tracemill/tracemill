@@ -1,0 +1,84 @@
+type: job
+name: Windows Cisco Secure Endpoint Related Service Stopped
+detection:
+  source: escu
+  name: "ESCU - Windows Cisco Secure Endpoint Related Service Stopped - Rule"
+  id: df74f45f-01c8-4fd6-bcb8-f6a9ea58307a
+description: |
+  Validates detection of a Cisco Secure Endpoint service being stopped:
+  System EID 7036 (Service Control Manager) records a service entering the
+  stopped state, for example Cisco Secure Endpoint 8.4.2 or Cisco AMP
+  Orbital. The event's binary payload carries the service key name, for
+  example CiscoAMP or CiscoOrbital. The event records the stop, not which
+  process requested it.
+
+mitre:
+  tactics: [impact]
+  techniques: [T1490]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  scm_pid:            gen.int(min=500, max=900)
+  scm_tid:            gen.int(min=1000, max=9999)
+  orbital_record_id:  gen.int(min=100000, max=399999)
+  amp_record_id:      gen.int(min=400000, max=699999)
+  scms_record_id:     gen.int(min=700000, max=999999)
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/service-control-manager/service-state-changed
+    bindings:
+      domain_short:         ref.domain_short
+      domain_tld:           ref.domain_tld
+      computer:             ref.computer
+      scm_pid:              ref.scm_pid
+      scm_tid:              ref.scm_tid
+      event_record_id:      ref.orbital_record_id
+      service_display_name: Cisco AMP Orbital
+      service_state:        stopped
+      service_binary:       "43006900730063006F004F00720062006900740061006C002F0031000000"
+    expectation:
+      expected: alert
+      summary: "The Cisco AMP Orbital service (CiscoOrbital) enters the stopped state"
+      mitre:
+        tactics: [impact]
+        techniques: [T1489]
+
+  - scenario: scenarios/windows/wineventlog/service-control-manager/service-state-changed
+    bindings:
+      domain_short:         ref.domain_short
+      domain_tld:           ref.domain_tld
+      computer:             ref.computer
+      scm_pid:              ref.scm_pid
+      scm_tid:              ref.scm_tid
+      event_record_id:      ref.amp_record_id
+      service_display_name: Cisco Secure Endpoint 8.4.2
+      service_state:        stopped
+      service_binary:       "43006900730063006F0041004D0050002F0031000000"
+    expectation:
+      expected: alert
+      summary: "The Cisco Secure Endpoint service (CiscoAMP) enters the stopped state"
+      mitre:
+        tactics: [impact]
+        techniques: [T1489]
+
+  - scenario: scenarios/windows/wineventlog/service-control-manager/service-state-changed
+    bindings:
+      domain_short:         ref.domain_short
+      domain_tld:           ref.domain_tld
+      computer:             ref.computer
+      scm_pid:              ref.scm_pid
+      scm_tid:              ref.scm_tid
+      event_record_id:      ref.scms_record_id
+      service_display_name: Cisco Security Connector Monitoring 8.4.2
+      service_state:        stopped
+      service_binary:       "43006900730063006F00530043004D0053002F0031000000"
+    expectation:
+      expected: alert
+      summary: "The Cisco Security Connector Monitoring service (CiscoSCMS) enters the stopped state"
+      mitre:
+        tactics: [impact]
+        techniques: [T1489]
