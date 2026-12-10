@@ -1,0 +1,80 @@
+type: job
+name: Windows Increase in Group or Object Modification Activity
+detection:
+  source: escu
+  name: "ESCU - Windows Increase in Group or Object Modification Activity - Rule"
+  id: 4f9564dd-a204-4f22-b375-4dfca3a68731
+description: |
+  Validates detection of a burst of Active Directory group changes by one
+  account. Security EID 4727 (A security-enabled global group was created)
+  records one account, for example a domain user, creating many distinct
+  security-enabled global groups, for example RandomGroup_7t7nj, on a domain
+  controller within a few seconds: more than ten distinct groups in one
+  five-minute window, with no earlier group changes by that account in the
+  period searched to raise its baseline.
+
+mitre:
+  tactics: [persistence, privilege-escalation, defense-impairment]
+  techniques: [T1098, T1685]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  domain_controller:  gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  subject_user:       gen.username()
+  subject_logon_hex:  gen.hex(len=6, case=lower)
+  subject_logon_id:   "0x${ref.subject_logon_hex}"
+  lsass_pid:          gen.int(min=500, max=900)
+
+pools:
+  - id: created-global-groups
+    sampling:
+      mode: round_robin
+    csv:
+      data: |
+        group_name
+        RandomGroup_7t7nj
+        RandomGroup_bewpz
+        RandomGroup_v6rq7
+        RandomGroup_2afc7
+        RandomGroup_zsgto
+        RandomGroup_6v4en
+        RandomGroup_qozfv
+        RandomGroup_4ubov
+        RandomGroup_1bc4a
+        RandomGroup_k475i
+        RandomGroup_s7vsi
+        RandomGroup_c0qtr
+        RandomGroup_wtkuy
+        RandomGroup_fkfv6
+        RandomGroup_0dawe
+        RandomGroup_7gyie
+        RandomGroup_koard
+        RandomGroup_5g5sm
+        RandomGroup_p90tu
+        RandomGroup_81vu1
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/account-management/security-global-group-created
+    loop: 20
+    bindings:
+      domain_short:     ref.domain_short
+      domain_tld:       ref.domain_tld
+      computer:         ref.domain_controller
+      proc_id:          ref.lsass_pid
+      subject_user:     ref.subject_user
+      subject_logon_id: ref.subject_logon_id
+      group_row:        pool.created-global-groups
+      group_name:       ref.group_row.group_name
+    expectation:
+      expected: alert
+      summary: "One account creates twenty distinct security-enabled global groups within a few seconds (EventID 4727)"
+      mitre:
+        tactics: [persistence, privilege-escalation]
+        techniques: [T1098]
+      correlation:
+        src_user:  ref.subject_user
+        dest:      ref.domain_controller
+        signature: "A security-enabled global group was created"
