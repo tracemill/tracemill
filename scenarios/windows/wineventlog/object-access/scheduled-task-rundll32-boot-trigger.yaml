@@ -1,0 +1,115 @@
+type: scenario
+description: |
+  A local account registers a scheduled task that runs rundll32.exe at system startup with a file in the user's roaming application data directory. Security EID 4698 (A scheduled task was created) records a local account registering a task, for example \Windows Free Internet Download Manager 2756960808, whose description presents it as a download manager, with a boot trigger and one action that runs C:\Windows\system32\rundll32.exe with an argument that names a file and an entry point, for example "C:\Users\<user>\AppData\Roaming\NetDownloadManager_2756960808\hx1jn.dwn",StartW, as the SYSTEM account with the highest available privileges. The event carries the task name and the full task definition. It records the registration, not whether the task later ran or what the file contains.
+tags: [eid4698, trickbot]
+mitre:
+  tactics: [execution, persistence, privilege-escalation]
+  techniques: [T1053]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  host_short:         gen.hostname(class=windows-workstation)
+  host_upper:         fn.upper(ref.host_short)
+  host_lower:         fn.lower(ref.host_short)
+  computer:           "${ref.host_lower}.${ref.domain_fqdn}"
+  subject_user:       Administrator
+  # The Security-channel input resolves SID fields to DOMAIN\account; a local
+  # account's domain is the host name.
+  subject_account:    "${ref.host_upper}\\${ref.subject_user}"
+  logon_id:           gen.regex(pattern=0x[1-9a-f][0-9a-f]{5})
+  activity_guid_raw:  fn.upper(gen.uuid())
+  activity_guid:      "{${ref.activity_guid_raw}}"
+  lsass_pid:          gen.int(min=500, max=900)
+  thread_id:          gen.int(min=200, max=8000)
+  event_record_id:    gen.int(min=200000, max=9999999)
+  task_name:          '\Windows Free Internet Download Manager 2756960808'
+  task_arguments:     '"C:\Users\${ref.subject_user}\AppData\Roaming\NetDownloadManager_2756960808\hx1jn.dwn",StartW'
+  task_content: "<?xml version=\"1.0\" encoding=\"UTF-16\"?>\r\n\
+    <Task version=\"1.2\" xmlns=\"http://schemas.microsoft.com/windows/2004/02/mit/task\">\r\n  \
+    <RegistrationInfo>\r\n    \
+    <Version>1.1.1</Version>\r\n    \
+    <Author>Tenucy</Author>\r\n    \
+    <Description>WInternet Free Download Manager gives you the tools to download many types of files from the Internet and organize them as you see fit</Description>\r\n    \
+    <URI>${ref.task_name}</URI>\r\n  \
+    </RegistrationInfo>\r\n  \
+    <Triggers>\r\n    \
+    <BootTrigger>\r\n      \
+    <Enabled>true</Enabled>\r\n    \
+    </BootTrigger>\r\n  \
+    </Triggers>\r\n  \
+    <Principals>\r\n    \
+    <Principal id=\"Author\">\r\n      \
+    <RunLevel>HighestAvailable</RunLevel>\r\n      \
+    <UserId>SYSTEM</UserId>\r\n      \
+    <LogonType>InteractiveToken</LogonType>\r\n    \
+    </Principal>\r\n  \
+    </Principals>\r\n  \
+    <Settings>\r\n    \
+    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>\r\n    \
+    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>\r\n    \
+    <StopIfGoingOnBatteries>true</StopIfGoingOnBatteries>\r\n    \
+    <AllowHardTerminate>true</AllowHardTerminate>\r\n    \
+    <StartWhenAvailable>true</StartWhenAvailable>\r\n    \
+    <RunOnlyIfNetworkAvailable>false</RunOnlyIfNetworkAvailable>\r\n    \
+    <IdleSettings>\r\n      \
+    <StopOnIdleEnd>true</StopOnIdleEnd>\r\n      \
+    <RestartOnIdle>false</RestartOnIdle>\r\n    \
+    </IdleSettings>\r\n    \
+    <AllowStartOnDemand>true</AllowStartOnDemand>\r\n    \
+    <Enabled>true</Enabled>\r\n    \
+    <Hidden>false</Hidden>\r\n    \
+    <RunOnlyIfIdle>false</RunOnlyIfIdle>\r\n    \
+    <WakeToRun>false</WakeToRun>\r\n    \
+    <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>\r\n    \
+    <Priority>6</Priority>\r\n  \
+    </Settings>\r\n  \
+    <Actions Context=\"Author\">\r\n    \
+    <Exec>\r\n      \
+    <Command>C:\\Windows\\system32\\rundll32.exe</Command>\r\n      \
+    <Arguments>${ref.task_arguments}</Arguments>\r\n    \
+    </Exec>\r\n  \
+    </Actions>\r\n\
+    </Task>"
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Security-Auditing
+            "@Guid": "{54849625-5478-4994-A5BA-3E3B0328C30D}"
+          EventID: 4698
+          Version: 0
+          Level: 0
+          Task: 12804
+          Opcode: 0
+          Keywords: "0x8020000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation:
+            "@ActivityID": ref.activity_guid
+          Execution:
+            "@ProcessID": ref.lsass_pid
+            "@ThreadID": ref.thread_id
+          Channel: Security
+          Computer: ref.computer
+          Security: {}
+        EventData:
+          Data:
+            - "@Name": SubjectUserSid
+              "#text": ref.subject_account
+            - "@Name": SubjectUserName
+              "#text": ref.subject_user
+            - "@Name": SubjectDomainName
+              "#text": ref.host_upper
+            - "@Name": SubjectLogonId
+              "#text": ref.logon_id
+            - "@Name": TaskName
+              "#text": ref.task_name
+            - "@Name": TaskContent
+              "#text": ref.task_content

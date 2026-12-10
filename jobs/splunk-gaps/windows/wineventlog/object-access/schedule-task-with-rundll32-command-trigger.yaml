@@ -1,0 +1,42 @@
+type: job
+name: Schedule Task with Rundll32 Command Trigger (known gap)
+detection:
+  source: escu
+  name: "ESCU - Schedule Task with Rundll32 Command Trigger - Rule"
+  id: 75b00fd8-a0ff-11eb-8b31-acde48001122
+description: |
+  Validates detection of a scheduled task whose action runs rundll32.exe:
+  Security EID 4698 (A scheduled task was created) records a local account
+  registering a task with a boot trigger that runs rundll32.exe with a file in
+  the user's roaming application data directory as the SYSTEM account.
+
+  Known gap: the rule groups its results by a task-name field that only the
+  classic text rendering of Security events produces. Events collected in XML
+  form (the Splunk Add-on for Microsoft Windows default for the Security log,
+  and the only form it supports for Windows Event Forwarding) carry the task
+  name in a differently named field, so the rule drops every XML event and
+  does not fire.
+
+mitre:
+  tactics: [execution, persistence, privilege-escalation]
+  techniques: [T1053]
+
+state:
+  domain_short:     CORP
+  domain_tld:       local
+  host_short:       gen.hostname(class=windows-workstation)
+  attack_record_id: gen.int(min=200000, max=999999)
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/object-access/scheduled-task-rundll32-boot-trigger
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      host_short:      ref.host_short
+      event_record_id: ref.attack_record_id
+    expectation:
+      expected: alert
+      summary: "A local account registers a scheduled task that runs rundll32.exe at boot"
+      mitre:
+        tactics: [execution, persistence, privilege-escalation]
+        techniques: [T1053]
