@@ -10,8 +10,7 @@ description: |
   records one account, for example a domain user, creating many distinct
   security-enabled global groups, for example RandomGroup_7t7nj, on a domain
   controller within a few seconds: more than ten distinct groups in one
-  five-minute window, with no earlier group changes by that account in the
-  period searched to raise its baseline.
+  five-minute window.
 
 mitre:
   tactics: [persistence, privilege-escalation, defense-impairment]
@@ -66,8 +65,7 @@ workloads:
       proc_id:          ref.lsass_pid
       subject_user:     ref.subject_user
       subject_logon_id: ref.subject_logon_id
-      group_row:        pool.created-global-groups
-      group_name:       ref.group_row.group_name
+      group_name:       pool.created-global-groups.group_name
     expectation:
       expected: alert
       summary: "One account creates twenty distinct security-enabled global groups within a few seconds (EventID 4727)"
