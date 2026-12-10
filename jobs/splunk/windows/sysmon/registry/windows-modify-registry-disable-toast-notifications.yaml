@@ -1,0 +1,33 @@
+type: job
+name: Windows Modify Registry Disable Toast Notifications
+detection:
+  source: escu
+  name: "ESCU - Windows Modify Registry Disable Toast Notifications - Rule"
+  id: ed4eeacb-8d5a-488e-bc97-1ce6ded63b84
+description: |
+  Validates detection of a registry write that sets the per-user toast
+  notification switch to 0: a process, for example
+  C:\Temp\Install cheat 1_7.exe, sets a notification DWORD to 0, for example
+  ToastEnabled under the user's
+  HKU\<SID>\SOFTWARE\Microsoft\Windows\CurrentVersion\PushNotifications
+  key. The event records the value write, not that notifications stopped.
+
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1112]
+
+state:
+  domain_short: CORP
+  domain_tld:   local
+
+workloads:
+  - scenario: scenarios/windows/sysmon/registry/notification-setting-disable-value-set
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+    expectation:
+      expected: alert
+      summary: "A process sets ToastEnabled to 0 under the user's PushNotifications key"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1112]
