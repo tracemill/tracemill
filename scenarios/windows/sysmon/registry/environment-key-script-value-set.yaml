@@ -4,10 +4,9 @@ description: |
   variable. Sysmon EID 13 (RegistryEvent value-set) records a process, for
   example C:\Windows\System32\WScript.exe, setting a string value, for example
   INTERNAL_DB_CACHE, under the user's HKU\<SID>\Environment key to a block of
-  obfuscated PowerShell script text of nearly 20,000 characters. Values under
-  this key are the user's environment variables, which Windows passes to
-  processes started in the user's later sessions. The event is evidence of
-  the value write, not of any process later reading or running the text.
+  obfuscated PowerShell script text of nearly 20,000 characters. The event is
+  evidence of the value write, not of any process later reading or running
+  the text.
 tags: [eid13, vip-keylogger]
 mitre:
   tactics: [defense-evasion]
