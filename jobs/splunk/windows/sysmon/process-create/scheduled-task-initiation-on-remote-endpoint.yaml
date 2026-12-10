@@ -1,0 +1,38 @@
+type: job
+name: Scheduled Task Initiation on Remote Endpoint
+detection:
+  source: escu
+  name: "ESCU - Scheduled Task Initiation on Remote Endpoint - Rule"
+  id: 95cf4608-4302-11ec-8194-3e22fbd008af
+description: |
+  Validates detection of a request to run a scheduled task on a remote
+  computer: Sysmon EID 1 (Process Create) records cmd.exe starting
+  schtasks.exe with `/S` and a remote computer, for example one identified
+  by IP address, followed by `/run /tn` and a task name, for example
+  evilTask. The event records the
+  command, not whether the remote task existed or ran.
+
+mitre:
+  tactics: [execution, persistence, privilege-escalation]
+  techniques: [T1053.005]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/schtasks-run-task-on-remote-host
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+      task_name:    evilTask
+    expectation:
+      expected: alert
+      summary: "cmd.exe starts schtasks.exe /S naming a remote computer and /run /tn evilTask"
+      mitre:
+        tactics: [execution]
+        techniques: [T1053.005]
