@@ -1,0 +1,42 @@
+type: job
+name: Clop Ransomware Known Service Name
+detection:
+  source: escu
+  name: "ESCU - Clop Ransomware Known Service Name - Rule"
+  id: 07e08a12-870c-11eb-b5f9-acde48001122
+description: |
+  Validates detection of a Windows service installed under a name known from ransomware intrusions, for example SecurityCenterIBM. System EID 7045 (Service Control Manager) records the service name with its configured binary path, for example a path under c:\Users\Public, and its configured service account, for example LocalSystem. The event records the installation, not the service starting.
+
+mitre:
+  tactics: [persistence, privilege-escalation]
+  techniques: [T1543]
+
+state:
+  domain_short: gen.regex(pattern=[A-Z]{4,8})
+  domain_tld:   local
+  domain_lower: fn.lower(ref.domain_short)
+  domain_fqdn:  "${ref.domain_lower}.${ref.domain_tld}"
+  computer:     gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  sid_a:        gen.int(min=1000000000, max=4294967295)
+  sid_b:        gen.int(min=1000000000, max=4294967295)
+  sid_c:        gen.int(min=1000000000, max=4294967295)
+  user_sid:     "S-1-5-21-${ref.sid_a}-${ref.sid_b}-${ref.sid_c}-500"
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/service-control-manager/service-installed
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+      user_sid:     ref.user_sid
+      service_name: SecurityCenterIBM
+      image_path:   "c:\\Users\\Public\\clop.exe"
+      service_type: user mode service
+      start_type:   auto start
+      account_name: LocalSystem
+    expectation:
+      expected: alert
+      summary: "A service named SecurityCenterIBM is installed"
+      mitre:
+        tactics: [persistence, privilege-escalation, execution]
+        techniques: [T1543.003, T1569.002]
