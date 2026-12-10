@@ -7,8 +7,8 @@ description: |
   requesting WriteData (AccessMask 0x2) on
   C:\Program Files (x86)\ScreenConnect\App_Extensions\evilapp - Copy.aspx
   under a local account. Windows logs the event only when file system
-  auditing is enabled and an audit entry on the file, set directly or
-  inherited from the folder, covers WriteData. The event records the access request, not the contents written or
+  auditing is enabled and the effective audit policy covers WriteData for
+  this account on the file. The event records the access request, not the contents written or
   whether the page is later served.
 tags: [eid4663]
 mitre:
