@@ -1,0 +1,35 @@
+type: job
+name: Windows AD Domain Controller Promotion
+detection:
+  source: escu
+  name: "ESCU - Windows AD Domain Controller Promotion - Rule"
+  id: e633a0ef-2a6e-4ed7-b925-5ff999e5d1f0
+description: |
+  Validates detection of a computer account registering domain controller service principal names on its own account. Windows Security EID 4742 (A computer account was changed) records the machine account changing its own account object, with matching subject and target account names, and setting its ServicePrincipalNames attribute. The updated list includes a domain controller SPN, for example the directory replication service SPN E3514235-4B06-11D1-AB04-00C04FC2DCD2/<DSA GUID>/<domain> or the global catalog SPN GC/<host>/<domain>.
+
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1207]
+
+state:
+  host_short:       gen.hostname(class=windows-server)
+  host_upper:       fn.upper(ref.host_short)
+  logon_id:         gen.regex(pattern=0x[1-9a-f][0-9a-f]{4})
+  attack_record_id: gen.int(min=100000, max=999999)
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/account-management/domain-controller-spns-registered
+    bindings:
+      host_short:       ref.host_short
+      subject_logon_id: ref.logon_id
+      event_record_id:  ref.attack_record_id
+    expectation:
+      expected: alert
+      summary: "a computer account sets domain controller replication and global catalog SPNs on its own account"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1207]
+      # The rule groups by logon session and re-aggregates through an appendpipe map, so no per-event key survives.
+      correlation:
+        dest:          ref.host_upper
+        TargetLogonId: ref.logon_id
