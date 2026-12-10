@@ -1,0 +1,34 @@
+type: job
+name: Windows GrimResource - MMC Process Accessing APDS DLL
+detection:
+  source: escu
+  name: "ESCU - Windows GrimResource - MMC Process Accessing APDS DLL - Rule"
+  id: 872d1651-7838-4b47-ad3e-ef5e63453a7f
+description: |
+  Validates detection of Microsoft Management Console requesting read access
+  to apds.dll. Windows Security EID 4663 (An attempt was made to access an
+  object) records C:\Windows\System32\mmc.exe requesting ReadData (or
+  ListDirectory) access, AccessList %%4416, to C:\Windows\System32\apds.dll
+  on a host whose audit SACL covers that file.
+
+mitre:
+  tactics: [execution, defense-evasion]
+  techniques: [T1059.007, T1218.014]
+
+state:
+  host_short:       gen.hostname(class=windows-workstation)
+  user_name:        gen.username()
+  attack_record_id: gen.int(min=200000, max=999999)
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/object-access/mmc-apds-dll-read-access
+    bindings:
+      host_short:      ref.host_short
+      user_name:       ref.user_name
+      event_record_id: ref.attack_record_id
+    expectation:
+      expected: alert
+      summary: "mmc.exe requests ReadData access (%%4416) to C:\\Windows\\System32\\apds.dll"
+      mitre:
+        tactics: [execution, defense-evasion]
+        techniques: [T1059.007, T1218.014]
