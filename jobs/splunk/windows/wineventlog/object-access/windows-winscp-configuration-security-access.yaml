@@ -1,0 +1,20 @@
+type: job
+name: Windows WinSCP Configuration Security Access
+detection:
+  source: escu
+  name: "ESCU - Windows WinSCP Configuration Security Access - Rule"
+  id: 90013cc4-585b-4437-a95f-099933974f3e
+description: |
+  Validates detection of access to the WinSCP security configuration registry key by a process running outside the excluded \Program Files (x86)\WinSCP\WinSCP.exe path. Windows Security EID 4663 (An attempt was made to access an object) records a process, for example an executable under the user's Downloads folder, requesting Query key value access (AccessMask 0x1) on a key in WinSCP's per-user configuration, for example Software\Martin Prikryl\WinSCP 2\Configuration\Security in the user's registry hive. The event records the access request, not which values the process read.
+mitre:
+  tactics: [credential-access]
+  techniques: [T1552.001]
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/object-access/winscp-security-key-read
+    expectation:
+      expected: alert
+      summary: "A process in the user's Downloads folder requests Query key value access to the WinSCP Configuration\\Security key"
+      mitre:
+        tactics: [credential-access]
+        techniques: [T1552.002]
