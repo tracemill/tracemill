@@ -1,0 +1,36 @@
+type: job
+name: Scheduled Task Creation on Remote Endpoint using At
+detection:
+  source: escu
+  name: "ESCU - Scheduled Task Creation on Remote Endpoint using At - Rule"
+  id: 4be54858-432f-11ec-8209-3e22fbd008af
+description: |
+  Validates detection of an attempt to schedule a job on a remote computer
+  with at.exe: Sysmon EID 1 (Process Create) records cmd.exe starting
+  at.exe with a command line that names a remote target prefixed with
+  `\\`, a start time and a program path on that computer, for example
+  C:\metE.exe.
+
+mitre:
+  tactics: [execution, persistence, privilege-escalation]
+  techniques: [T1053.002]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/at-remote-schedule-job
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "cmd.exe starts at.exe to schedule C:\\metE.exe on a remote computer"
+      mitre:
+        tactics: [execution, persistence, privilege-escalation]
+        techniques: [T1053.002]
