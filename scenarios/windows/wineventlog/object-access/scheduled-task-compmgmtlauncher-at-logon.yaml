@@ -23,8 +23,8 @@ state:
   # before indexing, so this field carries a resolved name rather than a raw SID.
   subject_sid:              "${ref.domain_short}\\${ref.user_name}"
   subject_logon_id:         gen.regex(pattern=0x[1-9a-f][0-9a-f]{4})
-  client_process_id:        gen.int(min=1000, max=9999)
-  parent_process_id:        gen.int(min=1000, max=9999)
+  client_process_id:        gen.int(min=5000, max=9999)
+  parent_process_id:        gen.int(min=1000, max=4999)
   # Boot ID in the top 16 bits, per-boot process sequence in the low 48.
   client_process_start_key: gen.int(min=185773484629032960, max=185773484629132960)
   activity_id_raw:          fn.lower(gen.uuid())
