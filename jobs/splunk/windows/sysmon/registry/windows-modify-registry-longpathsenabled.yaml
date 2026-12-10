@@ -1,0 +1,37 @@
+type: job
+name: Windows Modify Registry LongPathsEnabled
+detection:
+  source: escu
+  name: "ESCU - Windows Modify Registry LongPathsEnabled - Rule"
+  id: 36f9626c-4272-4808-aadd-267acce681c0
+description: |
+  Validates detection of a process writing 1 to LongPathsEnabled. Sysmon
+  EID 13 (RegistryEvent value set) records a process, for example
+  C:\Windows\system32\reg.exe, setting the LongPathsEnabled DWORD to 1 under
+  HKLM\System\CurrentControlSet\Control\FileSystem. Windows reads 1 as
+  letting applications whose manifest declares them long-path aware use
+  paths longer than the 260 character MAX_PATH limit.
+
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1112]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/registry/long-paths-enable
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "reg.exe sets LongPathsEnabled to 1 under the FileSystem control key"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1112]
