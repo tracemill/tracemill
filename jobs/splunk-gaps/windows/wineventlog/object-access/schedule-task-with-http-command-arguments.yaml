@@ -16,8 +16,8 @@ description: |
   and the only form it supports for Windows Event Forwarding) carry the task
   name in a differently named field, so the rule drops every XML event and
   does not fire. The rule also extracts the task's Command and Arguments by
-  running xmlkv over the Message field. An XML event carries the task
-  definition in TaskContent and has no Message field, so the http filter finds
+  running xmlkv over the Message field. This event carries the task definition
+  in TaskContent and has no rendered message block, so the http filter finds
   no Arguments value; correcting only the task-name field would still leave the
   rule unable to fire on this event.
 
