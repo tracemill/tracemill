@@ -1,0 +1,36 @@
+type: job
+name: Windows Set Network Profile Category to Private via Registry
+detection:
+  source: escu
+  name: "ESCU - Windows Set Network Profile Category to Private via Registry - Rule"
+  id: b11bb510-97e1-4b7a-b673-887ab228c280
+description: |
+  Validates detection of a process setting the Category DWORD to 1 under
+  the NetworkList Profiles key. Sysmon EID 13 (RegistryEvent value-set)
+  records a process, for example C:\Windows\system32\reg.exe, setting the
+  value
+  HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\NetworkList\Profiles\Category
+  to DWORD 1. The event is evidence of the value write, not of a change to
+  any network profile.
+
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1112]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/registry/network-profile-category-private-set
+    bindings:
+      computer: ref.computer
+    expectation:
+      expected: alert
+      summary: "A process sets the Category DWORD to 1 under the NetworkList Profiles key"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1112]
