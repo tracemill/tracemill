@@ -1,0 +1,72 @@
+type: scenario
+description: |
+  A process requests write access to the Windows hosts file. Windows Security EID 4663 (An attempt was made to access an object) records cmd.exe requesting WriteData and AppendData access to C:\Windows\System32\drivers\etc\hosts under a local account. The event records the access request, not what the process later writes to the file or how name resolution changes.
+tags: [eid4663]
+mitre:
+  tactics: [impact]
+  techniques: [T1565.001]
+
+state:
+  host_short:          gen.hostname(class=windows-workstation)
+  computer:            fn.upper(ref.host_short)
+  user_name:           gen.username()
+  # The master carries the resolved DOMAIN\account form, not a raw SID.
+  user_sid:            "${ref.computer}\\${ref.user_name}"
+  logon_id:            gen.regex(pattern=0x[1-9a-f][0-9a-f]{4})
+  event_record_id:     gen.int(min=5000, max=9999999)
+  thread_id:           gen.int(min=1000, max=9999)
+  handle_id:           gen.regex(pattern=0x[1-9a-f][048c])
+  process_id:          gen.regex(pattern=0x[1-9a-f][0-9a-f]{2}[048c])
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Security-Auditing
+            "@Guid": "{54849625-5478-4994-a5ba-3e3b0328c30d}"
+          EventID: 4663
+          Version: 1
+          Level: 0
+          Task: 12800
+          Opcode: 0
+          Keywords: "0x8020000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": 4
+            "@ThreadID": ref.thread_id
+          Channel: Security
+          Computer: ref.computer
+          Security: {}
+        EventData:
+          Data:
+            - "@Name": SubjectUserSid
+              "#text": ref.user_sid
+            - "@Name": SubjectUserName
+              "#text": ref.user_name
+            - "@Name": SubjectDomainName
+              "#text": ref.computer
+            - "@Name": SubjectLogonId
+              "#text": ref.logon_id
+            - "@Name": ObjectServer
+              "#text": Security
+            - "@Name": ObjectType
+              "#text": File
+            - "@Name": ObjectName
+              "#text": "C:\\Windows\\System32\\drivers\\etc\\hosts"
+            - "@Name": HandleId
+              "#text": ref.handle_id
+            - "@Name": AccessList
+              "#text": "%%4417\r\n\t\t\t\t%%4418\r\n\t\t\t\t"
+            - "@Name": AccessMask
+              "#text": "0x6"
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": ProcessName
+              "#text": "C:\\Windows\\System32\\cmd.exe"
+            - "@Name": ResourceAttributes
+              "#text": "S:AI"
