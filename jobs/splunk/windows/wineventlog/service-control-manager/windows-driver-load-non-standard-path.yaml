@@ -1,0 +1,64 @@
+type: job
+name: Windows Driver Load Non-Standard Path
+detection:
+  source: escu
+  name: "ESCU - Windows Driver Load Non-Standard Path - Rule"
+  id: 9216ef3d-066a-4958-8f27-c84589465e62
+description: |
+  Validates detection of a kernel mode driver service installed from a directory outside System32, SysWOW64, Program Files, Program Files (x86), the Windows Defender definition update and platform directories, and SystemRoot-relative paths. System EID 7045 (Service Control Manager) records a service, for example m2, installed as a kernel mode driver with a start type, for example demand start, and a driver path, for example a .sys file under C:\Temp. The event records the installation, not the driver loading. A benign control models a Windows Defender kernel driver service installed from a subfolder of C:\ProgramData\Microsoft\Windows Defender\Definition Updates, for example a GUID-named folder, and the whole Definition Updates directory is excluded.
+
+mitre:
+  tactics: [defense-evasion, privilege-escalation]
+  techniques: [T1014, T1068]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  sid_a:              gen.int(min=1000000000, max=4294967295)
+  sid_b:              gen.int(min=1000000000, max=4294967295)
+  sid_c:              gen.int(min=100000000, max=999999999)
+  user_sid:           "S-1-5-21-${ref.sid_a}-${ref.sid_b}-${ref.sid_c}-500"
+  event_record_id:    gen.int(min=100000, max=199999)
+  control_computer:   gen.hostname(class=windows-workstation)
+  control_scm_tid:    gen.int(min=4000, max=9999)
+  control_record_id:  gen.int(min=1000, max=9999)
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/service-control-manager/service-installed
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      user_sid:        ref.user_sid
+      event_record_id: ref.event_record_id
+      service_name:    m2
+      image_path:      "C:\\Temp\\mimidrv.sys"
+      service_type:    kernel mode driver
+      start_type:      demand start
+      account_name:    ""
+    expectation:
+      expected: alert
+      summary: "A kernel mode driver service is installed from C:\\Temp"
+      mitre:
+        tactics: [persistence, privilege-escalation, execution]
+        techniques: [T1543.003, T1569.002]
+
+  - scenario: scenarios/windows/wineventlog/service-control-manager/service-installed
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.control_computer
+      scm_tid:         ref.control_scm_tid
+      user_sid:        "S-1-5-18"
+      event_record_id: ref.control_record_id
+      service_name:    MpKslf5e6a9ac
+      image_path:      "C:\\ProgramData\\Microsoft\\Windows Defender\\Definition Updates\\{548A358B-714E-43DA-995B-D2F786587B88}\\MpKslDrv.sys"
+      service_type:    kernel mode driver
+      start_type:      demand start
+      account_name:    ""
+    expectation:
+      expected: none
+      summary: "A Windows Defender kernel driver service is installed from the Definition Updates directory"
