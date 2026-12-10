@@ -1,0 +1,20 @@
+type: job
+name: Windows AD User Suspicious UPN Change
+detection:
+  source: escu
+  name: "ESCU - Windows AD User Suspicious UPN Change - Rule"
+  id: 81324b8b-46c0-4ca3-b9a1-d33638f21021
+description: |
+  Validates detection of a domain user account setting the user principal name on its own account to a value with no domain suffix. Security EID 4738 (A user account was changed) records the same domain account as both the subject and the target of the change (SubjectUserSid equals TargetSid), with the UserPrincipalName field set to a bare name with no @ sign, for example Administrator, rather than a placeholder (- or %%1793) or a name@domain value. Changes made by LocalSystem or Anonymous Logon are excluded. The event records the attribute change, not any later sign-in or Kerberos request that uses the new name.
+mitre:
+  tactics: [initial-access, persistence, privilege-escalation, defense-evasion]
+  techniques: [T1078.002]
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/account-management/own-upn-set-without-domain-suffix
+    expectation:
+      expected: alert
+      summary: "A domain user sets its own UPN to a bare name with no @ sign"
+      mitre:
+        tactics: [initial-access, persistence, privilege-escalation, defense-evasion]
+        techniques: [T1078.002]
