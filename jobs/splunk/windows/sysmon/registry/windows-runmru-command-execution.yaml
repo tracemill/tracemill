@@ -19,7 +19,7 @@ workloads:
   - scenario: scenarios/windows/sysmon/registry/runmru-command-entry-set
     expectation:
       expected: alert
-      summary: "Explorer records a powershell.exe download-and-run command typed into the Run dialog"
+      summary: "Explorer writes a powershell.exe download-and-run command to the user's Run dialog history"
       mitre:
         tactics: [defense-evasion]
         techniques: [T1202]
