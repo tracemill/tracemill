@@ -1,0 +1,51 @@
+type: job
+name: Reg exe Manipulating Windows Services Registry Keys
+detection:
+  source: escu
+  name: "ESCU - Reg exe Manipulating Windows Services Registry Keys - Rule"
+  id: 8470d755-0c13-45b3-bd63-387a373c10cf
+description: |
+  Validates detection of reg.exe being started to change a service's
+  registry entry: Sysmon EID 1 (Process Create) records powershell.exe
+  starting reg.exe with an add command for the ImagePath value of a
+  service, for example calcservice, under
+  HKLM\SYSTEM\CurrentControlSet\Services, with the data
+  %%windir%%\system32\cmd.exe. A benign control models the SYSTEM
+  account querying the Software Inventory Logging collection state with
+  reg.exe.
+mitre:
+  tactics: [persistence, privilege-escalation, defense-evasion]
+  techniques: [T1574.011]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  attack_record_id:   gen.int(min=5000, max=4999999)
+  control_record_id:  gen.int(min=5000000, max=9999999)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/process-create/reg-add-service-imagepath
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      event_record_id: ref.attack_record_id
+    expectation:
+      expected: alert
+      summary: "reg.exe is started to set a service's ImagePath to cmd.exe"
+      mitre:
+        tactics: [persistence, privilege-escalation, defense-evasion]
+        techniques: [T1574.011]
+
+  - scenario: scenarios/windows/sysmon/process-create/sil-collector-reg-query
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      event_record_id: ref.control_record_id
+    expectation:
+      expected: none
+      summary: "reg.exe queries the Software Inventory Logging CollectionState value as SYSTEM"
