@@ -7,15 +7,19 @@ detection:
 description: |
   Validates detection of a scheduled task whose action passes a web address to
   a program: Security EID 4698 (A scheduled task was created) records a local
-  account registering a task that runs mshta with an http argument on a
-  repeating time trigger.
+  account registering a task configured to pass a web address to a program,
+  for example mshta, on a repeating time trigger.
 
   Known gap: the rule groups its results by a task-name field that only the
   classic text rendering of Security events produces. Events collected in XML
   form (the Splunk Add-on for Microsoft Windows default for the Security log,
   and the only form it supports for Windows Event Forwarding) carry the task
   name in a differently named field, so the rule drops every XML event and
-  does not fire.
+  does not fire. The rule also extracts the task's Command and Arguments by
+  running xmlkv over the Message field. An XML event carries the task
+  definition in TaskContent and has no Message field, so the http filter finds
+  no Arguments value; correcting only the task-name field would still leave the
+  rule unable to fire on this event.
 
 mitre:
   tactics: [execution, persistence, privilege-escalation]
@@ -36,7 +40,7 @@ workloads:
       event_record_id: ref.attack_record_id
     expectation:
       expected: alert
-      summary: "A local account registers a scheduled task that runs mshta with an http argument"
+      summary: "A local account registers a scheduled task configured to pass a web address to a program, for example mshta"
       mitre:
         tactics: [execution, persistence, privilege-escalation]
         techniques: [T1053]

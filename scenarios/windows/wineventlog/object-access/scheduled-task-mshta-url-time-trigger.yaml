@@ -1,6 +1,6 @@
 type: scenario
 description: |
-  A local account registers a scheduled task that passes a web address to a program on a repeating schedule. Security EID 4698 (A scheduled task was created) records a local account registering a task whose action runs a program, for example "mshta", with an argument that names a web address, for example http:\\pastebin.com\raw\tuhQ7gWV, under a time trigger that repeats every eighty minutes, in the registering account's interactive session with least privilege. The event carries the task name and the full task definition. It records the registration, not whether the task later ran or what the address served.
+  A local account registers a scheduled task configured to pass a web address to a program on a repeating schedule. Security EID 4698 (A scheduled task was created) records a local account registering a task whose action is configured to run a program, for example "mshta", with an argument that names a web address, for example http:\\pastebin.com\raw\tuhQ7gWV, under a time trigger that repeats every eighty minutes, in the registering account's interactive session with least privilege. The event carries the task name and the full task definition. It records the registration, not whether the task later ran or what the address served.
 tags: [eid4698]
 mitre:
   tactics: [execution, persistence, privilege-escalation]
@@ -15,7 +15,7 @@ state:
   host_upper:         fn.upper(ref.host_short)
   host_lower:         fn.lower(ref.host_short)
   computer:           "${ref.host_lower}.${ref.domain_fqdn}"
-  subject_user:       Administrator
+  subject_user:       gen.username()
   # The Security-channel input resolves SID fields to DOMAIN\account; a local
   # account's domain is the host name.
   subject_account:    "${ref.host_upper}\\${ref.subject_user}"
