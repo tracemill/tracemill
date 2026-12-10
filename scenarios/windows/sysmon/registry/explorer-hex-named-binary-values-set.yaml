@@ -1,0 +1,181 @@
+type: scenario
+description: |
+  A 32-bit explorer.exe started by regsvr32.exe writes a series of binary
+  values with eight-character hexadecimal names under a key beneath
+  SOFTWARE\Microsoft in the user's registry hive. Sysmon EID 1 (Process
+  Create) records
+  C:\Windows\SysWOW64\regsvr32.exe, given a DLL name as its only argument,
+  for example 7533.dll, starting C:\Windows\SysWOW64\explorer.exe with its
+  bare image path as the command line, at High integrity under a user
+  account. Sysmon EID 13 (RegistryEvent value-set) then records that same
+  process, by process ID and process GUID, setting a series of binary
+  values under a key, for example HKU\<SID>\SOFTWARE\Microsoft\Eshorkcy,
+  each value with an eight-character hexadecimal name, for example 1da9cca8.
+  Sysmon reports the value data only as Binary Data; the events record the
+  launch and the writes, not what the data holds.
+tags: [eid1, eid13, qakbot]
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1112]
+
+state:
+  domain_short:        CORP
+  domain_tld:          local
+  domain_short_lower:  fn.lower(ref.domain_short)
+  domain_fqdn:         "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:            gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  sysmon_pid:          gen.int(min=1000, max=3999)
+  sysmon_tid:          gen.int(min=100, max=9999)
+  process_record_id:   gen.int(min=5000, max=49999)
+  user_name:           Administrator
+  user:                "${ref.domain_short}\\${ref.user_name}"
+  sid_a:               gen.int(min=1000000000, max=4294967295)
+  sid_b:               gen.int(min=1000000000, max=4294967295)
+  sid_c:               gen.int(min=100000000, max=999999999)
+  user_sid:            "S-1-5-21-${ref.sid_a}-${ref.sid_b}-${ref.sid_c}-500"
+  logon_guid_raw:      fn.upper(gen.uuid())
+  logon_guid:          "{${ref.logon_guid_raw}}"
+  logon_id_hex:        gen.hex(len=5, case=lower)
+  logon_id:            "0x${ref.logon_id_hex}"
+  process_guid_raw:    fn.upper(gen.uuid())
+  process_guid:        "{${ref.process_guid_raw}}"
+  process_id:          gen.int(min=8000, max=9999)
+  parent_guid_raw:     fn.upper(gen.uuid())
+  parent_process_guid: "{${ref.parent_guid_raw}}"
+  parent_process_id:   gen.int(min=4000, max=7999)
+  current_directory:   'D:\'
+  dll_name:            7533.dll
+  parent_command_line: 'C:\Windows\SysWOW64\regsvr32.exe ${ref.dll_name}'
+  key_name:            Eshorkcy
+  key_path:            "HKU\\${ref.user_sid}\\SOFTWARE\\Microsoft\\${ref.key_name}"
+
+  # Capture order, including the repeated first value.
+  value_writes:
+    - { value_name: 1da9cca8, record_id: "gen.int(min=50000, max=50099)" }
+    - { value_name: 28361ce6, record_id: "gen.int(min=50100, max=50199)" }
+    - { value_name: 2a773c9a, record_id: "gen.int(min=50200, max=50299)" }
+    - { value_name: 92cb5bff, record_id: "gen.int(min=50300, max=50399)" }
+    - { value_name: efc31475, record_id: "gen.int(min=50400, max=50499)" }
+    - { value_name: 577f7310, record_id: "gen.int(min=50500, max=50599)" }
+    - { value_name: 908a7b83, record_id: "gen.int(min=50600, max=50699)" }
+    - { value_name: 62e0a35e, record_id: "gen.int(min=50700, max=50799)" }
+    - { value_name: 1da9cca8, record_id: "gen.int(min=50800, max=50899)" }
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Sysmon
+            "@Guid": "{5770385F-C22A-43E0-BF4C-06F5698FFBD9}"
+          EventID: 1
+          Version: 5
+          Level: 4
+          Task: 1
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.process_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_tid
+          Channel: Microsoft-Windows-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.process_guid
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": Image
+              "#text": "C:\\Windows\\SysWOW64\\explorer.exe"
+            - "@Name": FileVersion
+              "#text": "10.0.14393.4169 (rs1_release.210107-1130)"
+            - "@Name": Description
+              "#text": Windows Explorer
+            - "@Name": Product
+              "#text": "Microsoft® Windows® Operating System"
+            - "@Name": Company
+              "#text": Microsoft Corporation
+            - "@Name": OriginalFileName
+              "#text": EXPLORER.EXE
+            - "@Name": CommandLine
+              "#text": "C:\\Windows\\SysWOW64\\explorer.exe"
+            - "@Name": CurrentDirectory
+              "#text": ref.current_directory
+            - "@Name": User
+              "#text": ref.user
+            - "@Name": LogonGuid
+              "#text": ref.logon_guid
+            - "@Name": LogonId
+              "#text": ref.logon_id
+            - "@Name": TerminalSessionId
+              "#text": 2
+            - "@Name": IntegrityLevel
+              "#text": High
+            - "@Name": Hashes
+              "#text": "MD5=1A3B0FF3E223494347622890CB313A50,SHA256=D715B4B742913367F54A47C3747AA312C7B938B56BD3A24E5E33E1E91FA03937,IMPHASH=027A05A63341529EA0932E72FEFFFCF0"
+            - "@Name": ParentProcessGuid
+              "#text": ref.parent_process_guid
+            - "@Name": ParentProcessId
+              "#text": ref.parent_process_id
+            - "@Name": ParentImage
+              "#text": "C:\\Windows\\SysWOW64\\regsvr32.exe"
+            - "@Name": ParentCommandLine
+              "#text": ref.parent_command_line
+
+  - foreach:
+      in: ref.value_writes
+      as: write
+      steps:
+        - emit:
+            event_type: windows.wineventlog@v1
+            fields:
+              System:
+                Provider:
+                  "@Name": Microsoft-Windows-Sysmon
+                  "@Guid": "{5770385F-C22A-43E0-BF4C-06F5698FFBD9}"
+                EventID: 13
+                Version: 2
+                Level: 4
+                Task: 13
+                Opcode: 0
+                Keywords: "0x8000000000000000"
+                TimeCreated:
+                  "@SystemTime": gen.timestamp(format=wineventlog)
+                EventRecordID: ref.write.record_id
+                Correlation: {}
+                Execution:
+                  "@ProcessID": ref.sysmon_pid
+                  "@ThreadID": ref.sysmon_tid
+                Channel: Microsoft-Windows-Sysmon/Operational
+                Computer: ref.computer
+                Security:
+                  "@UserID": S-1-5-18
+              EventData:
+                Data:
+                  - "@Name": RuleName
+                    "#text": "-"
+                  - "@Name": EventType
+                    "#text": SetValue
+                  - "@Name": UtcTime
+                    "#text": gen.timestamp(format=sysmon)
+                  - "@Name": ProcessGuid
+                    "#text": ref.process_guid
+                  - "@Name": ProcessId
+                    "#text": ref.process_id
+                  - "@Name": Image
+                    "#text": "C:\\Windows\\SysWOW64\\explorer.exe"
+                  - "@Name": TargetObject
+                    "#text": "${ref.key_path}\\${ref.write.value_name}"
+                  - "@Name": Details
+                    "#text": Binary Data

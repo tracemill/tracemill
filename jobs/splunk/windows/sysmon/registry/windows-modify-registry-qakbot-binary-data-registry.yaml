@@ -1,0 +1,47 @@
+type: job
+name: Windows Modify Registry Qakbot Binary Data Registry
+detection:
+  source: escu
+  name: "ESCU - Windows Modify Registry Qakbot Binary Data Registry - Rule"
+  id: 2e768497-04e0-4188-b800-70dd2be0e30d
+description: |
+  Validates detection of an explorer.exe process started by regsvr32.exe
+  writing several binary values with eight-character hexadecimal names
+  beneath SOFTWARE\Microsoft in the user's registry hive. Sysmon EID 1
+  (Process Create) records the 32-bit
+  regsvr32.exe, given a DLL name as its only argument, for example 7533.dll,
+  starting C:\Windows\SysWOW64\explorer.exe, and Sysmon EID 13 (RegistryEvent
+  value-set) records that same process setting binary values, for example
+  one named 1da9cca8, under a key, for example
+  HKU\<SID>\SOFTWARE\Microsoft\Eshorkcy.
+tags: [qakbot]
+
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1112]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  process_guid_raw:   fn.upper(gen.uuid())
+  process_guid:       "{${ref.process_guid_raw}}"
+
+workloads:
+  - scenario: scenarios/windows/sysmon/registry/explorer-hex-named-binary-values-set
+    bindings:
+      domain_short:     ref.domain_short
+      domain_tld:       ref.domain_tld
+      computer:         ref.computer
+      process_guid_raw: ref.process_guid_raw
+    expectation:
+      expected: alert
+      summary: "explorer.exe started by regsvr32.exe sets binary values with hexadecimal names"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1112]
+      correlation:
+        process_guid: ref.process_guid
+        dest:         ref.computer
