@@ -6,10 +6,10 @@ detection:
   id: 43254751-e2ce-409a-b6b4-4f851e8dcc26
 description: |
   Validates detection of a Windows Firewall rule being written through the
-  registry. Sysmon EID 13 (RegistryEvent value-set) records the Windows
-  Firewall service, running in svchost.exe, writing a rule value under the
-  SharedAccess FirewallRules registry key, for example a rule allowing
-  inbound traffic to a program.
+  registry. Sysmon EID 13 (RegistryEvent value-set) records a process, for
+  example svchost.exe, writing a firewall rule value under the SharedAccess
+  FirewallRules registry key, for example a value defining an enabled
+  inbound allow rule for a program.
 
 mitre:
   tactics: [defense-evasion]

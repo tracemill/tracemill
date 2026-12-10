@@ -1,12 +1,13 @@
 type: scenario
 description: |
   Windows Firewall rule written through the registry: Sysmon EID 13
-  (RegistryEvent value-set) records the Windows Firewall service, running in
-  svchost.exe, writing a rule value under the SharedAccess FirewallRules
+  (RegistryEvent value-set) records a process, for example svchost.exe,
+  writing a firewall rule value under the SharedAccess FirewallRules
   registry key. The value data is the rule definition, for example
-  v2.26|Action=Allow|Active=TRUE|Dir=In|App=C:\MyApp\MyApp1.exe|Name=Mytestfirewal1|, which Windows Firewall reads as an active rule allowing inbound traffic to the named program.
-  The event is evidence of the rule value being written, not that any
-  traffic has matched the rule.
+  v2.26|Action=Allow|Active=TRUE|Dir=In|App=C:\MyApp\MyApp1.exe|Name=Mytestfirewal1|.
+  That example value defines an enabled inbound allow rule for
+  C:\MyApp\MyApp1.exe. The event is evidence of the rule value being
+  written, not that any traffic has matched the rule.
 tags: [eid13]
 mitre:
   tactics: [defense-evasion]
@@ -29,7 +30,6 @@ state:
   rule_guid_raw:      gen.uuid()
   rule_guid_upper:    fn.upper(ref.rule_guid_raw)
   rule_guid:          "{${ref.rule_guid_upper}}"
-  target_object:      "HKLM\\System\\CurrentControlSet\\Services\\SharedAccess\\Parameters\\FirewallPolicy\\FirewallRules\\${ref.rule_guid}"
   details:            "v2.26|Action=Allow|Active=TRUE|Dir=In|App=C:\\MyApp\\MyApp1.exe|Name=Mytestfirewal1|"
 
 steps:
@@ -72,7 +72,7 @@ steps:
             - "@Name": Image
               "#text": ref.image
             - "@Name": TargetObject
-              "#text": ref.target_object
+              "#text": "HKLM\\System\\CurrentControlSet\\Services\\SharedAccess\\Parameters\\FirewallPolicy\\FirewallRules\\${ref.rule_guid}"
             - "@Name": Details
               "#text": ref.details
             - "@Name": User
