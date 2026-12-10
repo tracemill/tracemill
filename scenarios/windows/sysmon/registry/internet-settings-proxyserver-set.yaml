@@ -1,11 +1,13 @@
 type: scenario
 description: |
-  System proxy repointed for a user: Sysmon EID 13 (RegistryEvent value-set)
-  records reg.exe writing the ProxyServer value under the per-user
-  SOFTWARE\Microsoft\Windows\CurrentVersion\Internet Settings key. Anything
-  that honours the Windows proxy settings then routes its traffic through
-  the named host and port, which puts an interceptor in front of the user's
-  web traffic without touching any application's own configuration.
+  Proxy value written for a user: Sysmon EID 13 (RegistryEvent value-set)
+  records a process, for example reg.exe, writing a proxy value under the
+  per-user SOFTWARE\Microsoft\Windows\CurrentVersion\Internet Settings
+  key, for example ProxyServer set to a host and port such as
+  proxy.example.com:8080, or ProxyEnable set to DWORD 1. Windows reads
+  ProxyServer as the user's proxy address and uses that proxy when
+  ProxyEnable is 1. The event is evidence of the value write, not that any
+  client has sent traffic through the proxy.
 tags: [eid13]
 mitre:
   tactics: [defense-evasion]
@@ -30,7 +32,8 @@ state:
   image:              "C:\\Windows\\system32\\reg.exe"
   proxy_host:         "proxy.example.com"
   proxy_port:         "8080"
-  target_object:      "HKU\\${ref.user_sid}\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Internet Settings\\ProxyServer"
+  value_name:         ProxyServer
+  target_object:      "HKU\\${ref.user_sid}\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Internet Settings\\${ref.value_name}"
   details:            "${ref.proxy_host}:${ref.proxy_port}"
 
 steps:
@@ -61,7 +64,7 @@ steps:
         EventData:
           Data:
             - "@Name": RuleName
-              "#text": T1484
+              "#text": "-"
             - "@Name": EventType
               "#text": SetValue
             - "@Name": UtcTime
