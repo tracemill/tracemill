@@ -5,7 +5,7 @@ detection:
   name: "ESCU - Windows Process Accessing Windows Recall Directory - Rule"
   id: d1d7048e-d095-4fb5-b43b-e570d574a1aa
 description: |
-  Validates detection of a process other than the Windows AI host requesting read access to the Windows Recall snapshot store. Windows Security EID 4663 (An attempt was made to access an object) records a process, for example python.exe under the user's profile, requesting ReadData (or ListDirectory) access, AccessList %%4416, on a file under AppData\Local\CoreAIPlatform.00\UKP, for example in its ImageStore folder, on a host whose audit SACL covers that directory.
+  Validates detection of a process other than the Windows AI host requesting read access to the Windows Recall snapshot store. Windows Security EID 4663 (An attempt was made to access an object) records a process, for example python.exe under the user's profile, requesting ReadData (or ListDirectory) access, AccessList %%4416, on a file under AppData\Local\CoreAIPlatform.00\UKP, for example in its ImageStore folder. Windows logs the event only when file system auditing is enabled and the effective audit policy covers ReadData for this account on the file.
 
 mitre:
   tactics: [collection, execution]
