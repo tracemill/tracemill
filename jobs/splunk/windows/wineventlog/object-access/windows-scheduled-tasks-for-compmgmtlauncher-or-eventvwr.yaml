@@ -6,7 +6,7 @@ detection:
   id: feb43b86-8c38-46cd-865e-20ce8a96c26c
 description: |
   Validates detection of a scheduled task registered to start the Computer Management launcher.
-  Windows Security EID 4698 (A scheduled task was created) records an account registering the task \CompMgmtLauncher, whose task XML runs C:\Windows\System32\CompMgmtLauncher.exe at logon with the highest available privileges.
+  Windows Security EID 4698 (A scheduled task was created) records an account registering the task \CompMgmtLauncher, whose task XML configures C:\Windows\System32\CompMgmtLauncher.exe at logon with the highest available privileges.
 
 mitre:
   tactics: [execution, persistence, privilege-escalation]
@@ -29,7 +29,7 @@ workloads:
       event_record_id: ref.attack_record_id
     expectation:
       expected: alert
-      summary: "A scheduled task whose action runs CompMgmtLauncher.exe at logon is registered"
+      summary: "A scheduled task configured to start CompMgmtLauncher.exe at logon is registered"
       mitre:
         tactics: [execution, persistence, privilege-escalation]
         techniques: [T1053]

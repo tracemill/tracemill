@@ -1,6 +1,6 @@
 type: scenario
 description: |
-  An account registers a scheduled task that starts the Computer Management launcher at logon with the highest available privileges.
+  An account registers a scheduled task configured to start the Computer Management launcher at logon with the highest available privileges.
   Windows Security EID 4698 (A scheduled task was created) records an account registering the task \CompMgmtLauncher through the Task Scheduler service.
   The task XML carries a logon trigger, the HighestAvailable run level for that account, and one action whose command is C:\Windows\System32\CompMgmtLauncher.exe with no arguments.
   The event also carries the process ID, parent process ID and process start key of the client that registered the task.
