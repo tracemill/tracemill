@@ -1,0 +1,76 @@
+type: scenario
+description: |
+  A process requests read access to a registry key that describes installed software. Windows Security EID 4663 (An attempt was made to access an object) records a process, for example an executable in C:\Temp, requesting Query key value access (AccessMask 0x1) on a key in the local machine hive, for example SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Google Chrome, where Windows keeps an installed program's uninstall entry, or SOFTWARE\Clients\StartMenuInternet\Google Chrome, where a web browser registers itself as an installed browser. The event records the access request, not which values the process read.
+tags: [eid4663, redline]
+mitre:
+  tactics: [discovery]
+  techniques: [T1012]
+
+state:
+  host_short:          gen.hostname(class=windows-workstation)
+  computer:            fn.lower(ref.host_short)
+  domain_short:        fn.upper(ref.host_short)
+  user_name:           gen.username()
+  # SubjectUserSid contains the resolved DOMAIN\account name.
+  subject_sid:         "${ref.domain_short}\\${ref.user_name}"
+  key_path:            "SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Google Chrome"
+  object_name:         "\\REGISTRY\\MACHINE\\${ref.key_path}"
+  process_name:        "C:\\Temp\\redline.exe"
+  logon_id:            gen.regex(pattern=0x[1-9a-f][0-9a-f]{4,5})
+  handle_id:           gen.regex(pattern=0x[1-9a-f][0-9a-f][048c])
+  process_id:          gen.regex(pattern=0x[1-9a-f][0-9a-f]{1,2}[048c])
+  event_record_id:     gen.int(min=5000, max=9999999)
+  thread_id:           gen.int(min=1000, max=9999)
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Security-Auditing
+            "@Guid": "{54849625-5478-4994-A5BA-3E3B0328C30D}"
+          EventID: 4663
+          Version: 1
+          Level: 0
+          Task: 12801
+          Opcode: 0
+          Keywords: "0x8020000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": 4
+            "@ThreadID": ref.thread_id
+          Channel: Security
+          Computer: ref.computer
+          Security: {}
+        EventData:
+          Data:
+            - "@Name": SubjectUserSid
+              "#text": ref.subject_sid
+            - "@Name": SubjectUserName
+              "#text": ref.user_name
+            - "@Name": SubjectDomainName
+              "#text": ref.domain_short
+            - "@Name": SubjectLogonId
+              "#text": ref.logon_id
+            - "@Name": ObjectServer
+              "#text": Security
+            - "@Name": ObjectType
+              "#text": Key
+            - "@Name": ObjectName
+              "#text": ref.object_name
+            - "@Name": HandleId
+              "#text": ref.handle_id
+            - "@Name": AccessList
+              "#text": "%%4432\r\n\t\t\t\t"
+            - "@Name": AccessMask
+              "#text": "0x1"
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": ProcessName
+              "#text": ref.process_name
+            - "@Name": ResourceAttributes
+              "#text": "-"
