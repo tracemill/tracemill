@@ -1,0 +1,20 @@
+type: job
+name: Enumerate Users Local Group Using Telegram
+detection:
+  source: escu
+  name: "ESCU - Enumerate Users Local Group Using Telegram - Rule"
+  id: fcd74532-ae54-11eb-a5ab-acde48001122
+description: |
+  Validates detection of a process named telegram.exe enumerating a local account's group membership. Windows Security EID 4798 (A user's local group membership was enumerated) identifies the same local account as subject and target, and records the calling process's path, for example Telegram.exe under the account's AppData\Roaming\Telegram Desktop folder.
+mitre:
+  tactics: [discovery]
+  techniques: [T1087]
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/account-management/telegram-local-group-membership-enumerated
+    expectation:
+      expected: alert
+      summary: "Telegram.exe enumerates local group membership for the requesting account (EventID 4798)"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1069.001]

@@ -1,0 +1,69 @@
+type: scenario
+description: |
+  A process enumerates a local account's group membership. Windows Security EID 4798 (A user's local group membership was enumerated) identifies the same local account as subject and target, and records the calling process's path, for example Telegram.exe under the account's AppData\Roaming\Telegram Desktop folder. The event records the enumeration request, not what the process does with the group list.
+tags: [eid4798, telegram]
+mitre:
+  tactics: [discovery]
+  techniques: [T1069.001]
+
+state:
+  host_short:        gen.hostname(class=windows-workstation)
+  computer:          ref.host_short
+  host_netbios:      fn.upper(ref.host_short)
+  user_name:         gen.username()
+  # Both SID fields carry the same resolved local account in HOST\name form.
+  account:           "${ref.host_netbios}\\${ref.user_name}"
+  caller_process:    "C:\\Users\\${ref.user_name}\\AppData\\Roaming\\Telegram Desktop\\Telegram.exe"
+  logon_id:          gen.regex(pattern=0x[1-9a-f][0-9a-f]{6})
+  caller_process_id: gen.regex(pattern=0x[1-9a-f][0-9a-f]{2}[048c])
+  activity_id_raw:   fn.upper(gen.uuid())
+  activity_id:       "{${ref.activity_id_raw}}"
+  proc_id:           gen.int(min=500, max=900)
+  thread_id:         gen.int(min=1000, max=8000)
+  event_record_id:   gen.int(min=100000, max=999999)
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Security-Auditing
+            "@Guid": "{54849625-5478-4994-A5BA-3E3B0328C30D}"
+          EventID: 4798
+          Version: 0
+          Level: 0
+          Task: 13824
+          Opcode: 0
+          Keywords: "0x8020000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation:
+            "@ActivityID": ref.activity_id
+          Execution:
+            "@ProcessID": ref.proc_id
+            "@ThreadID": ref.thread_id
+          Channel: Security
+          Computer: ref.computer
+          Security: {}
+        EventData:
+          Data:
+            - "@Name": TargetUserName
+              "#text": ref.user_name
+            - "@Name": TargetDomainName
+              "#text": ref.host_netbios
+            - "@Name": TargetSid
+              "#text": ref.account
+            - "@Name": SubjectUserSid
+              "#text": ref.account
+            - "@Name": SubjectUserName
+              "#text": ref.user_name
+            - "@Name": SubjectDomainName
+              "#text": ref.host_netbios
+            - "@Name": SubjectLogonId
+              "#text": ref.logon_id
+            - "@Name": CallerProcessId
+              "#text": ref.caller_process_id
+            - "@Name": CallerProcessName
+              "#text": ref.caller_process
