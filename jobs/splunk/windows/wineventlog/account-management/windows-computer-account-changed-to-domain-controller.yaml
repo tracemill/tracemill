@@ -1,0 +1,38 @@
+type: job
+name: Windows Computer Account Changed to Domain Controller
+detection:
+  source: escu
+  name: "ESCU - Windows Computer Account Changed to Domain Controller - Rule"
+  id: f9df6250-fa45-4f62-bc9a-768c60bf99b2
+description: |
+  Validates detection of a computer account changed to a server trust account. Windows Security EID 4742 (A computer account was changed) records a domain account changing another computer account's User Account Control flags from Workstation Trust Account to Server Trust Account (%%2088 'Server Trust Account' - Enabled), the account type of a domain controller, with its PrimaryGroupId set to 516 (Domain Controllers).
+
+mitre:
+  tactics: [persistence]
+  techniques: [T1136.002]
+
+state:
+  host_short:       gen.hostname(class=windows-server)
+  host_upper:       fn.upper(ref.host_short)
+  computer:         "${ref.host_upper}.corp.local"
+  target_host:      gen.hostname(class=windows-workstation)
+  target_lower:     fn.lower(ref.target_host)
+  target_machine:   "${ref.target_lower}$"
+  attack_record_id: gen.int(min=100000, max=999999)
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/account-management/computer-account-set-server-trust
+    bindings:
+      host_short:      ref.host_short
+      target_host:     ref.target_host
+      event_record_id: ref.attack_record_id
+    expectation:
+      expected: alert
+      summary: "a domain account changes a computer account to a server trust account (%%2088)"
+      mitre:
+        tactics: [persistence, privilege-escalation]
+        techniques: [T1098]
+      # The rule's stats drops EventRecordID; dest and TargetUserName are what the final row keeps.
+      correlation:
+        dest:           ref.computer
+        TargetUserName: ref.target_machine
