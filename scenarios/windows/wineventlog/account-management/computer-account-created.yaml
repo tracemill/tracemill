@@ -1,0 +1,113 @@
+type: scenario
+description: |
+  A computer account is created in the domain. Windows Security EID 4741 (A computer account was created) records the account that created it, for example a domain account, the new computer account's name, for example a workstation name ending in $, its DNS host name, its Workstation Trust Account flag (0x80), its Domain Computers primary group (515), and its service principal names, for example HOST/ and RestrictedKrbHost/ entries for the host's short and fully qualified names. The event records the account's creation, not any later use of the account.
+tags: [eid4741]
+mitre:
+  tactics: [persistence]
+  techniques: [T1136.002]
+
+state:
+  domain_short:            CORP
+  domain_tld:              local
+  domain_short_lower:      fn.lower(ref.domain_short)
+  domain_fqdn:             "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:                gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  subject_user:            gen.username()
+  subject_domain:          ref.domain_short
+  # TargetSid and SubjectUserSid contain resolved DOMAIN\account names.
+  subject_sid:             "${ref.subject_domain}\\${ref.subject_user}"
+  subject_logon_id:        gen.regex(pattern=0x[1-9a-f][0-9a-f]{4})
+  target_host_raw:         gen.hostname(class=windows-workstation)
+  target_host:             fn.upper(ref.target_host_raw)
+  target_host_lower:       fn.lower(ref.target_host_raw)
+  target_account:          "${ref.target_host}$"
+  target_sid:              "${ref.domain_short}\\${ref.target_account}"
+  dns_host_name:           "${ref.target_host_lower}.${ref.domain_fqdn}"
+  service_principal_names: "\r\n\t\tHOST/${ref.dns_host_name}\r\n\t\tRestrictedKrbHost/${ref.dns_host_name}\r\n\t\tHOST/${ref.target_host}\r\n\t\tRestrictedKrbHost/${ref.target_host}"
+  password_last_set:       gen.timestamp(format="1/2/2006 3:04:05 PM")
+  proc_id:                 gen.int(min=500, max=999)
+  thread_id:               gen.int(min=1000, max=4000)
+  event_record_id:         gen.int(min=5000, max=999999)
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Security-Auditing
+            "@Guid": "{54849625-5478-4994-a5ba-3e3b0328c30d}"
+          EventID: 4741
+          Version: 0
+          Level: 0
+          Task: 13825
+          Opcode: 0
+          Keywords: "0x8020000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.proc_id
+            "@ThreadID": ref.thread_id
+          Channel: Security
+          Computer: ref.computer
+          Security: {}
+        EventData:
+          Data:
+            - "@Name": TargetUserName
+              "#text": ref.target_account
+            - "@Name": TargetDomainName
+              "#text": ref.domain_short
+            - "@Name": TargetSid
+              "#text": ref.target_sid
+            - "@Name": SubjectUserSid
+              "#text": ref.subject_sid
+            - "@Name": SubjectUserName
+              "#text": ref.subject_user
+            - "@Name": SubjectDomainName
+              "#text": ref.subject_domain
+            - "@Name": SubjectLogonId
+              "#text": ref.subject_logon_id
+            - "@Name": PrivilegeList
+              "#text": "-"
+            - "@Name": SamAccountName
+              "#text": ref.target_account
+            - "@Name": DisplayName
+              "#text": "-"
+            - "@Name": UserPrincipalName
+              "#text": "-"
+            - "@Name": HomeDirectory
+              "#text": "-"
+            - "@Name": HomePath
+              "#text": "-"
+            - "@Name": ScriptPath
+              "#text": "-"
+            - "@Name": ProfilePath
+              "#text": "-"
+            - "@Name": UserWorkstations
+              "#text": "-"
+            - "@Name": PasswordLastSet
+              "#text": ref.password_last_set
+            - "@Name": AccountExpires
+              "#text": "%%1794"
+            - "@Name": PrimaryGroupId
+              "#text": "515"
+            - "@Name": AllowedToDelegateTo
+              "#text": "-"
+            - "@Name": OldUacValue
+              "#text": "0x0"
+            - "@Name": NewUacValue
+              "#text": "0x80"
+            - "@Name": UserAccountControl
+              "#text": "\r\n\t\t%%2087"
+            - "@Name": UserParameters
+              "#text": "-"
+            - "@Name": SidHistory
+              "#text": "-"
+            - "@Name": LogonHours
+              "#text": "%%1793"
+            - "@Name": DnsHostName
+              "#text": ref.dns_host_name
+            - "@Name": ServicePrincipalNames
+              "#text": ref.service_principal_names
