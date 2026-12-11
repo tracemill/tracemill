@@ -1,0 +1,37 @@
+type: job
+name: Windows Firewall Rule Modification
+detection:
+  source: escu
+  name: "ESCU - Windows Firewall Rule Modification - Rule"
+  id: fe7efbf7-5f82-44b9-8c33-316189ab2393
+description: |
+  Validates detection of a rule in the Windows Firewall exception list being
+  modified. Security EID 4947 records the rule's name,
+  for example Allow Dummy Rules, its rule ID and the firewall profiles the
+  change applies to, for example All.
+
+mitre:
+  tactics: [defense-impairment]
+  techniques: [T1686]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/policy-change/firewall-rule-modified
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      rule_name:       Allow Dummy Rules
+      profile_changed: All
+    expectation:
+      expected: alert
+      summary: "A rule in the Windows Firewall exception list is modified for all profiles (EventID 4947)"
+      mitre:
+        tactics: [defense-impairment]
+        techniques: [T1686]
