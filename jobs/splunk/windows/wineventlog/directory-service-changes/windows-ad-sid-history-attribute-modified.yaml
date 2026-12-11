@@ -1,0 +1,33 @@
+type: job
+name: Windows AD SID History Attribute Modified
+detection:
+  source: escu
+  name: "ESCU - Windows AD SID History Attribute Modified - Rule"
+  id: 1155e47d-307f-4247-beab-71071e3a458c
+description: |
+  Validates detection of a value being added to the SID History attribute of a domain user object. Security EID 5136 (A directory service object was modified) records a domain account adding a value to the sIDHistory attribute of a user object, where the added value resolves to a group of the same domain, for example Enterprise Admins.
+
+mitre:
+  tactics: [defense-evasion, privilege-escalation]
+  techniques: [T1134.005]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  domain_controller:  gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/directory-service-changes/sid-history-value-added
+    bindings:
+      domain_short:          ref.domain_short
+      domain_tld:            ref.domain_tld
+      computer:              ref.domain_controller
+      sid_history_principal: Enterprise Admins
+    expectation:
+      expected: alert
+      summary: "A value resolving to Enterprise Admins is added to the sIDHistory attribute of a domain user object (EventID 5136)"
+      mitre:
+        tactics: [defense-evasion, privilege-escalation]
+        techniques: [T1134.005]
