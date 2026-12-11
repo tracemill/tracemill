@@ -1,0 +1,47 @@
+type: job
+name: Windows Service Created with Suspicious Service Name
+detection:
+  source: escu
+  name: "ESCU - Windows Service Created with Suspicious Service Name - Rule"
+  id: 35eb6d19-a497-400c-93c5-645562804b11
+description: |
+  Validates detection of a Windows service installed under a service name on a known list of offensive tool service names. System EID 7045 (Service Control Manager) records a service whose name is on that list with its configured binary path, for example c:\windows\temp\_yellow_po.exe, and its configured service type, start type and account, for example a demand-start user mode service under LocalSystem.
+
+mitre:
+  tactics: [execution]
+  techniques: [T1569.002]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  sid_a:              gen.int(min=1000000000, max=4294967295)
+  sid_b:              gen.int(min=1000000000, max=4294967295)
+  sid_c:              gen.int(min=100000000, max=4294967295)
+  user_sid:           "S-1-5-21-${ref.sid_a}-${ref.sid_b}-${ref.sid_c}-500"
+  attack_record_id:   gen.int(min=100000, max=999999)
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/service-control-manager/service-installed
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      user_sid:        ref.user_sid
+      event_record_id: ref.attack_record_id
+      service_name:    Sliver
+      image_path:      "c:\\windows\\temp\\_yellow_po.exe \"\""
+      service_type:    user mode service
+      start_type:      demand start
+      account_name:    LocalSystem
+    expectation:
+      expected: alert
+      summary: "A service with a listed offensive tool service name is installed with the binary c:\\windows\\temp\\_yellow_po.exe"
+      mitre:
+        tactics: [persistence, privilege-escalation, execution]
+        techniques: [T1543.003, T1569.002]
+      # The rule's post-stats lookup has no OUTPUT list, which the TA cannot reduce to per-event attribution.
+      correlation:
+        dest: ref.computer
