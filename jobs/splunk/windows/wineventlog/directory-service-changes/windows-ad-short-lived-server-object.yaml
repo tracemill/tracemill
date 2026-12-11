@@ -1,0 +1,38 @@
+type: job
+name: Windows AD Short Lived Server Object
+detection:
+  source: escu
+  name: "ESCU - Windows AD Short Lived Server Object - Rule"
+  id: 193769d3-1e33-43a9-970e-ad4a88256cdb
+description: |
+  Validates detection of a server object created in the Default-First-Site-Name Servers container and deleted less than 30 seconds later. Security EID 5137 (A directory service object was created) records a domain account creating a server object under CN=Servers,CN=Default-First-Site-Name,CN=Sites,CN=Configuration on a domain controller, and EID 5141 (A directory service object was deleted) records the same account deleting that object and its NTDS Settings (nTDSDSA) child moments later.
+
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1207]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  domain_controller:  gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  subject_user:       gen.username()
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/directory-service-changes/site-server-object-created-then-deleted
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.domain_controller
+      subject_user: ref.subject_user
+    expectation:
+      expected: alert
+      summary: "a server object in the Default-First-Site-Name Servers container is created and deleted within seconds"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1207]
+      # The rule's transaction and stats drop EventRecordID; the generated account name keeps the row unique per run.
+      correlation:
+        Computer:        ref.domain_controller
+        SubjectUserName: ref.subject_user
