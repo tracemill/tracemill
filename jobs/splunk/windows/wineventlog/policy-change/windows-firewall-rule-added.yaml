@@ -1,0 +1,37 @@
+type: job
+name: Windows Firewall Rule Added
+detection:
+  source: escu
+  name: "ESCU - Windows Firewall Rule Added - Rule"
+  id: efc25501-4e75-4075-8cc5-ac80f2847d80
+description: |
+  Validates detection of a rule being added to the Windows Firewall exception
+  list. Security EID 4946 records the rule's name,
+  for example Allow Dummy Rule, its rule ID and the firewall profiles the
+  change applies to, for example All.
+
+mitre:
+  tactics: [defense-impairment]
+  techniques: [T1686]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/policy-change/firewall-rule-added
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      rule_name:       Allow Dummy Rule
+      profile_changed: All
+    expectation:
+      expected: alert
+      summary: "A rule is added to the Windows Firewall exception list for all profiles (EventID 4946)"
+      mitre:
+        tactics: [defense-impairment]
+        techniques: [T1686]
