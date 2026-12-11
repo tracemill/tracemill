@@ -1,0 +1,77 @@
+type: job
+name: Short Lived Windows Accounts
+detection:
+  source: escu
+  name: "ESCU - Short Lived Windows Accounts - Rule"
+  id: b25f6f62-0782-43c1-b403-083231ffd97d
+description: |
+  Validates detection of a user account created and deleted within an hour. Security EID 4720 (A user account was created) and EID 4726 (A user account was deleted) record one account, for example a domain user, creating a user account on a domain controller and deleting the same account a few seconds later.
+
+mitre:
+  tactics: [defense-evasion, initial-access, persistence, privilege-escalation]
+  techniques: [T1078.003, T1136.001]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  domain_controller:  gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  lsass_pid:          gen.int(min=500, max=900)
+  subject_user:       gen.username()
+  new_user:           gen.username()
+  new_user_sid:       "${ref.domain_short}\\${ref.new_user}"
+  create_logon_id:    gen.regex(pattern=0x[1-9a-f][0-9a-f]{4})
+  delete_logon_id:    gen.regex(pattern=0x[1-9a-f][0-9a-f]{4})
+  record_id_prefix:   gen.int(min=2000, max=9999)
+  create_record_str:  "${ref.record_id_prefix}39"
+  delete_record_str:  "${ref.record_id_prefix}88"
+  # A min=max gen.int turns the interpolated string into the integer EventRecordID needs.
+  create_record_id:   gen.int(min=ref.create_record_str, max=ref.create_record_str)
+  delete_record_id:   gen.int(min=ref.delete_record_str, max=ref.delete_record_str)
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/account-management/domain-user-account-created
+    bindings:
+      domain_short:     ref.domain_short
+      domain_tld:       ref.domain_tld
+      computer:         ref.domain_controller
+      proc_id:          ref.lsass_pid
+      event_record_id:  ref.create_record_id
+      target_user:      ref.new_user
+      target_sid:       ref.new_user_sid
+      subject_user:     ref.subject_user
+      subject_logon_id: ref.create_logon_id
+    expectation:
+      expected: alert
+      summary: "A user account is created on a domain controller (EventID 4720)"
+      mitre:
+        tactics: [persistence]
+        techniques: [T1136.002]
+      correlation:
+        user:     ref.new_user
+        dest:     ref.domain_controller
+        src_user: ref.subject_user
+
+  - scenario: scenarios/windows/wineventlog/account-management/user-account-deleted
+    start_after: 3s
+    bindings:
+      domain_short:     ref.domain_short
+      domain_tld:       ref.domain_tld
+      computer:         ref.domain_controller
+      proc_id:          ref.lsass_pid
+      event_record_id:  ref.delete_record_id
+      target_user:      ref.new_user
+      target_sid:       ref.new_user_sid
+      subject_user:     ref.subject_user
+      subject_logon_id: ref.delete_logon_id
+    expectation:
+      expected: alert
+      summary: "The same account deletes the new account a few seconds later (EventID 4726)"
+      mitre:
+        tactics: [impact]
+        techniques: [T1531]
+      correlation:
+        user:     ref.new_user
+        dest:     ref.domain_controller
+        src_user: ref.subject_user
