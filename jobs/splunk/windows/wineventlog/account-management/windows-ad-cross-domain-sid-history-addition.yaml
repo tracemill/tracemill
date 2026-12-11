@@ -1,0 +1,55 @@
+type: job
+name: Windows AD Cross Domain SID History Addition
+detection:
+  source: escu
+  name: "ESCU - Windows AD Cross Domain SID History Addition - Rule"
+  id: 41bbb371-28ba-439c-bb5c-d9930c28365d
+description: |
+  Validates detection of a SID History value from another domain added to a
+  domain user account. Security EID 4738 (A user account was changed)
+  records an account, for example a domain user, changing a domain user
+  account whose SidHistory field now holds a principal from another
+  domain, on a domain controller.
+
+mitre:
+  tactics: [defense-evasion, privilege-escalation]
+  techniques: [T1134.005]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  domain_controller:  gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  sid_a:              gen.int(min=100000000, max=4294967295)
+  sid_b:              gen.int(min=1000000000, max=4294967295)
+  sid_c:              gen.int(min=1000000000, max=4294967295)
+  domain_sid:         "S-1-5-21-${ref.sid_a}-${ref.sid_b}-${ref.sid_c}"
+  target_user:        gen.username()
+  target_user_rid:    gen.int(min=1100, max=9999)
+  actor_user:         gen.username()
+  actor_logon_hex:    gen.hex(len=6, case=lower)
+  foreign_domain:     gen.regex(pattern=[D-Z][A-Z]{3})
+  # Windows writes SidHistory on its own indented line; the rule's anchored
+  # rex relies on the extracted SidHistory being trimmed of that leading
+  # whitespace.
+  sid_history:        "\n\t\t${ref.foreign_domain}\\administrator"
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/account-management/sid-history-addition-user
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.domain_controller
+      target_user:     ref.target_user
+      target_user_sid: "${ref.domain_sid}-${ref.target_user_rid}"
+      actor_user:      ref.actor_user
+      actor_sid:       "${ref.domain_sid}-500"
+      actor_logon_id:  "0x${ref.actor_logon_hex}"
+      sid_history:     ref.sid_history
+    expectation:
+      expected: alert
+      summary: "SID History value from another domain added to a domain user account (EventID 4738)"
+      mitre:
+        tactics: [defense-evasion, privilege-escalation]
+        techniques: [T1134.005]

@@ -1,11 +1,11 @@
 type: scenario
 description: |
-  Defense evasion and privilege escalation: an existing domain user account
-  is modified (Security EventID 4738, a user account was changed) and a
-  same-domain SID is written into its SID History attribute. The injected
-  SID History value references a principal in the account's own domain, so
-  the account inherits that principal's access without any group membership
-  change -- the hallmark of an intra-domain SID-History injection.
+  A SID is added to the SID History attribute of a domain user account.
+  Security EID 4738 (A user account was changed) records an account, for
+  example a domain user, changing a domain user account whose SidHistory
+  field now holds a principal from the account's own domain or another
+  domain. The event records the attribute change, not any access the account
+  later uses.
 tags: [eid4738]
 mitre:
   tactics: [defense-evasion, privilege-escalation]
@@ -23,9 +23,6 @@ state:
   actor_user:         Administrator
   actor_sid:          "S-1-5-21-111222333-444555666-777888999-500"
   actor_logon_id:     "0x177304"
-  # SID History set to a principal in the account's OWN domain: the domain
-  # short name prefix matches TargetDomainName, which is what an intra-domain
-  # SID-History injection produces once the SID resolves to DOMAIN\name.
   sid_history:        "${ref.domain_short}\\Administrator"
   proc_id:            gen.int(min=600, max=900)
   thread_id:          gen.int(min=1000, max=4000)
@@ -34,8 +31,6 @@ state:
   event_record_id:    gen.int(min=100000, max=999999)
 
 steps:
-  # EventID 4738 -- a user account was changed: a same-domain SID is added to
-  # the account's SID History.
   - emit:
       event_type: windows.wineventlog@v1
       fields:
@@ -61,6 +56,8 @@ steps:
           Security: {}
         EventData:
           Data:
+            - "@Name": Dummy
+              "#text": "-"
             - "@Name": TargetUserName
               "#text": ref.target_user
             - "@Name": TargetDomainName
