@@ -1,0 +1,120 @@
+type: scenario
+description: |
+  A computer account registers the service principal names of a domain controller. Security EID 4742 (A computer account was changed) records a change to a computer account made by, for example, the same machine account, with matching subject and target account names, setting its ServicePrincipalNames attribute to, for example, the list a domain controller registers: the directory replication service SPN E3514235-4B06-11D1-AB04-00C04FC2DCD2/<DSA GUID>/<domain>, the global catalog SPN GC/<host>/<domain>, and LDAP, DNS, RPC, HOST, DFSR, WSMAN and TERMSRV SPNs for the host. The event records the attribute change, not whether the host replicates directory data afterwards.
+tags: [eid4742]
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1207]
+
+state:
+  domain_short:        CORP
+  domain_tld:          local
+  domain_short_lower:  fn.lower(ref.domain_short)
+  domain_fqdn:         "${ref.domain_short_lower}.${ref.domain_tld}"
+  host_short:          gen.hostname(class=windows-server)
+  host_upper:          fn.upper(ref.host_short)
+  host_lower:          fn.lower(ref.host_short)
+  host_fqdn:           "${ref.host_lower}.${ref.domain_fqdn}"
+  computer:            ref.host_fqdn
+  target_machine:      "${ref.host_upper}$"
+  target_sid:          "${ref.domain_short}\\${ref.target_machine}"
+  subject_user_sid:    "NT AUTHORITY\\SYSTEM"
+  subject_user:        ref.target_machine
+  subject_domain:      ref.domain_short
+  subject_logon_id:    gen.regex(pattern=0x[1-9a-f][0-9a-f]{4})
+  # objectGUID of the server's NTDS Settings object, which the replication and _msdcs SPNs embed.
+  dsa_guid:            fn.lower(gen.uuid())
+  primary_group_id:    "-"
+  old_uac_value:       "-"
+  new_uac_value:       "-"
+  user_account_control: "-"
+  dns_host_name:       "-"
+  service_principal_names: "\r\n\t\tHOST/${ref.host_fqdn}\r\n\t\tRestrictedKrbHost/${ref.host_fqdn}\r\n\t\tHOST/${ref.host_upper}\r\n\t\tRestrictedKrbHost/${ref.host_upper}\r\n\t\tWSMAN/${ref.host_fqdn}\r\n\t\tWSMAN/${ref.host_lower}\r\n\t\tTERMSRV/${ref.host_fqdn}\r\n\t\tTERMSRV/${ref.host_upper}\r\n\t\tDfsr-12F9A27C-BF97-4787-9364-D31B6C55EB04/${ref.host_fqdn}\r\n\t\tE3514235-4B06-11D1-AB04-00C04FC2DCD2/${ref.dsa_guid}/${ref.domain_fqdn}\r\n\t\tldap/${ref.host_fqdn}/${ref.domain_fqdn}\r\n\t\tldap/${ref.host_fqdn}/DomainDnsZones.${ref.domain_fqdn}\r\n\t\tldap/${ref.host_fqdn}/ForestDnsZones.${ref.domain_fqdn}\r\n\t\tldap/${ref.host_fqdn}\r\n\t\tldap/${ref.host_upper}\r\n\t\tldap/${ref.host_fqdn}/${ref.domain_short}\r\n\t\tldap/${ref.dsa_guid}._msdcs.${ref.domain_fqdn}\r\n\t\tldap/${ref.host_upper}/${ref.domain_short}\r\n\t\tHOST/${ref.host_upper}/${ref.domain_short}\r\n\t\tHOST/${ref.host_fqdn}/${ref.domain_fqdn}\r\n\t\tGC/${ref.host_fqdn}/${ref.domain_fqdn}\r\n\t\tRPC/${ref.dsa_guid}._msdcs.${ref.domain_fqdn}\r\n\t\tHOST/${ref.host_fqdn}/${ref.domain_short}\r\n\t\tDNS/${ref.host_fqdn}"
+  lsa_pid:             gen.int(min=500, max=900)
+  lsa_tid:             gen.int(min=500, max=8000)
+  event_record_id:     gen.int(min=100000, max=999999)
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Security-Auditing
+            "@Guid": "{54849625-5478-4994-A5BA-3E3B0328C30D}"
+          EventID: 4742
+          Version: 0
+          Level: 0
+          Task: 13825
+          Opcode: 0
+          Keywords: "0x8020000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.lsa_pid
+            "@ThreadID": ref.lsa_tid
+          Channel: Security
+          Computer: ref.computer
+          Security: {}
+        EventData:
+          Data:
+            - "@Name": ComputerAccountChange
+              "#text": "-"
+            - "@Name": TargetUserName
+              "#text": ref.target_machine
+            - "@Name": TargetDomainName
+              "#text": ref.domain_short
+            - "@Name": TargetSid
+              "#text": ref.target_sid
+            - "@Name": SubjectUserSid
+              "#text": ref.subject_user_sid
+            - "@Name": SubjectUserName
+              "#text": ref.subject_user
+            - "@Name": SubjectDomainName
+              "#text": ref.subject_domain
+            - "@Name": SubjectLogonId
+              "#text": ref.subject_logon_id
+            - "@Name": PrivilegeList
+              "#text": "-"
+            - "@Name": SamAccountName
+              "#text": "-"
+            - "@Name": DisplayName
+              "#text": "-"
+            - "@Name": UserPrincipalName
+              "#text": "-"
+            - "@Name": HomeDirectory
+              "#text": "-"
+            - "@Name": HomePath
+              "#text": "-"
+            - "@Name": ScriptPath
+              "#text": "-"
+            - "@Name": ProfilePath
+              "#text": "-"
+            - "@Name": UserWorkstations
+              "#text": "-"
+            - "@Name": PasswordLastSet
+              "#text": "-"
+            - "@Name": AccountExpires
+              "#text": "-"
+            - "@Name": PrimaryGroupId
+              "#text": ref.primary_group_id
+            - "@Name": AllowedToDelegateTo
+              "#text": "-"
+            - "@Name": OldUacValue
+              "#text": ref.old_uac_value
+            - "@Name": NewUacValue
+              "#text": ref.new_uac_value
+            - "@Name": UserAccountControl
+              "#text": ref.user_account_control
+            - "@Name": UserParameters
+              "#text": "-"
+            - "@Name": SidHistory
+              "#text": "-"
+            - "@Name": LogonHours
+              "#text": "-"
+            - "@Name": DnsHostName
+              "#text": ref.dns_host_name
+            - "@Name": ServicePrincipalNames
+              "#text": ref.service_principal_names
