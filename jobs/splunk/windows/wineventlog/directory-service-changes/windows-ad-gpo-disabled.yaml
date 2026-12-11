@@ -1,0 +1,51 @@
+type: job
+name: Windows AD GPO Disabled
+detection:
+  source: escu
+  name: "ESCU - Windows AD GPO Disabled - Rule"
+  id: 72793bc0-c0cd-400e-9e60-fdf36f278917
+description: |
+  Validates detection of a Group Policy Object being disabled. Security EID
+  5136 (A directory service object was modified) records the flags
+  attribute of the policy's groupPolicyContainer written with a non-zero
+  status, for example 3, where both the user and the computer configuration
+  settings are disabled. An Active Directory Monitoring Update record for
+  the same policy object supplies its display name.
+
+mitre:
+  tactics: [defense-evasion, privilege-escalation, defense-impairment]
+  techniques: [T1685, T1484.001]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_short_upper: fn.upper(ref.domain_short)
+  domain_tld_upper:   fn.upper(ref.domain_tld)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  domain_controller:  gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  subject_user:       gen.username()
+  subject_logon_hex:  gen.hex(len=5, case=lower)
+  subject_logon_id:   "0x${ref.subject_logon_hex}"
+  policy_guid_raw:    fn.upper(gen.uuid())
+  # Correlation uses the policy's uppercase distinguished name.
+  policy_dn_upper:    "CN={${ref.policy_guid_raw}},CN=POLICIES,CN=SYSTEM,DC=${ref.domain_short_upper},DC=${ref.domain_tld_upper}"
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/directory-service-changes/gpo-disabled
+    bindings:
+      domain_short:     ref.domain_short
+      domain_tld:       ref.domain_tld
+      computer:         ref.domain_controller
+      subject_user:     ref.subject_user
+      subject_logon_id: ref.subject_logon_id
+      policy_guid_raw:  ref.policy_guid_raw
+    expectation:
+      expected: alert
+      summary: "A Group Policy Object's flags attribute is written with the disabled status (EventID 5136), with an admon Update record for the same policy"
+      mitre:
+        tactics: [defense-evasion, privilege-escalation]
+        techniques: [T1484.001]
+      correlation:
+        ObjectDN:       ref.policy_dn_upper
+        SubjectLogonId: ref.subject_logon_id
