@@ -1,0 +1,34 @@
+type: job
+name: Windows AD Domain Replication ACL Addition
+detection:
+  source: escu
+  name: "ESCU - Windows AD Domain Replication ACL Addition - Rule"
+  id: 8c372853-f459-4995-afdc-280c114d33ab
+description: |
+  Validates detection of directory replication rights granted on the domain root. Windows Security EID 5136 (A directory service object was modified) records the nTSecurityDescriptor attribute of the domainDNS object, for example DC=corp,DC=local, being rewritten in one operation: a Value Deleted event carrying the previous security descriptor and a Value Added event carrying the new one, sharing one OpCorrelationID. The new descriptor adds access control entries that grant a security principal identified by its SID the Replicating Directory Changes and Replicating Directory Changes All extended rights. Entries already present in the previous descriptor are not new grants. The events record the permission change, not any replication request the principal later makes.
+mitre:
+  tactics: [defense-evasion, privilege-escalation]
+  techniques: [T1484]
+state:
+  domain_sid_a: gen.int(min=100000000, max=4294967295)
+  domain_sid_b: gen.int(min=100000000, max=4294967295)
+  domain_sid_c: gen.int(min=100000000, max=4294967295)
+  domain_sid:   "S-1-5-21-${ref.domain_sid_a}-${ref.domain_sid_b}-${ref.domain_sid_c}"
+  trustee_rid:  "1111"
+  trustee_sid:  "${ref.domain_sid}-${ref.trustee_rid}"
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/directory-service-changes/domain-root-replication-rights-granted
+    bindings:
+      domain_sid:  ref.domain_sid
+      trustee_rid: ref.trustee_rid
+    expectation:
+      expected: alert
+      summary: "The domain root's security descriptor is rewritten to grant a security principal identified by its SID the Replicating Directory Changes and Replicating Directory Changes All extended rights"
+      mitre:
+        tactics: [defense-evasion, privilege-escalation]
+        techniques: [T1484]
+      # The rule's two stats passes drop the event record; the trustee SID it
+      # keeps as `user` carries the per-run domain SID.
+      correlation:
+        user: ref.trustee_sid
