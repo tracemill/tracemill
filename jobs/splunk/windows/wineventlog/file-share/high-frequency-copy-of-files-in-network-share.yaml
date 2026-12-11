@@ -1,0 +1,85 @@
+type: job
+name: High Frequency Copy Of Files In Network Share
+detection:
+  source: escu
+  name: "ESCU - High Frequency Copy Of Files In Network Share - Rule"
+  id: 40925f12-4709-11ec-bb43-acde48001122
+description: |
+  Validates detection of a burst of write-access requests to an administrative share from one source. Each Security EID 5145 (A network share object was checked to see whether client can be granted desired access) records one write-access request, for example AccessMask 0x2, by the same account from the same source address to a file with a document, archive, image, log or key-file extension, for example admin.key, in an administrative share, for example ADMIN$, on one host. The requests arrive over a few SMB connections, each keeping its own source port. More than twenty such write-access requests fall in one five-minute window.
+
+mitre:
+  tactics: [exfiltration]
+  techniques: [T1537]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  target_host:        gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  actor_user:         gen.username()
+  actor_logon_hex:    gen.hex(len=6, case=lower)
+  actor_logon_id:     "0x${ref.actor_logon_hex}"
+  src_ip:             gen.ipv4()
+  record_id_prefix:   gen.int(min=1000, max=9999)
+  # The four SMB connections use consecutive source ports: this prefix plus one trailing digit each.
+  src_port_prefix:    gen.int(min=4916, max=6552)
+
+pools:
+  - id: write-burst
+    sampling:
+      mode: round_robin
+    csv:
+      data: |
+        record_seq,conn
+        578,3
+        580,1
+        585,0
+        587,2
+        592,1
+        594,3
+        599,3
+        601,1
+        606,0
+        608,2
+        613,1
+        615,3
+        620,2
+        622,0
+        627,3
+        629,1
+        634,1
+        636,3
+        641,2
+        643,0
+        648,3
+        650,1
+        655,0
+        657,2
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/file-share/admin-share-file-write
+    loop: 24
+    bindings:
+      domain_short:     ref.domain_short
+      domain_tld:       ref.domain_tld
+      computer:         ref.target_host
+      burst_row:        pool.write-burst
+      record_id_str:    "${ref.record_id_prefix}${ref.burst_row.record_seq}"
+      # A min=max gen.int turns the interpolated string into the integer EventRecordID needs.
+      event_record_id:  gen.int(min=ref.record_id_str, max=ref.record_id_str)
+      subject_user:     ref.actor_user
+      subject_logon_id: ref.actor_logon_id
+      src_ip:           ref.src_ip
+      src_port_str:     "${ref.src_port_prefix}${ref.burst_row.conn}"
+      src_port:         gen.int(min=ref.src_port_str, max=ref.src_port_str)
+    expectation:
+      expected: alert
+      summary: "One account requests write access to the same file 24 times within five minutes."
+      mitre:
+        tactics: [lateral-movement]
+        techniques: [T1021.002]
+      correlation:
+        src_user: ref.actor_user
+        src_ip:   ref.src_ip
+        dest:     ref.target_host
