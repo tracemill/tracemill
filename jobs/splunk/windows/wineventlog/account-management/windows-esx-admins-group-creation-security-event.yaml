@@ -1,0 +1,43 @@
+type: job
+name: Windows ESX Admins Group Creation Security Event
+detection:
+  source: escu
+  name: "ESCU - Windows ESX Admins Group Creation Security Event - Rule"
+  id: 53b4c927-5ec4-47cd-8aed-d4b303304f87
+description: |
+  Validates detection of an Active Directory group being created with a name
+  that contains ESX Admins. Security EID 4727 (A security-enabled global
+  group was created) records an account, for example a domain user, creating
+  a security-enabled global group on a domain controller. The group name is,
+  for example, ESX Admins. The event records
+  the group's creation, not any membership or rights the group later
+  receives.
+
+mitre:
+  tactics: [persistence]
+  techniques: [T1136.001, T1136.002]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  domain_controller:  gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  subject_account:    gen.username()
+  subject_user:       fn.lower(ref.subject_account)
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/account-management/security-global-group-created
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.domain_controller
+      group_name:   ESX Admins
+      subject_user: ref.subject_user
+      subject_sid:  "${ref.domain_short}\\${ref.subject_account}"
+    expectation:
+      expected: alert
+      summary: "A domain account creates the ESX Admins security-enabled global group (EventID 4727)"
+      mitre:
+        tactics: [persistence, privilege-escalation]
+        techniques: [T1098]
