@@ -1,0 +1,44 @@
+type: job
+name: Malicious Powershell Executed As A Service
+detection:
+  source: escu
+  name: "ESCU - Malicious Powershell Executed As A Service - Rule"
+  id: 8e204dfd-cae0-4ea8-a61d-e972a1ff2ff8
+description: |
+  Validates detection of a Windows service installation whose configured PowerShell command line contains a suspicious argument pattern, for example the text -WindowStyle Hidden. System EID 7045 (Service Control Manager) records the service name, for example MaliciousService, the configured service command line, and the configured service type, start type and account, for example a demand-start user mode service under LocalSystem. The event records the installation, not the service starting or the command running.
+
+mitre:
+  tactics: [execution]
+  techniques: [T1569.002]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  sid_a:              gen.int(min=1000000000, max=4294967295)
+  sid_b:              gen.int(min=1000000000, max=4294967295)
+  sid_c:              gen.int(min=1000000000, max=4294967295)
+  user_sid:           "S-1-5-21-${ref.sid_a}-${ref.sid_b}-${ref.sid_c}-500"
+  event_record_id:    gen.int(min=100000, max=999999)
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/service-control-manager/service-installed
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      user_sid:        ref.user_sid
+      event_record_id: ref.event_record_id
+      service_name:    MaliciousService
+      image_path:      "powershell.exe -WindowStyle Hiddenestno'\nrofile -Command Write-Host 'This is a test'"
+      service_type:    user mode service
+      start_type:      demand start
+      account_name:    LocalSystem
+    expectation:
+      expected: alert
+      summary: "A service is installed whose configured PowerShell command line contains the text -WindowStyle Hidden"
+      mitre:
+        tactics: [persistence, privilege-escalation, execution]
+        techniques: [T1543.003, T1569.002]
