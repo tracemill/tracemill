@@ -1,0 +1,152 @@
+type: job
+name: Unusual Number of Kerberos Service Tickets Requested
+detection:
+  source: escu
+  name: "ESCU - Unusual Number of Kerberos Service Tickets Requested - Rule"
+  id: eb3e6702-8936-11ec-98fe-acde48001122
+description: |
+  Validates detection of a burst of RC4-encrypted Kerberos service-ticket requests by one account. Each Security EID 4769 (A Kerberos service ticket was requested) records a domain account, for example a domain user, requesting a service ticket with RC4-HMAC encryption (TicketEncryptionType 0x17) for a service account whose name does not end in $. Within one two-minute window, the same account and client address, for example the domain controller itself (::1), request tickets for more than two distinct service accounts.
+
+mitre:
+  tactics: [credential-access]
+  techniques: ["T1558.003"]
+
+state:
+  domain_short:         CORP
+  domain_tld:           local
+  domain_short_lower:   fn.lower(ref.domain_short)
+  domain_fqdn:          "${ref.domain_short_lower}.${ref.domain_tld}"
+  domain_realm:         fn.upper(ref.domain_fqdn)
+  domain_controller:    gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  lsass_pid:            gen.int(min=600, max=900)
+  requesting_user:      gen.username()
+  requesting_principal: "${ref.requesting_user}@${ref.domain_realm}"
+  ip_address:           "::1"
+  record_id_prefix:     gen.int(min=10000, max=99999)
+  logon_guid_a:         fn.upper(gen.uuid())
+  logon_guid_b:         fn.upper(gen.uuid())
+  logon_guid_c:         fn.upper(gen.uuid())
+
+pools:
+  # The KDC logs one 4769 per service account; the burst's LogonGuid changes twice, so it is split into three groups.
+  - id: tickets-a
+    csv:
+      data: |
+        record_seq,ticket_options
+        60,0x40810000
+        61,0x40800000
+        62,0x40800000
+        63,0x40800000
+        64,0x40800000
+        65,0x40800000
+        66,0x40800000
+        67,0x40800000
+        68,0x40800000
+  - id: tickets-b
+    csv:
+      data: |
+        record_seq,ticket_options
+        69,0x40800000
+        70,0x40800000
+        71,0x40800000
+        72,0x40800000
+        73,0x40800000
+        74,0x40800000
+        75,0x40800000
+        76,0x40800000
+        77,0x40800000
+        78,0x40800000
+        79,0x40800000
+        80,0x40800000
+        81,0x40800000
+        82,0x40800000
+  - id: tickets-c
+    csv:
+      data: |
+        record_seq,ticket_options
+        83,0x40800000
+        84,0x40800000
+        87,0x40800000
+        88,0x40800000
+        89,0x40800000
+        90,0x40800000
+        91,0x40800000
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/account-logon/kerberoasting-rc4-spn-request
+    matrix:
+      ticket: pool.tickets-a
+    bindings:
+      domain_short:     ref.domain_short
+      domain_tld:       ref.domain_tld
+      computer:         ref.domain_controller
+      proc_id:          ref.lsass_pid
+      requesting_user:  ref.requesting_user
+      ip_address:       ref.ip_address
+      src_port:         "0"
+      ticket_options:   ref.ticket.ticket_options
+      logon_guid:       "{${ref.logon_guid_a}}"
+      record_id_str:    "${ref.record_id_prefix}${ref.ticket.record_seq}"
+      # A min=max gen.int turns the interpolated string into the integer EventRecordID needs.
+      event_record_id:  gen.int(min=ref.record_id_str, max=ref.record_id_str)
+    expectation:
+      expected: alert
+      summary: "One domain account requests RC4-encrypted service tickets for many distinct service accounts within a few seconds (EventID 4769)"
+      mitre:
+        tactics: [credential-access]
+        techniques: ["T1558.003"]
+      correlation:
+        user: ref.requesting_principal
+        src:  ref.ip_address
+
+  - scenario: scenarios/windows/wineventlog/account-logon/kerberoasting-rc4-spn-request
+    start_after: 10ms
+    matrix:
+      ticket: pool.tickets-b
+    bindings:
+      domain_short:     ref.domain_short
+      domain_tld:       ref.domain_tld
+      computer:         ref.domain_controller
+      proc_id:          ref.lsass_pid
+      requesting_user:  ref.requesting_user
+      ip_address:       ref.ip_address
+      src_port:         "0"
+      ticket_options:   ref.ticket.ticket_options
+      logon_guid:       "{${ref.logon_guid_b}}"
+      record_id_str:    "${ref.record_id_prefix}${ref.ticket.record_seq}"
+      event_record_id:  gen.int(min=ref.record_id_str, max=ref.record_id_str)
+    expectation:
+      expected: alert
+      summary: "One domain account requests RC4-encrypted service tickets for many distinct service accounts within a few seconds (EventID 4769)"
+      mitre:
+        tactics: [credential-access]
+        techniques: ["T1558.003"]
+      correlation:
+        user: ref.requesting_principal
+        src:  ref.ip_address
+
+  - scenario: scenarios/windows/wineventlog/account-logon/kerberoasting-rc4-spn-request
+    start_after: 20ms
+    matrix:
+      ticket: pool.tickets-c
+    bindings:
+      domain_short:     ref.domain_short
+      domain_tld:       ref.domain_tld
+      computer:         ref.domain_controller
+      proc_id:          ref.lsass_pid
+      requesting_user:  ref.requesting_user
+      ip_address:       ref.ip_address
+      src_port:         "0"
+      ticket_options:   ref.ticket.ticket_options
+      logon_guid:       "{${ref.logon_guid_c}}"
+      record_id_str:    "${ref.record_id_prefix}${ref.ticket.record_seq}"
+      event_record_id:  gen.int(min=ref.record_id_str, max=ref.record_id_str)
+    expectation:
+      expected: alert
+      summary: "One domain account requests RC4-encrypted service tickets for many distinct service accounts within a few seconds (EventID 4769)"
+      mitre:
+        tactics: [credential-access]
+        techniques: ["T1558.003"]
+      correlation:
+        user: ref.requesting_principal
+        src:  ref.ip_address
