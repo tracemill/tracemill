@@ -1,0 +1,44 @@
+type: job
+name: Windows Kerberos Coercion via DNS
+detection:
+  source: escu
+  name: "ESCU - Windows Kerberos Coercion via DNS - Rule"
+  id: 9029b575-6f6b-4ab1-b660-67b24b7e9c3d
+description: |
+  Validates detection of a DNS record whose name carries a marshalled CREDENTIAL_TARGET_INFORMATION string written to an Active Directory-integrated DNS zone. Security EID 5137 (A directory service object was created) records a domain account creating a dnsNode object on a domain controller, and EID 5136 (A directory service object was modified) records the dNSTombstoned attribute of the same object set to TRUE. The dnsNode record name is, for example, DC011UWhRCAAAAAAAAAAAAAAAAAAAAAAAAAAAAwbEAYBAAAA.
+
+mitre:
+  tactics: [command-and-control, credential-access, collection]
+  techniques: [T1071.004, T1557.001, T1187]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  domain_controller:  gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  subject_user:       gen.username()
+  # The rule groups on lower(ObjectGUID), braces kept.
+  object_guid_lower:  gen.uuid()
+  object_guid_raw:    fn.upper(ref.object_guid_lower)
+  object_key:         "{${ref.object_guid_lower}}"
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/directory-service-changes/dns-record-created-then-tombstoned
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.domain_controller
+      subject_user:    ref.subject_user
+      object_guid_raw: ref.object_guid_raw
+      tombstone_delay: "0s"
+    expectation:
+      expected: alert
+      summary: "A dnsNode object named with a marshalled CREDENTIAL_TARGET_INFORMATION string is created (EventID 5137) and tombstoned (EventID 5136) on a domain controller"
+      mitre:
+        tactics: [credential-access, collection]
+        techniques: [T1187, T1557.001]
+      correlation:
+        Object: ref.object_key
+        dest:   ref.domain_controller
+        user:   ref.subject_user
