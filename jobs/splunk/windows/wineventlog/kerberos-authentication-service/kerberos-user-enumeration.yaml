@@ -1,0 +1,44 @@
+type: job
+name: Kerberos User Enumeration
+detection:
+  source: escu
+  name: "ESCU - Kerberos User Enumeration - Rule"
+  id: d82d4af4-a0bd-11ec-9445-3e22fbd008af
+description: |
+  Validates detection of Kerberos user enumeration from one source. Each Security EID 4768 (A Kerberos authentication ticket (TGT) was requested) records a domain controller rejecting an AS request with KDC_ERR_C_PRINCIPAL_UNKNOWN (Status 0x6) because the named account does not exist, together with the requesting address. Within one two-minute window, the same address requests tickets for more than ten distinct account names that are not computer accounts.
+
+mitre:
+  tactics: [reconnaissance]
+  techniques: ["T1589.002"]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  dc_host:            gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  src_ipv4:           gen.ipv4()
+  lsass_pid:          gen.int(min=400, max=900)
+  kdc_thread_id:      gen.int(min=800, max=4000)
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/kerberos-authentication-service/unknown-user-tgt-request
+    loop: 21
+    bindings:
+      domain_short:   ref.domain_short
+      domain_tld:     ref.domain_tld
+      computer:       ref.dc_host
+      src_ipv4:       ref.src_ipv4
+      proc_id:        ref.lsass_pid
+      thread_id:      ref.kdc_thread_id
+      provider_guid:  "{54849625-5478-4994-a5ba-3e3b0328c30d}"
+      ticket_options: "0x40800010"
+    expectation:
+      expected: alert
+      summary: "One address requests Kerberos tickets for more than ten distinct non-existent accounts within two minutes (EventID 4768, Status 0x6)"
+      mitre:
+        tactics: [credential-access]
+        techniques: ["T1110.003"]
+      correlation:
+        src_ip: "::ffff:${ref.src_ipv4}"
+        dest:   ref.dc_host
