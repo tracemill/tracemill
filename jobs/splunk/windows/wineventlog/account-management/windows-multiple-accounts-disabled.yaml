@@ -1,0 +1,49 @@
+type: job
+name: Windows Multiple Accounts Disabled
+detection:
+  source: escu
+  name: "ESCU - Windows Multiple Accounts Disabled - Rule"
+  id: 5d93894e-befa-4429-abde-7fc541020b7b
+description: |
+  Validates detection of a burst of user account disables by one account. Each Security EID 4725 (A user account was disabled) records one disabled account on a domain controller and the account that disabled it, for example a domain user. Within one ten-minute window, the same account and logon session appear in events for more than five distinct disabled accounts.
+
+mitre:
+  tactics: [defense-evasion, initial-access, persistence, privilege-escalation]
+  techniques: [T1098, T1078]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  domain_controller:  gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  lsass_pid:          gen.int(min=500, max=900)
+  subject_user:       gen.username()
+  subject_logon_id:   gen.regex(pattern=0x[1-9a-f][0-9a-f]{4})
+  record_id_prefix:   gen.int(min=2000, max=9999)
+
+workloads:
+  # Record IDs step by two to leave room for the EID 4738 (A user account was changed) logged with each disable.
+  - scenario: scenarios/windows/wineventlog/account-management/user-account-disabled
+    matrix:
+      record_seq: ["10", "12", "14", "16", "18", "20", "22", "24", "26", "28"]
+    bindings:
+      domain_short:     ref.domain_short
+      domain_tld:       ref.domain_tld
+      computer:         ref.domain_controller
+      proc_id:          ref.lsass_pid
+      record_id_str:    "${ref.record_id_prefix}${ref.record_seq}"
+      # A min=max gen.int turns the interpolated string into the integer EventRecordID needs.
+      event_record_id:  gen.int(min=ref.record_id_str, max=ref.record_id_str)
+      subject_user:     ref.subject_user
+      subject_logon_id: ref.subject_logon_id
+    expectation:
+      expected: alert
+      summary: "One account disables ten distinct user accounts within a few seconds (EventID 4725)"
+      mitre:
+        tactics: [impact]
+        techniques: [T1531]
+      correlation:
+        src_user:  ref.subject_user
+        dest:      ref.domain_controller
+        signature: "A user account was disabled"
