@@ -1,0 +1,39 @@
+type: job
+name: Windows AD Short Lived Domain Account ServicePrincipalName
+detection:
+  source: escu
+  name: "ESCU - Windows AD Short Lived Domain Account ServicePrincipalName - Rule"
+  id: b681977c-d90c-4efc-81a5-c58f945fb541
+description: |
+  Validates detection of a service principal name added to a domain user account and deleted again less than five minutes later. Security EID 5136 (A directory service object was modified) on a domain controller records a domain account adding a servicePrincipalName value, for example adm/srv1.<domain>, to a user object, and a second EID 5136 records the same value being deleted from the same object shortly after.
+
+mitre:
+  tactics: [persistence, privilege-escalation]
+  techniques: [T1098]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  domain_dn:          "DC=${ref.domain_short_lower},DC=${ref.domain_tld}"
+  dc_host:            gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  target_user:        gen.regex(pattern=[A-Z]{4,8}_[A-Z]{4,8})
+  target_object_dn:   "CN=${ref.target_user},OU=ServiceAccounts,OU=OGC,OU=Stage,${ref.domain_dn}"
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/directory-service-changes/user-spn-added-then-removed
+    bindings:
+      domain_short:     ref.domain_short
+      domain_tld:       ref.domain_tld
+      computer:         ref.dc_host
+      target_object_dn: ref.target_object_dn
+    expectation:
+      expected: alert
+      summary: "A servicePrincipalName value is added to a domain user object and deleted seconds later"
+      mitre:
+        tactics: [persistence, privilege-escalation]
+        techniques: [T1098]
+      correlation:
+        user: ref.target_object_dn
+        dest: ref.dc_host
