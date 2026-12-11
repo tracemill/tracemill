@@ -1,0 +1,92 @@
+type: job
+name: Windows AD SPN Unicode Collision Injection
+detection:
+  source: escu
+  name: "ESCU - Windows AD SPN Unicode Collision Injection - Rule"
+  id: d2d2c043-57a6-4aca-be43-ebb402dbb9e5
+description: |
+  Validates detection of a servicePrincipalName value with an invisible Unicode character written to a computer object. Security EID 5136 (A directory service object was modified) on a domain controller records a domain account adding or deleting a servicePrincipalName value on a computer object, where the value is a service class and a computer name, for example HOST/<workstation name> or WSMAN/<workstation name>, followed by an invisible character, for example U+200C (Zero Width Non-Joiner).
+
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1562.010]
+
+state:
+  domain_label:       corp
+  domain_tld:         local
+  domain_fqdn:        "${ref.domain_label}.${ref.domain_tld}"
+  dc_host:            gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  subject_user:       gen.username()
+  sid_a:              gen.int(min=1000000000, max=2147483647)
+  sid_b:              gen.int(min=100000000, max=2147483647)
+  sid_c:              gen.int(min=100000000, max=2147483647)
+  subject_rid:        gen.int(min=1100, max=9999)
+  subject_sid:        "S-1-5-21-${ref.sid_a}-${ref.sid_b}-${ref.sid_c}-${ref.subject_rid}"
+  target_host_raw:    gen.hostname(class=windows-server)
+  target_host:        fn.upper(ref.target_host_raw)
+  object_guid_raw:    fn.upper(gen.uuid())
+  object_guid:        "{${ref.object_guid_raw}}"
+  spn_host_raw:       gen.hostname(class=windows-workstation)
+  spn_host:           fn.upper(ref.spn_host_raw)
+  added_spn:          "HOST/${ref.spn_host}\u200C"
+  deleted_spn:        "WSMAN/${ref.spn_host}\u200C"
+  proc_id:            gen.int(min=500, max=900)
+  thread_id:          gen.int(min=500, max=6000)
+  record_id_prefix:   gen.int(min=10000, max=99999)
+  added_record_str:   "${ref.record_id_prefix}81"
+  deleted_record_str: "${ref.record_id_prefix}82"
+  # A min=max gen.int turns the interpolated string into the integer EventRecordID needs.
+  added_record_id:    gen.int(min=ref.added_record_str, max=ref.added_record_str)
+  deleted_record_id:  gen.int(min=ref.deleted_record_str, max=ref.deleted_record_str)
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/directory-service-changes/computer-spn-invisible-character-written
+    bindings:
+      domain_label:    ref.domain_label
+      domain_tld:      ref.domain_tld
+      computer:        ref.dc_host
+      subject_user:    ref.subject_user
+      subject_sid:     ref.subject_sid
+      target_host:     ref.target_host
+      object_guid:     ref.object_guid
+      spn_service:     HOST
+      spn_host:        ref.spn_host
+      operation_type:  "%%14674"
+      event_record_id: ref.added_record_id
+      proc_id:         ref.proc_id
+      thread_id:       ref.thread_id
+    expectation:
+      expected: alert
+      summary: "A HOST servicePrincipalName value ending in U+200C is added to a computer object"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1562.010]
+      correlation:
+        dest:           ref.dc_host
+        AttributeValue: ref.added_spn
+
+  - scenario: scenarios/windows/wineventlog/directory-service-changes/computer-spn-invisible-character-written
+    start_after: 100ms
+    bindings:
+      domain_label:    ref.domain_label
+      domain_tld:      ref.domain_tld
+      computer:        ref.dc_host
+      subject_user:    ref.subject_user
+      subject_sid:     ref.subject_sid
+      target_host:     ref.target_host
+      object_guid:     ref.object_guid
+      spn_service:     WSMAN
+      spn_host:        ref.spn_host
+      operation_type:  "%%14675"
+      event_record_id: ref.deleted_record_id
+      proc_id:         ref.proc_id
+      thread_id:       ref.thread_id
+    expectation:
+      expected: alert
+      summary: "A WSMAN servicePrincipalName value ending in U+200C is deleted from a computer object"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1562.010]
+      correlation:
+        dest:           ref.dc_host
+        AttributeValue: ref.deleted_spn
