@@ -1,0 +1,202 @@
+type: scenario
+description: |
+  A server object is registered in a site's Servers container and removed again shortly after. Security EID 5137 (A directory service object was created) records a domain account creating a server object, for example CN=<host>,CN=Servers,CN=Default-First-Site-Name,CN=Sites,CN=Configuration,<forest root>, on a domain controller. Moments later, EID 5141 (A directory service object was deleted) records the same account deleting that server object, and a second EID 5141 records the NTDS Settings object (class nTDSDSA) beneath it being deleted. A server object with an NTDS Settings child is how the directory registers a domain controller in a site; the events record the directory changes, not whether any replication took place while the objects existed.
+tags: [eid5137, eid5141]
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1207]
+
+state:
+  domain_short:        CORP
+  domain_tld:          local
+  domain_short_lower:  fn.lower(ref.domain_short)
+  domain_fqdn:         "${ref.domain_short_lower}.${ref.domain_tld}"
+  domain_dn:           "DC=${ref.domain_short_lower},DC=${ref.domain_tld}"
+  computer:            gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  subject_user:        gen.username()
+  subject_domain:      ref.domain_short
+  subject_sid:         "${ref.domain_short}\\${ref.subject_user}"
+  subject_logon_id:    gen.regex(pattern=0x[1-9a-f][0-9a-f]{6})
+  server_host:         gen.hostname(class=windows-workstation)
+  server_name:         fn.upper(ref.server_host)
+  server_dn:           "CN=${ref.server_name},CN=Servers,CN=Default-First-Site-Name,CN=Sites,CN=Configuration,${ref.domain_dn}"
+  ntds_settings_dn:    "CN=NTDS Settings,${ref.server_dn}"
+  server_guid_raw:     fn.upper(gen.uuid())
+  server_guid:         "{${ref.server_guid_raw}}"
+  ntds_guid_raw:       fn.upper(gen.uuid())
+  ntds_guid:           "{${ref.ntds_guid_raw}}"
+  op_corr_create_raw:  fn.upper(gen.uuid())
+  op_corr_create:      "{${ref.op_corr_create_raw}}"
+  op_corr_server_raw:  fn.upper(gen.uuid())
+  op_corr_server:      "{${ref.op_corr_server_raw}}"
+  op_corr_ntds_raw:    fn.upper(gen.uuid())
+  op_corr_ntds:        "{${ref.op_corr_ntds_raw}}"
+  activity_id_raw:     fn.upper(gen.uuid())
+  activity_id:         "{${ref.activity_id_raw}}"
+  proc_id:             gen.int(min=400, max=900)
+  thread_id:           gen.int(min=1000, max=8000)
+  thread_id_ntds:      gen.int(min=1000, max=8000)
+  record_id_prefix:    gen.int(min=1000, max=9999)
+  record_create_str:   "${ref.record_id_prefix}05"
+  record_server_str:   "${ref.record_id_prefix}06"
+  record_ntds_str:     "${ref.record_id_prefix}08"
+  # A min=max gen.int turns the interpolated string into the integer EventRecordID needs.
+  record_id_create:    gen.int(min=ref.record_create_str, max=ref.record_create_str)
+  record_id_server:    gen.int(min=ref.record_server_str, max=ref.record_server_str)
+  record_id_ntds:      gen.int(min=ref.record_ntds_str, max=ref.record_ntds_str)
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Security-Auditing
+            "@Guid": "{54849625-5478-4994-A5BA-3E3B0328C30D}"
+          EventID: 5137
+          Version: 0
+          Level: 0
+          Task: 14081
+          Opcode: 0
+          Keywords: "0x8020000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.record_id_create
+          Correlation:
+            "@ActivityID": ref.activity_id
+          Execution:
+            "@ProcessID": ref.proc_id
+            "@ThreadID": ref.thread_id
+          Channel: Security
+          Computer: ref.computer
+          Security: {}
+        EventData:
+          Data:
+            - "@Name": OpCorrelationID
+              "#text": ref.op_corr_create
+            - "@Name": AppCorrelationID
+              "#text": "-"
+            - "@Name": SubjectUserSid
+              "#text": ref.subject_sid
+            - "@Name": SubjectUserName
+              "#text": ref.subject_user
+            - "@Name": SubjectDomainName
+              "#text": ref.subject_domain
+            - "@Name": SubjectLogonId
+              "#text": ref.subject_logon_id
+            - "@Name": DSName
+              "#text": ref.domain_fqdn
+            - "@Name": DSType
+              "#text": "%%14676"
+            - "@Name": ObjectDN
+              "#text": ref.server_dn
+            - "@Name": ObjectGUID
+              "#text": ref.server_guid
+            - "@Name": ObjectClass
+              "#text": server
+
+  # Give the create and delete distinct timestamps so their order is unambiguous.
+  - wait:
+      duration: "1s"
+
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Security-Auditing
+            "@Guid": "{54849625-5478-4994-A5BA-3E3B0328C30D}"
+          EventID: 5141
+          Version: 0
+          Level: 0
+          Task: 14081
+          Opcode: 0
+          Keywords: "0x8020000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.record_id_server
+          Correlation:
+            "@ActivityID": ref.activity_id
+          Execution:
+            "@ProcessID": ref.proc_id
+            "@ThreadID": ref.thread_id
+          Channel: Security
+          Computer: ref.computer
+          Security: {}
+        EventData:
+          Data:
+            - "@Name": OpCorrelationID
+              "#text": ref.op_corr_server
+            - "@Name": AppCorrelationID
+              "#text": "-"
+            - "@Name": SubjectUserSid
+              "#text": ref.subject_sid
+            - "@Name": SubjectUserName
+              "#text": ref.subject_user
+            - "@Name": SubjectDomainName
+              "#text": ref.subject_domain
+            - "@Name": SubjectLogonId
+              "#text": ref.subject_logon_id
+            - "@Name": DSName
+              "#text": ref.domain_fqdn
+            - "@Name": DSType
+              "#text": "%%14676"
+            - "@Name": ObjectDN
+              "#text": ref.server_dn
+            - "@Name": ObjectGUID
+              "#text": ref.server_guid
+            - "@Name": ObjectClass
+              "#text": server
+            - "@Name": TreeDelete
+              "#text": "%%14679"
+
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Security-Auditing
+            "@Guid": "{54849625-5478-4994-A5BA-3E3B0328C30D}"
+          EventID: 5141
+          Version: 0
+          Level: 0
+          Task: 14081
+          Opcode: 0
+          Keywords: "0x8020000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.record_id_ntds
+          Correlation:
+            "@ActivityID": ref.activity_id
+          Execution:
+            "@ProcessID": ref.proc_id
+            "@ThreadID": ref.thread_id_ntds
+          Channel: Security
+          Computer: ref.computer
+          Security: {}
+        EventData:
+          Data:
+            - "@Name": OpCorrelationID
+              "#text": ref.op_corr_ntds
+            - "@Name": AppCorrelationID
+              "#text": "-"
+            - "@Name": SubjectUserSid
+              "#text": ref.subject_sid
+            - "@Name": SubjectUserName
+              "#text": ref.subject_user
+            - "@Name": SubjectDomainName
+              "#text": ref.subject_domain
+            - "@Name": SubjectLogonId
+              "#text": ref.subject_logon_id
+            - "@Name": DSName
+              "#text": ref.domain_fqdn
+            - "@Name": DSType
+              "#text": "%%14676"
+            - "@Name": ObjectDN
+              "#text": ref.ntds_settings_dn
+            - "@Name": ObjectGUID
+              "#text": ref.ntds_guid
+            - "@Name": ObjectClass
+              "#text": nTDSDSA
+            - "@Name": TreeDelete
+              "#text": "%%14679"
