@@ -1,0 +1,30 @@
+type: job
+name: Windows Alternate Data Stream Created Over Local Share
+detection:
+  source: escu
+  name: "ESCU - Windows Alternate Data Stream Created Over Local Share - Rule"
+  id: e974a5c9-cbe9-4b4a-8fba-b55e7dbc8259
+description: |
+  Validates detection of a request for write access to an NTFS alternate data stream through the host's own administrative share over loopback. Security EID 5145 (A network share object was checked to see whether client can be granted desired access) records the SYSTEM account connecting from 127.0.0.1 and requesting write access (AccessMask 0x2) to a named stream of a file, for example the stream named stream on Windows\System32\phoneinfo.dll, in a local administrative share, for example C$.
+
+mitre:
+  tactics: [defense-evasion, lateral-movement]
+  techniques: [T1564.004, T1021.002]
+
+state:
+  host_short: gen.hostname(class=windows-workstation)
+  computer:   fn.upper(ref.host_short)
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/file-share/ads-write-over-loopback-share
+    bindings:
+      host_short: ref.host_short
+    expectation:
+      expected: alert
+      summary: "SYSTEM requests write access to Windows\\System32\\phoneinfo.dll:stream in C$ from 127.0.0.1"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1564.004]
+      # The rule's stats drops EventRecordID; dest is what the final row keeps.
+      correlation:
+        dest: ref.computer
