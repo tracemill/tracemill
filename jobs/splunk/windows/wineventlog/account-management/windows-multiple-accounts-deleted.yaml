@@ -1,0 +1,57 @@
+type: job
+name: Windows Multiple Accounts Deleted
+detection:
+  source: escu
+  name: "ESCU - Windows Multiple Accounts Deleted - Rule"
+  id: 49c0d4d6-c55d-4d3a-b3d5-7709fafed70d
+description: |
+  Validates detection of a burst of user account deletions by one account. Each Security EID 4726 (A user account was deleted) records one deleted account on a domain controller and the account that deleted it, for example a domain user. Within one ten-minute window, the same account and logon session appear in events for more than five distinct deleted accounts.
+
+mitre:
+  tactics: [defense-evasion, initial-access, persistence, privilege-escalation]
+  techniques: [T1098, T1078]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  domain_controller:  gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  lsass_pid:          gen.int(min=500, max=900)
+  sid_a:              gen.int(min=1000000000, max=4294967295)
+  sid_b:              gen.int(min=1000000000, max=4294967295)
+  sid_c:              gen.int(min=1000000000, max=4294967295)
+  subject_user:       gen.username()
+  subject_logon_id:   gen.regex(pattern=0x[1-9a-f][0-9a-f]{4})
+  record_id_prefix:   gen.int(min=2000, max=9999)
+  rid_prefix:         gen.int(min=11, max=99)
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/account-management/user-account-deleted
+    matrix:
+      record_seq: ["10", "11", "12", "13", "14", "15", "16", "17", "18", "19"]
+    bindings:
+      domain_short:     ref.domain_short
+      domain_tld:       ref.domain_tld
+      computer:         ref.domain_controller
+      proc_id:          ref.lsass_pid
+      record_id_str:    "${ref.record_id_prefix}${ref.record_seq}"
+      # A min=max gen.int turns the interpolated string into the integer EventRecordID needs.
+      event_record_id:  gen.int(min=ref.record_id_str, max=ref.record_id_str)
+      target_rid:       "${ref.rid_prefix}${ref.record_seq}"
+      target_user:      gen.regex(pattern=[A-Z]{4,8}_[A-Z]{4,8})
+      sid_a:            ref.sid_a
+      sid_b:            ref.sid_b
+      sid_c:            ref.sid_c
+      subject_user:     ref.subject_user
+      subject_logon_id: ref.subject_logon_id
+    expectation:
+      expected: alert
+      summary: "One account deletes ten distinct user accounts within a few seconds (EventID 4726)"
+      mitre:
+        tactics: [impact]
+        techniques: [T1531]
+      correlation:
+        src_user:  ref.subject_user
+        dest:      ref.domain_controller
+        signature: "A user account was deleted"
