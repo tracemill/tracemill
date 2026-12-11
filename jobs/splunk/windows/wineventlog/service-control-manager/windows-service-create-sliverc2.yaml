@@ -1,0 +1,42 @@
+type: job
+name: Windows Service Create SliverC2
+detection:
+  source: escu
+  name: "ESCU - Windows Service Create SliverC2 - Rule"
+  id: 89dad3ee-57ec-43dc-9044-131c4edd663f
+description: |
+  Validates detection of a Windows service named Sliver being installed. System EID 7045 (Service Control Manager) records the service name Sliver with its configured binary path, for example c:\windows\temp\_yellow_po.exe, and its configured service type, start type and account, for example a demand-start user mode service under LocalSystem. The event records the installation, not the service starting.
+
+mitre:
+  tactics: [execution]
+  techniques: [T1569.002]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  sid_a:              gen.int(min=1000000000, max=4294967295)
+  sid_b:              gen.int(min=1000000000, max=4294967295)
+  sid_c:              gen.int(min=100000000, max=999999999)
+  user_sid:           "S-1-5-21-${ref.sid_a}-${ref.sid_b}-${ref.sid_c}-500"
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/service-control-manager/service-installed
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+      user_sid:     ref.user_sid
+      service_name: Sliver
+      image_path:   "c:\\windows\\temp\\_yellow_po.exe \"\""
+      service_type: user mode service
+      start_type:   demand start
+      account_name: LocalSystem
+    expectation:
+      expected: alert
+      summary: "A service named Sliver is installed with the binary c:\\windows\\temp\\_yellow_po.exe"
+      mitre:
+        tactics: [persistence, privilege-escalation, execution]
+        techniques: [T1543.003, T1569.002]
