@@ -1,0 +1,21 @@
+type: job
+name: Windows Create Local Account
+detection:
+  source: escu
+  name: "ESCU - Windows Create Local Account - Rule"
+  id: 3fb2e8e3-7bc0-4567-9722-c5ab9f8595eb
+description: |
+  Validates detection of a local user account being created on a computer. Windows Security EID 4720 (A user account was created) records the new account, for example a local account whose domain is the computer's own name, and the account that made the change, for example the computer account under the SYSTEM security ID.
+
+mitre:
+  tactics: [persistence]
+  techniques: [T1136.001]
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/account-management/local-user-account-created
+    expectation:
+      expected: alert
+      summary: "A local user account is created on a computer (EventID 4720)"
+      mitre:
+        tactics: [persistence]
+        techniques: [T1136.001]
