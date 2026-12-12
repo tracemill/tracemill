@@ -10,7 +10,8 @@ description: |
   policy was changed) records the domain controller's computer account, with
   the SYSTEM security ID and logon ID 0x3e7, changing the auditing of a
   subcategory, for example Process Creation, named by its subcategory GUID,
-  with the change list %%8448, %%8450 (success removed, failure removed).
+  with a change list, for example %%8448, %%8450 (success removed, failure
+  removed).
 
 mitre:
   tactics: [defense-impairment]
