@@ -5,7 +5,7 @@ detection:
   name: "ESCU - Windows AD Abnormal Object Access Activity - Rule"
   id: 71b289db-5f2c-4c43-8256-8bf26ae7324a
 description: |
-  Validates detection of an account accessing an unusually large number of distinct Active Directory objects. Security EID 4662 (An operation was performed on an object) records each Control Access request on a group object, for example CN=Domain Admins,CN=Users,DC=corp,DC=local, on a domain controller. One account requests access to many distinct privileged group objects within a few seconds, while many other accounts on the same domain controller each access a single group object, so the first account's distinct-object count stands more than three standard deviations above the average across accounts.
+  Validates detection of an account attempting to access an unusually large number of distinct Active Directory objects. Security EID 4662 (An operation was performed on an object) records each Control Access request on a group object, for example CN=Domain Admins,CN=Users,DC=corp,DC=local, on a domain controller. One account requests access to many distinct privileged group objects within a few seconds, while many other accounts on the same domain controller each request access to a single group object, so the first account's distinct-object count stands more than three standard deviations above the average across accounts.
 
 mitre:
   tactics: [discovery]
@@ -21,6 +21,10 @@ state:
   outlier_user:       gen.username()
   outlier_logon_id:   gen.regex(pattern=0x[1-9a-f][0-9a-f]{8})
   outlier_record_prefix: gen.int(min=100000, max=499999)
+  # The peers log after the outlier on the same Security log, so their record IDs continue its range.
+  peer_record_block:  gen.int(min=262, max=499)
+  # A lowercase prefix no gen.username() value carries, so no peer joins the outlier's row.
+  peer_user_block:    gen.int(min=100, max=999)
 
 pools:
   - id: privileged-groups
@@ -43,6 +47,40 @@ pools:
         Domain Controllers,00040
         Power Users,06894
         Incoming Forest Trust Builders,26167
+  - id: peers
+    csv:
+      data: |
+        peer_seq
+        00
+        01
+        02
+        03
+        04
+        05
+        06
+        07
+        08
+        09
+        10
+        11
+        12
+        13
+        14
+        15
+        16
+        17
+        18
+        19
+        20
+        21
+        22
+        23
+        24
+        25
+        26
+        27
+        28
+        29
 
 workloads:
   - scenario: scenarios/windows/wineventlog/directory-service-access/ad-group-object-accessed
@@ -70,10 +108,12 @@ workloads:
         user: ref.outlier_user
         dest: ref.domain_controller
 
-  # Baseline population: a fresh account per iteration, each accessing one group object, so the outlier's
+  # Baseline population: a distinct account per iteration, each requesting access to one group object, so the outlier's
   # distinct-object count is scored against about thirty low-count peers in the same search window.
   - scenario: scenarios/windows/wineventlog/directory-service-access/ad-group-object-accessed
-    loop: 30
+    start_after: 1s
+    matrix:
+      peer: pool.peers
     bindings:
       domain_short:     ref.domain_short
       domain_tld:       ref.domain_tld
@@ -82,8 +122,9 @@ workloads:
       activity_id:      ref.activity_id
       group_row:        pool.privileged-groups
       group_name:       ref.group_row.group_name
-      subject_user:     gen.username()
-      event_record_id:  gen.int(min=50000000000, max=99999999999)
+      subject_user:     "u${ref.peer_user_block}${ref.peer.peer_seq}"
+      record_id_str:    "${ref.outlier_record_prefix}${ref.peer_record_block}${ref.peer.peer_seq}"
+      event_record_id:  gen.int(min=ref.record_id_str, max=ref.record_id_str)
     expectation:
       expected: none
       summary: "Thirty accounts each request access to a single group object (EventID 4662)"
