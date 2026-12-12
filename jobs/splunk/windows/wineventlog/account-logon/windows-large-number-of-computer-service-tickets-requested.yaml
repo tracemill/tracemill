@@ -76,7 +76,7 @@ pools:
         47,84
 
 workloads:
-  # The first and ninth requests are for the domain controller's own computer account, as captured.
+  # The first and ninth requests are for the domain controller's own computer account.
   - scenario: scenarios/windows/wineventlog/account-logon/computer-service-ticket-request
     bindings:
       domain_short:     ref.domain_short
@@ -102,7 +102,7 @@ workloads:
         TargetUserName: ref.requesting_user
         IpAddress:      ref.ip_address
   - scenario: scenarios/windows/wineventlog/account-logon/computer-service-ticket-request
-    start_after: 1s
+    start_after: 10ms
     matrix:
       ticket: pool.tickets_a
     bindings:
@@ -127,7 +127,7 @@ workloads:
         TargetUserName: ref.requesting_user
         IpAddress:      ref.ip_address
   - scenario: scenarios/windows/wineventlog/account-logon/computer-service-ticket-request
-    start_after: 2s
+    start_after: 20ms
     bindings:
       domain_short:     ref.domain_short
       domain_tld:       ref.domain_tld
@@ -151,7 +151,7 @@ workloads:
         TargetUserName: ref.requesting_user
         IpAddress:      ref.ip_address
   - scenario: scenarios/windows/wineventlog/account-logon/computer-service-ticket-request
-    start_after: 3s
+    start_after: 30ms
     matrix:
       ticket: pool.tickets_b
     bindings:
