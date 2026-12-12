@@ -1,0 +1,72 @@
+type: job
+name: Windows AD Privileged Object Access Activity
+detection:
+  source: escu
+  name: "ESCU - Windows AD Privileged Object Access Activity - Rule"
+  id: dc2f58bc-8cd2-4e51-962a-694b963acde0
+description: |
+  Validates detection of an account attempting to access privileged Active Directory group objects. Each Security EID 4662 (An operation was performed on an object) records an account, for example a domain user, requesting Control Access on one privileged group object, for example CN=Domain Admins,CN=Users,DC=corp,DC=local, on a domain controller. Within a few seconds, the same account's series of requests covers several distinct privileged groups, among them Administrators, Account Operators and Domain Controllers.
+
+mitre:
+  tactics: [discovery]
+  techniques: [T1087.002]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_controller:  gen.hostname(class=windows-server)
+  lsass_pid:          gen.int(min=500, max=900)
+  activity_id_raw:    fn.upper(gen.uuid())
+  activity_id:        "{${ref.activity_id_raw}}"
+  subject_user:       gen.username()
+  subject_logon_id:   gen.regex(pattern=0x[1-9a-f][0-9a-f]{8})
+  record_prefix:      gen.int(min=100000, max=999999)
+
+pools:
+  - id: privileged-groups
+    sampling:
+      mode: round_robin
+    csv:
+      data: |
+        group_name,record_seq
+        Network Configuration Operators,00000
+        Domain Admins,00008
+        Group Policy Creator Owners,00009
+        Administrators,00010
+        Account Operators,00011
+        Print Operators,00014
+        Cert Publishers,00015
+        Certificate Service DCOM Access,00018
+        Backup Operators,00036
+        Server Operators,00037
+        Read-only Domain Controllers,00039
+        Domain Controllers,00040
+        Power Users,06894
+        Incoming Forest Trust Builders,26167
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/directory-service-access/ad-group-object-accessed
+    matrix:
+      grp: pool.privileged-groups
+    bindings:
+      domain_short:     ref.domain_short
+      domain_tld:       ref.domain_tld
+      computer:         ref.domain_controller
+      proc_id:          ref.lsass_pid
+      activity_id:      ref.activity_id
+      group_name:       ref.grp.group_name
+      subject_user:     ref.subject_user
+      subject_logon_id: ref.subject_logon_id
+      record_id_str:    "${ref.record_prefix}${ref.grp.record_seq}"
+      # A min=max gen.int turns the interpolated string into the integer EventRecordID needs.
+      event_record_id:  gen.int(min=ref.record_id_str, max=ref.record_id_str)
+    expectation:
+      expected: alert
+      summary: "One account requests access to fourteen privileged group objects within a few seconds (EventID 4662)"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1087.002]
+      correlation:
+        user:         ref.subject_user
+        dest:         ref.domain_controller
+        object_count: "14"
