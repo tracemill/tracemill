@@ -111,7 +111,6 @@ workloads:
   # Baseline population: a distinct account per iteration, each requesting access to one group object, so the outlier's
   # distinct-object count is scored against about thirty low-count peers in the same search window.
   - scenario: scenarios/windows/wineventlog/directory-service-access/ad-group-object-accessed
-    start_after: 10ms
     matrix:
       peer: pool.peers
     bindings:
