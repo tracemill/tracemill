@@ -5,7 +5,7 @@ detection:
   name: "ESCU - Windows AD Privileged Object Access Activity - Rule"
   id: dc2f58bc-8cd2-4e51-962a-694b963acde0
 description: |
-  Validates detection of an account accessing privileged Active Directory group objects. Security EID 4662 (An operation was performed on an object) records an account, for example a domain user, requesting Control Access on privileged group objects, for example CN=Domain Admins,CN=Users,DC=corp,DC=local, on a domain controller. The same account requests access to several distinct privileged groups, among them Administrators, Account Operators and Domain Controllers, within a few seconds.
+  Validates detection of an account attempting to access privileged Active Directory group objects. Each Security EID 4662 (An operation was performed on an object) records an account, for example a domain user, requesting Control Access on one privileged group object, for example CN=Domain Admins,CN=Users,DC=corp,DC=local, on a domain controller. Within a few seconds, the same account's series of requests covers several distinct privileged groups, among them Administrators, Account Operators and Domain Controllers.
 
 mitre:
   tactics: [discovery]
@@ -67,5 +67,6 @@ workloads:
         tactics: [discovery]
         techniques: [T1087.002]
       correlation:
-        user: ref.subject_user
-        dest: ref.domain_controller
+        user:         ref.subject_user
+        dest:         ref.domain_controller
+        object_count: "14"

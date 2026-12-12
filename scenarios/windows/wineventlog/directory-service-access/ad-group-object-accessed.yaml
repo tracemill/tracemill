@@ -1,6 +1,6 @@
 type: scenario
 description: |
-  An account accesses an Active Directory group object. Security EID 4662 (An operation was performed on an object) records an account, for example a domain user, requesting Control Access (access mask 0x100) on a group object, for example CN=Domain Admins,CN=Users,DC=corp,DC=local, on a domain controller. The event lists the property the request covers, unixUserPassword in the Default Property Set of the group class, and is logged as an audit failure. It records the access request, not what the account read.
+  An account attempts to access an Active Directory group object. Security EID 4662 (An operation was performed on an object) records an account, for example a domain user, requesting Control Access (access mask 0x100) on a group object, for example CN=Domain Admins,CN=Users,DC=corp,DC=local, on a domain controller. The event lists the property the request covers, unixUserPassword in the Default Property Set of the group class, and is logged as an audit failure. It records the access request, not what the account read.
 tags: [eid4662]
 mitre:
   tactics: [discovery]
@@ -10,7 +10,6 @@ state:
   domain_short:        CORP
   domain_tld:          local
   domain_short_lower:  fn.lower(ref.domain_short)
-  domain_fqdn:         "${ref.domain_short_lower}.${ref.domain_tld}"
   domain_dn:           "DC=${ref.domain_short_lower},DC=${ref.domain_tld}"
   computer:            gen.hostname(class=windows-server)
   group_name:          Domain Admins
