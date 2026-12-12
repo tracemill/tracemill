@@ -1,0 +1,99 @@
+type: job
+name: Windows Large Number of Computer Service Tickets Requested
+detection:
+  source: escu
+  name: "ESCU - Windows Large Number of Computer Service Tickets Requested - Rule"
+  id: 386ad394-c9a7-4b4f-b66f-586252de20f0
+description: |
+  Validates detection of a burst of Kerberos service-ticket requests for computer accounts by one account. Each Security EID 4769 (A Kerberos service ticket was requested) on the domain controller records a domain account, for example a domain user, requesting a ticket for a computer account whose name ends in $, for example DESKTOP-ABC1234$. Within one five-minute window, the same account and client address request tickets for more than thirty distinct computer accounts.
+
+mitre:
+  tactics: [discovery, defense-evasion, initial-access, persistence, privilege-escalation]
+  techniques: [T1135, T1078]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  domain_controller:  gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  lsass_pid:          gen.int(min=500, max=900)
+  lsass_thread:       gen.int(min=600, max=6000)
+  requesting_user:    gen.username()
+  src_ip:             gen.ipv4()
+  ip_address:         "::ffff:${ref.src_ip}"
+  logon_guid_raw:     fn.lower(gen.uuid())
+  record_id_prefix:   gen.int(min=2000, max=9999)
+  port_prefix:        gen.int(min=492, max=654)
+
+pools:
+  # One row per computer account; record IDs and client ports climb through the burst.
+  - id: tickets
+    csv:
+      data: |
+        record_seq,port_seq
+        10,10
+        11,12
+        12,14
+        13,16
+        14,18
+        15,20
+        16,22
+        17,24
+        18,26
+        19,28
+        20,30
+        21,32
+        22,34
+        23,36
+        24,38
+        25,40
+        26,42
+        27,44
+        28,46
+        29,48
+        30,50
+        31,52
+        32,54
+        33,56
+        34,58
+        35,60
+        36,62
+        37,64
+        38,66
+        39,68
+        40,70
+        41,72
+        42,74
+        43,76
+        44,78
+        45,80
+        46,82
+        47,84
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/account-logon/computer-service-ticket-request
+    matrix:
+      ticket: pool.tickets
+    bindings:
+      domain_short:     ref.domain_short
+      domain_tld:       ref.domain_tld
+      computer:         ref.domain_controller
+      proc_id:          ref.lsass_pid
+      thread_id:        ref.lsass_thread
+      requesting_user:  ref.requesting_user
+      src_ip:           ref.src_ip
+      logon_guid_raw:   ref.logon_guid_raw
+      src_port:         "${ref.port_prefix}${ref.ticket.port_seq}"
+      record_id_str:    "${ref.record_id_prefix}${ref.ticket.record_seq}"
+      # A min=max gen.int turns the interpolated string into the integer EventRecordID needs.
+      event_record_id:  gen.int(min=ref.record_id_str, max=ref.record_id_str)
+    expectation:
+      expected: alert
+      summary: "One domain account requests Kerberos service tickets for many distinct computer accounts from one client address within a few seconds (EventID 4769)"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1135]
+      correlation:
+        TargetUserName: ref.requesting_user
+        IpAddress:      ref.ip_address
