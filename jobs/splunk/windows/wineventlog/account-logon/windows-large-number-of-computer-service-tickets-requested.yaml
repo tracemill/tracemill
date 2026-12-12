@@ -16,7 +16,9 @@ state:
   domain_tld:         local
   domain_short_lower: fn.lower(ref.domain_short)
   domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
-  domain_controller:  gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  dc_short:           gen.hostname(class=windows-server)
+  dc_short_upper:     fn.upper(ref.dc_short)
+  domain_controller:  "${ref.dc_short}.${ref.domain_fqdn}"
   lsass_pid:          gen.int(min=500, max=900)
   lsass_thread:       gen.int(min=600, max=6000)
   requesting_user:    gen.username()
@@ -27,12 +29,11 @@ state:
   port_prefix:        gen.int(min=492, max=654)
 
 pools:
-  # One row per computer account; record IDs and client ports climb through the burst.
-  - id: tickets
+  # Record IDs and client ports climb through the burst; the workloads run in order.
+  - id: tickets_a
     csv:
       data: |
         record_seq,port_seq
-        10,10
         11,12
         12,14
         13,16
@@ -40,7 +41,10 @@ pools:
         15,20
         16,22
         17,24
-        18,26
+  - id: tickets_b
+    csv:
+      data: |
+        record_seq,port_seq
         19,28
         20,30
         21,32
@@ -72,9 +76,35 @@ pools:
         47,84
 
 workloads:
+  # The first and ninth requests are for the domain controller's own computer account, as captured.
   - scenario: scenarios/windows/wineventlog/account-logon/computer-service-ticket-request
+    bindings:
+      domain_short:     ref.domain_short
+      domain_tld:       ref.domain_tld
+      computer:         ref.domain_controller
+      proc_id:          ref.lsass_pid
+      thread_id:        ref.lsass_thread
+      requesting_user:  ref.requesting_user
+      src_ip:           ref.src_ip
+      logon_guid_raw:   ref.logon_guid_raw
+      service_host:     ref.dc_short_upper
+      src_port:         "${ref.port_prefix}10"
+      record_id_str:    "${ref.record_id_prefix}10"
+      # A min=max gen.int turns the interpolated string into the integer EventRecordID needs.
+      event_record_id:  gen.int(min=ref.record_id_str, max=ref.record_id_str)
+    expectation:
+      expected: alert
+      summary: "One domain account requests Kerberos service tickets for many distinct computer accounts from one client address within a few seconds (EventID 4769)"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1135]
+      correlation:
+        TargetUserName: ref.requesting_user
+        IpAddress:      ref.ip_address
+  - scenario: scenarios/windows/wineventlog/account-logon/computer-service-ticket-request
+    start_after: 1s
     matrix:
-      ticket: pool.tickets
+      ticket: pool.tickets_a
     bindings:
       domain_short:     ref.domain_short
       domain_tld:       ref.domain_tld
@@ -86,7 +116,55 @@ workloads:
       logon_guid_raw:   ref.logon_guid_raw
       src_port:         "${ref.port_prefix}${ref.ticket.port_seq}"
       record_id_str:    "${ref.record_id_prefix}${ref.ticket.record_seq}"
-      # A min=max gen.int turns the interpolated string into the integer EventRecordID needs.
+      event_record_id:  gen.int(min=ref.record_id_str, max=ref.record_id_str)
+    expectation:
+      expected: alert
+      summary: "One domain account requests Kerberos service tickets for many distinct computer accounts from one client address within a few seconds (EventID 4769)"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1135]
+      correlation:
+        TargetUserName: ref.requesting_user
+        IpAddress:      ref.ip_address
+  - scenario: scenarios/windows/wineventlog/account-logon/computer-service-ticket-request
+    start_after: 2s
+    bindings:
+      domain_short:     ref.domain_short
+      domain_tld:       ref.domain_tld
+      computer:         ref.domain_controller
+      proc_id:          ref.lsass_pid
+      thread_id:        ref.lsass_thread
+      requesting_user:  ref.requesting_user
+      src_ip:           ref.src_ip
+      logon_guid_raw:   ref.logon_guid_raw
+      service_host:     ref.dc_short_upper
+      src_port:         "${ref.port_prefix}26"
+      record_id_str:    "${ref.record_id_prefix}18"
+      event_record_id:  gen.int(min=ref.record_id_str, max=ref.record_id_str)
+    expectation:
+      expected: alert
+      summary: "One domain account requests Kerberos service tickets for many distinct computer accounts from one client address within a few seconds (EventID 4769)"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1135]
+      correlation:
+        TargetUserName: ref.requesting_user
+        IpAddress:      ref.ip_address
+  - scenario: scenarios/windows/wineventlog/account-logon/computer-service-ticket-request
+    start_after: 3s
+    matrix:
+      ticket: pool.tickets_b
+    bindings:
+      domain_short:     ref.domain_short
+      domain_tld:       ref.domain_tld
+      computer:         ref.domain_controller
+      proc_id:          ref.lsass_pid
+      thread_id:        ref.lsass_thread
+      requesting_user:  ref.requesting_user
+      src_ip:           ref.src_ip
+      logon_guid_raw:   ref.logon_guid_raw
+      src_port:         "${ref.port_prefix}${ref.ticket.port_seq}"
+      record_id_str:    "${ref.record_id_prefix}${ref.ticket.record_seq}"
       event_record_id:  gen.int(min=ref.record_id_str, max=ref.record_id_str)
     expectation:
       expected: alert
