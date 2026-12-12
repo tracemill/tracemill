@@ -1,0 +1,43 @@
+type: job
+name: Windows Unusual Count Of Disabled Users Failed Auth Using Kerberos
+detection:
+  source: escu
+  name: "ESCU - Windows Unusual Count Of Disabled Users Failed Auth Using Kerberos - Rule"
+  id: f65aa026-b811-42ab-b4b9-d9088137648f
+description: |
+  Validates detection of an unusual burst of failed Kerberos ticket requests for disabled accounts from one source. Each Security EID 4768 (A Kerberos authentication ticket (TGT) was requested) records a domain controller rejecting an AS request with KDC_ERR_CLIENT_REVOKED (Status 0x12), returned when the named account is disabled, locked out or expired, together with the requesting address. Within one five-minute window, the same address requests tickets for more than ten distinct account names that are not computer accounts, a count at or above that address's own five-minute average plus three standard deviations.
+
+mitre:
+  tactics: [credential-access]
+  techniques: ["T1110.003"]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  dc_host:            gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  # A fresh source per run gives the address a single five-minute row, so its
+  # stdev is 0 and the bound equals the burst's own count.
+  src_ipv4:           gen.ipv4()
+  lsass_pid:          gen.int(min=400, max=900)
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/kerberos-authentication-service/disabled-user-tgt-request
+    loop: 20
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.dc_host
+      src_ipv4:     ref.src_ipv4
+      proc_id:      ref.lsass_pid
+      target_user:  gen.regex(pattern=[A-Z]{8})
+    expectation:
+      expected: alert
+      summary: "One address requests Kerberos tickets for an unusual number of distinct disabled accounts within five minutes (EventID 4768, Status 0x12)"
+      mitre:
+        tactics: [credential-access]
+        techniques: ["T1110.003"]
+      correlation:
+        IpAddress: "::ffff:${ref.src_ipv4}"
+        dest:      ref.dc_host
