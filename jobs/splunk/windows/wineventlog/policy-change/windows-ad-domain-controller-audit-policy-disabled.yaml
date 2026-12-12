@@ -1,0 +1,42 @@
+type: job
+name: Windows AD Domain Controller Audit Policy Disabled
+detection:
+  source: escu
+  name: "ESCU - Windows AD Domain Controller Audit Policy Disabled - Rule"
+  id: fc3ccef1-60a4-4239-bd66-b279511b4d14
+description: |
+  Validates detection of success and failure auditing being removed from an
+  audit subcategory on a domain controller: Security EID 4719 (System audit
+  policy was changed) records the domain controller's computer account, with
+  the SYSTEM security ID and logon ID 0x3e7, changing the auditing of a
+  subcategory, for example Process Creation, named by its subcategory GUID,
+  with the change list %%8448, %%8450 (success removed, failure removed).
+
+mitre:
+  tactics: [defense-impairment]
+  techniques: [T1685]
+
+state:
+  domain_short: CORP
+  domain_tld:   local
+  # The rule keeps only hosts whose asset category is domain_controller, so the
+  # host name carries the DC role for an asset lookup to key on.
+  dc_num:       gen.int(min=10, max=99)
+  dc_short:     "DC${ref.dc_num}"
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/policy-change/audit-policy-changed-by-system
+    bindings:
+      domain_short:         ref.domain_short
+      domain_tld:           ref.domain_tld
+      host_short:           ref.dc_short
+      category_id:          "%%8276"
+      subcategory_id:       "%%13312"
+      subcategory_guid:     "{0CCE922B-69AE-11D9-BED3-505054503030}"
+      audit_policy_changes: "%%8448, %%8450"
+    expectation:
+      expected: alert
+      summary: "The SYSTEM account removes success and failure auditing from the Process Creation subcategory on a domain controller"
+      mitre:
+        tactics: [defense-impairment]
+        techniques: [T1685]
