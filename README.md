@@ -489,6 +489,7 @@ Tags are an *index* on top of fields the corpus already encodes (path, `mitre:`,
 | Threat | optional, multi | kebab-case campaign / actor / incident name (`3cx`, `solarwinds`, `apt29`, `lockbit`). Only when the entry specifically mirrors a named campaign — not for generic technique simulation. |
 | Tool | optional, multi | kebab-case adversary tool name (`procdump`, `comsvcs`, `mimikatz`, `rclone`). Only when the scenario emits artifacts unique to a named tool (image path, call-trace DLL set, distinctive command-line). |
 | CVE | optional, multi | `cve-YYYY-NNNNN` form, lowercase prefix to match the kebab-case convention (`cve-2023-29059`, not `CVE-2023-29059`). Only when the entry exercises behaviour tied to a specific assigned CVE. |
+| Requirement | jobs only, optional, multi | `requires-<x>` from this fixed list: `requires-splunk-es-assets` (the rule reads Enterprise Security asset data, such as `asset_lookup_by_str` or a `*_category` field), `requires-sa-admon` (the rule reads SA-admon's `admon_groups_def`). Only when the stock rule cannot fire on a Splunk deployment without that add-on's data. Such a job passes only on a lab that supplies the data, so its result means "fires when that data is configured". |
 
 If none of those dimensions applies, omit `tags:` entirely. Most jobs end up here.
 
