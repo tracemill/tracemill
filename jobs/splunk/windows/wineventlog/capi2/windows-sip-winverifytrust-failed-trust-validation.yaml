@@ -1,0 +1,37 @@
+type: job
+name: Windows SIP WinVerifyTrust Failed Trust Validation
+detection:
+  source: escu
+  name: "ESCU - Windows SIP WinVerifyTrust Failed Trust Validation - Rule"
+  id: 6ffc7f88-415b-4278-a80d-b957d6539e1a
+description: |
+  Validates detection of a file's Authenticode signature failing
+  verification: CAPI2 EID 81 (WinVerifyTrust) records a process, for example
+  sysmon64.exe, verifying a signed executable whose digest does not match its
+  signature, and the result 0x80096010, "The digital signature of the object
+  did not verify." The event records the failed check, not whether the file
+  was later run.
+
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1553.003]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/capi2/winverifytrust-signature-did-not-verify
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "WinVerifyTrust reports that a file's digital signature did not verify (CAPI2 EID 81)"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1553.003]
