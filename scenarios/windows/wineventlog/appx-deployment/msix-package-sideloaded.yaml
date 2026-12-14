@@ -1,0 +1,130 @@
+type: scenario
+description: |
+  An MSIX package is installed from a local file. The AppX Deployment Server records the deployment in three events that share one activity ID. EID 603 (deployment operation started) records an add-package request for a package file, for example a .msix file, with deployment flags 262209 and the calling process, for example RuntimeBroker.exe. EID 854 records the package's source location, for example a file:/// URI under a local build output directory, and EID 855 records the package added by its package full name, whose publisher ID, for example degg7bmhwzzx0, is not one of Microsoft's. Each event carries the SID of the account that made the request. The events record the installation, not the package's applications being launched.
+tags: [eid603, eid854, eid855]
+mitre:
+  tactics: [execution]
+  techniques: [T1204.002]
+
+state:
+  computer:               gen.hostname(class=windows-workstation)
+  sid_a:                  gen.int(min=1000000000, max=4294967295)
+  sid_b:                  gen.int(min=1000000000, max=4294967295)
+  sid_c:                  gen.int(min=1000000000, max=2147483647)
+  user_rid:               gen.int(min=1001, max=1099)
+  user_sid:               "S-1-5-21-${ref.sid_a}-${ref.sid_b}-${ref.sid_c}-${ref.user_rid}"
+  provider_guid:          "{3f471139-acb7-4a01-b7a7-ff5da4ba2d43}"
+  activity_id_raw:        fn.lower(gen.uuid())
+  correlation:
+    "@ActivityID": "{${ref.activity_id_raw}}"
+  appxsvc_pid:            gen.int(min=1000, max=12000)
+  request_tid:            gen.int(min=1000, max=12000)
+  install_tid:            gen.int(min=1000, max=12000)
+  record_id_prefix:       gen.int(min=1000, max=9999)
+  # A min=max gen.int turns the interpolated string into the integer EventRecordID needs.
+  record_id_request_str:  "${ref.record_id_prefix}1"
+  record_id_request:      gen.int(min=ref.record_id_request_str, max=ref.record_id_request_str)
+  record_id_source_str:   "${ref.record_id_prefix}4"
+  record_id_source:       gen.int(min=ref.record_id_source_str, max=ref.record_id_source_str)
+  record_id_added_str:    "${ref.record_id_prefix}5"
+  record_id_added:        gen.int(min=ref.record_id_added_str, max=ref.record_id_added_str)
+  package_file:           testingflow.msix
+  package_uri:            file:///C:/testingflow/Output/testingflow.msix
+  package_full_name:      testingflowApp_1.0.0.0_neutral__degg7bmhwzzx0
+  calling_process:        RuntimeBroker.exe
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-AppXDeployment-Server
+            "@Guid": ref.provider_guid
+          EventID: 603
+          Version: 0
+          Level: 4
+          Task: 3
+          Opcode: 0
+          Keywords: "0x4000000000000001"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.record_id_request
+          Correlation: ref.correlation
+          Execution:
+            "@ProcessID": ref.appxsvc_pid
+            "@ThreadID": ref.request_tid
+          Channel: Microsoft-Windows-AppXDeploymentServer/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": ref.user_sid
+        EventData:
+          Data:
+            - "@Name": DeploymentOperation
+              "#text": "1"
+            - "@Name": Path
+              "#text": ref.package_file
+            - "@Name": Flags
+              "#text": "262209"
+            - "@Name": FlagsHigh
+              "#text": "0"
+            - "@Name": CallingProcess
+              "#text": ref.calling_process
+            - "@Name": ExternalLocation
+              "#text": ""
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-AppXDeployment-Server
+            "@Guid": ref.provider_guid
+          EventID: 854
+          Version: 0
+          Level: 4
+          Task: 3
+          Opcode: 0
+          Keywords: "0x4000000000000001"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.record_id_source
+          Correlation: ref.correlation
+          Execution:
+            "@ProcessID": ref.appxsvc_pid
+            "@ThreadID": ref.install_tid
+          Channel: Microsoft-Windows-AppXDeploymentServer/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": ref.user_sid
+        EventData:
+          Data:
+            - "@Name": Path
+              "#text": " ${ref.package_uri}"
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-AppXDeployment-Server
+            "@Guid": ref.provider_guid
+          EventID: 855
+          Version: 0
+          Level: 4
+          Task: 4
+          Opcode: 0
+          Keywords: "0x4000000000000001"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.record_id_added
+          Correlation: ref.correlation
+          Execution:
+            "@ProcessID": ref.appxsvc_pid
+            "@ThreadID": ref.install_tid
+          Channel: Microsoft-Windows-AppXDeploymentServer/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": ref.user_sid
+        EventData:
+          Data:
+            - "@Name": PackageMoniker
+              "#text": " addPackageList: ${ref.package_full_name}"
