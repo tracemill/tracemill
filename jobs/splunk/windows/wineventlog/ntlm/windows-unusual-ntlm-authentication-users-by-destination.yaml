@@ -21,8 +21,9 @@ state:
   peer_domain_controller: "DC-B${ref.dc_suffix}.${ref.domain_fqdn}"
   lsass_pid:              gen.int(min=500, max=900)
   peer_lsass_pid:         gen.int(min=500, max=900)
-  client_workstation:     fn.upper(gen.hostname(class=windows-workstation))
-  target_computer:        fn.upper(gen.hostname(class=windows-workstation))
+  host_tag:               gen.regex(pattern=[A-Z0-9]{6})
+  client_workstation:     "WKS-${ref.host_tag}"
+  target_computer:        "SRV-${ref.host_tag}"
   outlier_record_prefix:  gen.int(min=10000000, max=19999999)
   peer_record_prefix:     gen.int(min=20000000, max=29999999)
 
@@ -47,13 +48,16 @@ workloads:
 
   # Baseline population: a fresh member computer, client workstation and user name per iteration, so the outlier is
   # scored against forty single-count peers in the same search window; a lone group has no standard deviation. A second
-  # domain controller logs it, so neither controller's record IDs run backwards.
+  # domain controller logs it, so neither controller's record IDs run backwards. Every host name carries its role prefix
+  # and this run's host_tag (peers also their record_seq), so no two roles, peers or runs can share a name.
   - scenario: scenarios/windows/wineventlog/ntlm/ntlm-null-domain-authentication
     matrix:
       record_seq: ["10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "31", "32", "33", "34", "35", "36", "37", "38", "39", "40", "41", "42", "43", "44", "45", "46", "47", "48", "49"]
     bindings:
       computer:         ref.peer_domain_controller
       proc_id:          ref.peer_lsass_pid
+      schannel_name:    "PSRV-${ref.host_tag}-${ref.record_seq}"
+      workstation_name: "PWKS-${ref.host_tag}-${ref.record_seq}"
       record_id_str:    "${ref.peer_record_prefix}${ref.record_seq}"
     expectation:
       expected: none
