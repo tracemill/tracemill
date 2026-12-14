@@ -1,0 +1,102 @@
+type: job
+name: WMI Permanent Event Subscription
+detection:
+  source: escu
+  name: "ESCU - WMI Permanent Event Subscription - Rule"
+  id: 71bfdb13-f200-4c6c-b2c9-a2e07adf437d
+description: |
+  Validates detection of a permanent WMI event subscription with a command-line or script consumer. Microsoft-Windows-WMI-Activity/Operational EID 5861 records a WMI event filter being bound to an event consumer, with the filter's name, event namespace and WQL query, for example one that matches a new notepad.exe process, and the consumer's class and properties: a CommandLineEventConsumer with its command line template, for example cmd.exe, or an ActiveScriptEventConsumer with its scripting engine and script text, for example a VBScript that calls Wscript.Shell to run notepad.exe. The event records the binding, not the consumer's command or script running.
+
+mitre:
+  tactics: [persistence, privilege-escalation]
+  techniques: [T1546.003]
+
+state:
+  computer:           fn.upper(gen.hostname(class=windows-workstation))
+  wmi_pid:            gen.int(min=1000, max=9000)
+  no_activity_id:     {}
+  sid_b1:             gen.int(min=0, max=255)
+  sid_b2:             gen.int(min=0, max=255)
+  sid_b3:             gen.int(min=0, max=255)
+  sid_b4:             gen.int(min=0, max=255)
+  sid_b5:             gen.int(min=0, max=255)
+  sid_b6:             gen.int(min=0, max=255)
+  sid_b7:             gen.int(min=0, max=255)
+  sid_b8:             gen.int(min=0, max=255)
+  sid_b9:             gen.int(min=0, max=255)
+  sid_b10:            gen.int(min=0, max=255)
+  sid_b11:            gen.int(min=0, max=255)
+  sid_b12:            gen.int(min=0, max=255)
+  sid_domain_bytes:   "${ref.sid_b1}, ${ref.sid_b2}, ${ref.sid_b3}, ${ref.sid_b4}, ${ref.sid_b5}, ${ref.sid_b6}, ${ref.sid_b7}, ${ref.sid_b8}, ${ref.sid_b9}, ${ref.sid_b10}, ${ref.sid_b11}, ${ref.sid_b12}"
+  rid_b1:             gen.int(min=0, max=255)
+  rid_b2:             gen.int(min=4, max=255)
+  rid_b3:             gen.int(min=0, max=1)
+  sid_rid_bytes:      "${ref.rid_b1}, ${ref.rid_b2}, ${ref.rid_b3}, 0"
+  record_id_cmd_cimv2: gen.int(min=10000, max=29999)
+  record_id_script:   gen.int(min=30000, max=49999)
+  record_id_cmd_subscription: gen.int(min=50000, max=69999)
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/wmi-activity/wmi-filter-to-consumer-binding
+    bindings:
+      computer:        ref.computer
+      wmi_pid:         ref.wmi_pid
+      sid_domain_bytes: ref.sid_domain_bytes
+      sid_rid_bytes:   ref.sid_rid_bytes
+      event_record_id: ref.record_id_cmd_cimv2
+    expectation:
+      expected: alert
+      summary: "A CommandLineEventConsumer with a notepad.exe command-line template is bound to an event filter on the system uptime counter"
+      mitre:
+        tactics: [persistence, privilege-escalation]
+        techniques: [T1546.003]
+      correlation:
+        dest:        ref.computer
+        filter_name: AtomicRedTeam-WMIPersistence-CommandLineEventConsumer-Example
+
+  - scenario: scenarios/windows/wineventlog/wmi-activity/wmi-filter-to-consumer-binding
+    bindings:
+      computer:        ref.computer
+      wmi_pid:         ref.wmi_pid
+      sid_domain_bytes: ref.sid_domain_bytes
+      sid_rid_bytes:   ref.sid_rid_bytes
+      event_record_id: ref.record_id_script
+      correlation:     ref.no_activity_id
+      filter_name:     AtomicRedTeam-WMIPersistence-ActiveScriptEventConsumer-Example
+      consumer_class:  ActiveScriptEventConsumer
+      consumer_name:   AtomicRedTeam-WMIPersistence-ActiveScriptEventConsumer-Example
+      consumer_properties_before_sid: ""
+      consumer_properties_after_name: "\tScriptingEngine = \"VBScript\";\n\tScriptText = \"\\n Set objws = CreateObject(\\\"Wscript.Shell\\\")\\n objws.Run \\\"notepad.exe\\\", 0, True\\n \";\n"
+    expectation:
+      expected: alert
+      summary: "An ActiveScriptEventConsumer with VBScript script text is bound to an event filter on the system uptime counter"
+      mitre:
+        tactics: [persistence, privilege-escalation]
+        techniques: [T1546.003]
+      correlation:
+        dest:        ref.computer
+        filter_name: AtomicRedTeam-WMIPersistence-ActiveScriptEventConsumer-Example
+
+  - scenario: scenarios/windows/wineventlog/wmi-activity/wmi-filter-to-consumer-binding
+    bindings:
+      computer:        ref.computer
+      wmi_pid:         ref.wmi_pid
+      sid_domain_bytes: ref.sid_domain_bytes
+      sid_rid_bytes:   ref.sid_rid_bytes
+      event_record_id: ref.record_id_cmd_subscription
+      filter_name:     AtomicRedTeam_filter
+      filter_event_namespace: "root\\\\subscription"
+      filter_query:    "SELECT * FROM __InstanceCreationEvent Within 3 Where TargetInstance Isa \\\"Win32_Process\\\" And Targetinstance.Name = \\\"notepad.exe\\\" "
+      consumer_class:  CommandLineEventConsumer
+      consumer_name:   AtomicRedTeam_consumer
+      consumer_properties_before_sid: "\tCommandLineTemplate = \"cmd.exe\";\n"
+      consumer_properties_after_name: "\tRunInteractively = FALSE;\n"
+    expectation:
+      expected: alert
+      summary: "A CommandLineEventConsumer with a cmd.exe command-line template is bound to an event filter on new notepad.exe processes"
+      mitre:
+        tactics: [persistence, privilege-escalation]
+        techniques: [T1546.003]
+      correlation:
+        dest:        ref.computer
+        filter_name: AtomicRedTeam_filter
