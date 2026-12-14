@@ -1,0 +1,72 @@
+type: scenario
+description: |
+  A process enables the debug privilege in its own access token. Security EID 4703 (A token right was adjusted) records a process, for example C:\Temp\poc_2\c2_agent.exe, enabling SeDebugPrivilege in the token of the local account that runs it, with no privilege disabled. SeDebugPrivilege lets a process open other processes, including system processes, for memory read and write; the event records the privilege being enabled, not which processes the process then opened.
+tags: [eid4703, brute-ratel]
+mitre:
+  tactics: [defense-evasion, privilege-escalation]
+  techniques: [T1134.002]
+
+state:
+  host_short:             gen.hostname(class=windows-workstation)
+  computer:               ref.host_short
+  host_netbios:           fn.upper(ref.host_short)
+  user_name:              gen.username()
+  # Both SID fields carry the same resolved local account in HOST\name form.
+  account:                "${ref.host_netbios}\\${ref.user_name}"
+  logon_id:               gen.regex(pattern=0x[1-9a-f][0-9a-f]{5})
+  process_name:           "C:\\Temp\\poc_2\\c2_agent.exe"
+  process_id:             gen.regex(pattern=0x[1-9a-f][0-9a-f]{2}[048c])
+  enabled_privilege_list: SeDebugPrivilege
+  thread_id:              gen.int(min=200, max=8000)
+  event_record_id:        gen.int(min=200000, max=999999)
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Security-Auditing
+            "@Guid": "{54849625-5478-4994-A5BA-3E3B0328C30D}"
+          EventID: 4703
+          Version: 0
+          Level: 0
+          Task: 13317
+          Opcode: 0
+          Keywords: "0x8020000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": 4
+            "@ThreadID": ref.thread_id
+          Channel: Security
+          Computer: ref.computer
+          Security: {}
+        EventData:
+          Data:
+            - "@Name": SubjectUserSid
+              "#text": ref.account
+            - "@Name": SubjectUserName
+              "#text": ref.user_name
+            - "@Name": SubjectDomainName
+              "#text": ref.host_netbios
+            - "@Name": SubjectLogonId
+              "#text": ref.logon_id
+            - "@Name": TargetUserSid
+              "#text": ref.account
+            - "@Name": TargetUserName
+              "#text": ref.user_name
+            - "@Name": TargetDomainName
+              "#text": ref.host_netbios
+            - "@Name": TargetLogonId
+              "#text": ref.logon_id
+            - "@Name": ProcessName
+              "#text": ref.process_name
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": EnabledPrivilegeList
+              "#text": ref.enabled_privilege_list
+            - "@Name": DisabledPrivilegeList
+              "#text": "-"

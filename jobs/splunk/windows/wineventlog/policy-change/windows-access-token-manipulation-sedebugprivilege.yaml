@@ -1,0 +1,20 @@
+type: job
+name: Windows Access Token Manipulation SeDebugPrivilege
+detection:
+  source: escu
+  name: "ESCU - Windows Access Token Manipulation SeDebugPrivilege - Rule"
+  id: 6ece9ed0-5f92-4315-889d-48560472b188
+description: |
+  Validates detection of a process outside the Program Files directories and other than lsass.exe or svchost.exe enabling SeDebugPrivilege in its own access token. Security EID 4703 (A token right was adjusted) records the process, for example C:\Temp\poc_2\c2_agent.exe, its process ID and the local account whose token was adjusted, with SeDebugPrivilege in the enabled privilege list.
+mitre:
+  tactics: [defense-evasion, privilege-escalation]
+  techniques: [T1134.002]
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/policy-change/debug-privilege-enabled-in-token
+    expectation:
+      expected: alert
+      summary: "A process under C:\\Temp enables SeDebugPrivilege in its own token (EventID 4703)"
+      mitre:
+        tactics: [defense-evasion, privilege-escalation]
+        techniques: [T1134.002]
