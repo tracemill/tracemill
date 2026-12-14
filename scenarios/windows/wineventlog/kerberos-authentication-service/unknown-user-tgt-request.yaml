@@ -4,10 +4,8 @@ description: |
   (EventID 4768, Security channel, Audit Failure) is rejected with
   KDC_ERR_C_PRINCIPAL_UNKNOWN (Status 0x6) because the named account does not
   exist in the directory. No ticket is issued (encryption type 0xffffffff, a
-  NULL target SID). A single such event is benign noise; a burst of them naming
-  many different accounts from one source is Kerberos username enumeration or
-  password spraying against invalid accounts. The requesting source address is
-  the field such a burst shares.
+  NULL target SID). A burst records one source requesting tickets for multiple
+  account names the domain controller could not find.
 tags: [eid4768]
 mitre:
   tactics: [credential-access]
@@ -25,6 +23,8 @@ state:
   # detection thresholds on.
   target_user:        gen.username()
   service_name:       "krbtgt/${ref.domain_fqdn}"
+  provider_guid:      "{54849625-5478-4994-A5BA-3E3B0328C30D}"
+  ticket_options:     "0x40810010"
   # Requesting host address in the IPv4-mapped IPv6 form Windows records; a burst
   # job pins it so every attempt shares one source.
   src_ipv4:           gen.ipv4()
@@ -41,7 +41,7 @@ steps:
         System:
           Provider:
             "@Name": Microsoft-Windows-Security-Auditing
-            "@Guid": "{54849625-5478-4994-A5BA-3E3B0328C30D}"
+            "@Guid": ref.provider_guid
           EventID: 4768
           Version: 0
           Level: 0
@@ -72,7 +72,7 @@ steps:
             - "@Name": ServiceSid
               "#text": "NULL SID"
             - "@Name": TicketOptions
-              "#text": "0x40810010"
+              "#text": ref.ticket_options
             - "@Name": Status
               "#text": "0x6"
             - "@Name": TicketEncryptionType
