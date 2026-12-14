@@ -12,10 +12,9 @@ description: |
 
   Known gap: the rule groups its results by a log-name field and a category
   field that only the classic text rendering of Windows events produces.
-  Events collected in XML form (renderXml enabled, and the only form the
-  Splunk Add-on for Microsoft Windows supports for Windows Event Forwarding) carry
-  the log name as Channel, and the add-on leaves category empty on them, so
-  the rule drops every XML event and does not fire.
+  When collected as XML, this event carries the log name as Channel, and the
+  log-name and category fields the rule groups by are absent, so the rule
+  returns no result.
 
 mitre:
   tactics: [initial-access, persistence]
