@@ -1,0 +1,76 @@
+type: scenario
+description: |
+  A WMI event filter is bound to an event consumer, creating a permanent event subscription. Microsoft-Windows-WMI-Activity/Operational EID 5861 records the binding in a WMI namespace, for example root/subscription, with the filter's name and the consumer's class and name, for example a CommandLineEventConsumer, and the full definition of both: the filter's event namespace, for example root\CimV2, its WQL query, for example one that matches a change to the system's uptime counter, and the consumer's properties, for example a command line template such as C:\Windows\System32\notepad.exe or a VBScript script text. The event records the binding, not the consumer's command or script running.
+tags: [eid5861]
+mitre:
+  tactics: [persistence, privilege-escalation]
+  techniques: [T1546.003]
+
+state:
+  computer:            fn.upper(gen.hostname(class=windows-workstation))
+  event_record_id:     gen.int(min=10000, max=999999)
+  wmi_pid:             gen.int(min=1000, max=9000)
+  thread_id:           gen.int(min=1000, max=9000)
+  activity_id_raw:     fn.lower(gen.uuid())
+  correlation:
+    "@ActivityID": "{${ref.activity_id_raw}}"
+  # The creator's SID as WMI serializes it: revision 1, five sub-authorities, NT authority 5, 21, three domain sub-authorities as little-endian bytes, then relative ID 500.
+  sid_b1:              gen.int(min=0, max=255)
+  sid_b2:              gen.int(min=0, max=255)
+  sid_b3:              gen.int(min=0, max=255)
+  sid_b4:              gen.int(min=0, max=255)
+  sid_b5:              gen.int(min=0, max=255)
+  sid_b6:              gen.int(min=0, max=255)
+  sid_b7:              gen.int(min=0, max=255)
+  sid_b8:              gen.int(min=0, max=255)
+  sid_b9:              gen.int(min=0, max=255)
+  sid_b10:             gen.int(min=0, max=255)
+  sid_b11:             gen.int(min=0, max=255)
+  sid_b12:             gen.int(min=0, max=255)
+  sid_domain_bytes:    "${ref.sid_b1}, ${ref.sid_b2}, ${ref.sid_b3}, ${ref.sid_b4}, ${ref.sid_b5}, ${ref.sid_b6}, ${ref.sid_b7}, ${ref.sid_b8}, ${ref.sid_b9}, ${ref.sid_b10}, ${ref.sid_b11}, ${ref.sid_b12}"
+  creator_sid:         "{1, 5, 0, 0, 0, 0, 0, 5, 21, 0, 0, 0, ${ref.sid_domain_bytes}, 244, 1, 0, 0}"
+  binding_namespace:   //./root/subscription
+  filter_name:         AtomicRedTeam-WMIPersistence-CommandLineEventConsumer-Example
+  # Filter and consumer property values are in WMI's MOF text form: a backslash or double quote inside a value is escaped with a backslash.
+  filter_event_namespace: "root\\\\CimV2"
+  filter_query:        "SELECT * FROM __InstanceModificationEvent WITHIN 60 WHERE TargetInstance ISA 'Win32_PerfFormattedData_PerfOS_System' AND TargetInstance.SystemUpTime >= 240 AND TargetInstance.SystemUpTime < 325"
+  filter_query_language: WQL
+  consumer_class:      CommandLineEventConsumer
+  consumer_name:       AtomicRedTeam-WMIPersistence-CommandLineEventConsumer-Example
+  # Consumer property lines that sort before CreatorSID and after Name; WMI lists an instance's properties alphabetically.
+  consumer_properties_before_sid: "\tCommandLineTemplate = \"C:\\\\Windows\\\\System32\\\\notepad.exe\";\n"
+  consumer_properties_after_name: ""
+  possible_cause:      "Binding EventFilter: \ninstance of __EventFilter\n{\n\tCreatorSID = ${ref.creator_sid};\n\tEventNamespace = \"${ref.filter_event_namespace}\";\n\tName = \"${ref.filter_name}\";\n\tQuery = \"${ref.filter_query}\";\n\tQueryLanguage = \"${ref.filter_query_language}\";\n};\nPerm. Consumer: \ninstance of ${ref.consumer_class}\n{\n${ref.consumer_properties_before_sid}\tCreatorSID = ${ref.creator_sid};\n\tName = \"${ref.consumer_name}\";\n${ref.consumer_properties_after_name}};\n"
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-WMI-Activity
+            "@Guid": "{1418ef04-b0b4-4623-bf7e-d74ab47bbdaa}"
+          EventID: 5861
+          Version: 0
+          Level: 0
+          Task: 0
+          Opcode: 0
+          Keywords: "0x4000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: ref.correlation
+          Execution:
+            "@ProcessID": ref.wmi_pid
+            "@ThreadID": ref.thread_id
+          Channel: Microsoft-Windows-WMI-Activity/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        UserData:
+          Operation_ESStoConsumerBinding:
+            "@xmlns": "http://manifests.microsoft.com/win/2006/windows/WMI"
+            Namespace: ref.binding_namespace
+            ESS: ref.filter_name
+            CONSUMER: "${ref.consumer_class}=\"${ref.consumer_name}\""
+            PossibleCause: ref.possible_cause
