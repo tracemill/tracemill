@@ -5,7 +5,7 @@ detection:
   name: "ESCU - Windows AppLocker Block Events - Rule"
   id: e369afe8-cd35-47a3-9c1e-d813efc1f7dd
 description: |
-  Validates detection of AppLocker blocking a file from running. AppLocker EID 8007 (was prevented from running) in the Microsoft-Windows-AppLocker/MSI and Script log records a PowerShell script that the SCRIPT policy blocked on a workstation, with the SID, logon ID and process ID of the user's process that tried to run it.
+  Validates detection of AppLocker recording a policy block for a file. AppLocker EID 8007 in the Microsoft-Windows-AppLocker/MSI and Script log records a policy block for a PowerShell script under the SCRIPT policy on a workstation, with the SID, logon ID and process ID of the user's process that tried to run it.
 
 mitre:
   tactics: [defense-evasion]
@@ -20,7 +20,7 @@ workloads:
       computer: ref.computer
     expectation:
       expected: alert
-      summary: "AppLocker blocks a PowerShell script from running (EventID 8007)"
+      summary: "AppLocker records a policy block for a PowerShell script (EventID 8007)"
       correlation:
         dest:      ref.computer
         EventCode: "8007"

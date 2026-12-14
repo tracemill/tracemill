@@ -1,6 +1,6 @@
 type: scenario
 description: |
-  AppLocker blocks a PowerShell script from running. Two AppLocker EID 8007 (was prevented from running) events in the Microsoft-Windows-AppLocker/MSI and Script log, logged together with one activity ID, record the script C:\temp\hello.ps1 (%OSDRIVE%\TEMP\HELLO.PS1), the SCRIPT policy, an all-zero rule ID with no rule name, and the SID, logon ID and process ID of the user's process that tried to run it.
+  AppLocker records a policy block for a PowerShell script. Two AppLocker EID 8007 events in the Microsoft-Windows-AppLocker/MSI and Script log, logged together with one activity ID, record the script C:\temp\hello.ps1 (%OSDRIVE%\TEMP\HELLO.PS1), the SCRIPT policy, an all-zero rule ID with no rule name, and the SID, logon ID and process ID of the user's process that tried to run it.
 tags: [eid8007]
 mitre:
   tactics: [execution]
