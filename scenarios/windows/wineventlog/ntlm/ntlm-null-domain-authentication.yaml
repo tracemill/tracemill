@@ -1,0 +1,58 @@
+type: scenario
+description: |
+  A client authenticates with NTLM through a domain member computer without supplying a domain name. NTLM/Operational EID 8004 (Domain Controller Blocked Audit: Audit NTLM authentication to this domain controller), logged on a domain controller that audits NTLM authentication in its domain, records the secure channel name of the member computer that passed the authentication to the domain controller, for example a workstation, the user name the client supplied, for example a local-style account name, the domain name NULL, the workstation name the client reported, for example a generic Windows host name, and secure channel type 2 (workstation secure channel). The event records the authentication attempt, not whether it succeeded.
+tags: [eid8004]
+mitre:
+  tactics: [credential-access]
+  techniques: [T1110.003]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  event_record_id:    gen.int(min=1000000000, max=2999999999)
+  proc_id:            gen.int(min=500, max=900)
+  thread_id:          gen.int(min=1000, max=9999)
+  schannel_name:      fn.upper(gen.hostname(class=windows-workstation))
+  user_name:          gen.username()
+  workstation_name:   fn.upper(gen.hostname(class=windows-workstation))
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Security-Netlogon
+            "@Guid": "{E5BA83F6-07D0-46B1-8BC7-7E669A1D31DC}"
+          EventID: 8004
+          Version: 0
+          Level: 4
+          Task: 2
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.proc_id
+            "@ThreadID": ref.thread_id
+          Channel: Microsoft-Windows-NTLM/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": SChannelName
+              "#text": ref.schannel_name
+            - "@Name": UserName
+              "#text": ref.user_name
+            - "@Name": DomainName
+              "#text": "NULL"
+            - "@Name": WorkstationName
+              "#text": ref.workstation_name
+            - "@Name": SChannelType
+              "#text": "2"
