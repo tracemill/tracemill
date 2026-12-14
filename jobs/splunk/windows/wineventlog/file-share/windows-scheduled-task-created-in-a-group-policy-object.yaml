@@ -1,0 +1,34 @@
+type: job
+name: Windows Scheduled Task Created in a Group Policy Object
+detection:
+  source: escu
+  name: "ESCU - Windows Scheduled Task Created in a Group Policy Object - Rule"
+  id: 350032cd-3d3f-4278-afc8-e01cf5c33524
+description: |
+  Validates detection of a request for write access to a Group Policy Object's scheduled task preferences file in SYSVOL. Security EID 5145 (A network share object was checked to see whether client can be granted desired access) records an account, for example a domain account, requesting write access (%%4417 WriteData or %%4418 AppendData) over SMB to a ScheduledTasks.xml file under a policy folder in the SYSVOL share of a domain controller.
+
+mitre:
+  tactics: [defense-evasion, privilege-escalation, execution, persistence]
+  techniques: [T1484.001, T1053.005]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  dc_host:            gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  actor_user:         gen.username()
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/file-share/gpo-scheduled-tasks-file-write
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.dc_host
+      subject_user: ref.actor_user
+    expectation:
+      expected: alert
+      summary: "An account requests write access to a GPO's ScheduledTasks.xml in the SYSVOL share (EventID 5145)"
+      mitre:
+        tactics: [defense-evasion, privilege-escalation]
+        techniques: [T1484.001]

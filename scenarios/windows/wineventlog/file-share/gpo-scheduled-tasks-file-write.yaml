@@ -1,0 +1,83 @@
+type: scenario
+description: |
+  A remote client requests write access to a Group Policy Object's scheduled task preferences file in SYSVOL. Security EID 5145 (A network share object was checked to see whether client can be granted desired access) records an account, for example a domain account, connecting from a source address and port and requesting write access (AccessMask 0x120196, including %%4417 WriteData and %%4418 AppendData) to the ScheduledTasks.xml file under a policy's User\Preferences\ScheduledTasks folder, for example corp.local\Policies\{GUID}\User\Preferences\ScheduledTasks\ScheduledTasks.xml, in the SYSVOL share mapped to C:\Windows\SYSVOL\sysvol on a domain controller. The event records the access check for the write, not the task definition the file holds or whether any computer applies the policy.
+tags: [eid5145]
+mitre:
+  tactics: [defense-evasion, privilege-escalation]
+  techniques: [T1484.001]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  event_record_id:    gen.int(min=100000, max=999999)
+  thread_id:          gen.int(min=100, max=6000)
+  sid_a:              gen.int(min=1000000000, max=4294967295)
+  sid_b:              gen.int(min=1000000000, max=4294967295)
+  sid_c:              gen.int(min=1000000000, max=4294967295)
+  subject_rid:        gen.int(min=1100, max=9999)
+  subject_sid:        "S-1-5-21-${ref.sid_a}-${ref.sid_b}-${ref.sid_c}-${ref.subject_rid}"
+  subject_user:       gen.username()
+  subject_domain:     fn.upper(ref.domain_short)
+  subject_logon_id:   gen.regex(pattern=0x[1-9a-f][0-9a-f]{4})
+  src_iid:            gen.regex(pattern=[1-9a-f][0-9a-f]{3}:[1-9a-f][0-9a-f]{3}:[1-9a-f][0-9a-f]{3}:[1-9a-f][0-9a-f]{3})
+  src_ip:             "fe80::${ref.src_iid}"
+  src_port:           gen.int(min=49152, max=65535)
+  gpo_guid_raw:       fn.upper(gen.uuid())
+  gpo_guid:           "{${ref.gpo_guid_raw}}"
+  relative_target_name: "${ref.domain_fqdn}\\Policies\\${ref.gpo_guid}\\User\\Preferences\\ScheduledTasks\\ScheduledTasks.xml"
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Security-Auditing
+            "@Guid": "{54849625-5478-4994-A5BA-3E3B0328C30D}"
+          EventID: 5145
+          Version: 0
+          Level: 0
+          Task: 12811
+          Opcode: 0
+          Keywords: "0x8020000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": 4
+            "@ThreadID": ref.thread_id
+          Channel: Security
+          Computer: ref.computer
+          Security: {}
+        EventData:
+          Data:
+            - "@Name": SubjectUserSid
+              "#text": ref.subject_sid
+            - "@Name": SubjectUserName
+              "#text": ref.subject_user
+            - "@Name": SubjectDomainName
+              "#text": ref.subject_domain
+            - "@Name": SubjectLogonId
+              "#text": ref.subject_logon_id
+            - "@Name": ObjectType
+              "#text": File
+            - "@Name": IpAddress
+              "#text": ref.src_ip
+            - "@Name": IpPort
+              "#text": ref.src_port
+            - "@Name": ShareName
+              "#text": '\\*\SYSVOL'
+            - "@Name": ShareLocalPath
+              "#text": '\??\C:\Windows\SYSVOL\sysvol'
+            - "@Name": RelativeTargetName
+              "#text": ref.relative_target_name
+            - "@Name": AccessMask
+              "#text": "0x120196"
+            - "@Name": AccessList
+              "#text": "%%1538\r\n\t\t\t\t%%1541\r\n\t\t\t\t%%4417\r\n\t\t\t\t%%4418\r\n\t\t\t\t%%4420\r\n\t\t\t\t%%4423\r\n\t\t\t\t%%4424\r\n\t\t\t\t"
+            - "@Name": AccessReason
+              "#text": "%%1538:\t%%1804\r\n\t\t\t\t%%1541:\t%%1801\tD:(A;;0x1200a9;;;WD)\r\n\t\t\t\t%%4417:\t%%1801\tD:(A;;FA;;;BA)\r\n\t\t\t\t%%4418:\t%%1801\tD:(A;;FA;;;BA)\r\n\t\t\t\t%%4420:\t%%1801\tD:(A;;FA;;;BA)\r\n\t\t\t\t%%4423:\t%%1801\tD:(A;;0x1200a9;;;WD)\r\n\t\t\t\t%%4424:\t%%1801\tD:(A;;FA;;;BA)\r\n\t\t\t\t"
