@@ -1,0 +1,98 @@
+type: scenario
+description: |
+  A Windows Filtering Platform filter is added that blocks outbound connections from the Microsoft Defender Antivirus engine. Security EID 5447 (A Windows Filtering Platform filter has been changed) records a domain account's process adding (ChangeType %%16384) a filter named Custom Outbound Filter under a provider named Microsoft Corporation, at the ALE Connect v4 Layer, with the block action (%%16389) and the maximum weight. Its single condition matches the application ID of MsMpEng.exe under the Windows Defender platform directory, written as a hex dump of the device path. The event records the filter being added, not whether any of the engine's connections were later blocked.
+tags: [eid5447, edrsilencer]
+mitre:
+  tactics: [defense-impairment]
+  techniques: [T1685]
+
+state:
+  domain_short:        CORP
+  domain_tld:          local
+  domain_short_lower:  fn.lower(ref.domain_short)
+  domain_fqdn:         "${ref.domain_short_lower}.${ref.domain_tld}"
+  host_short:          gen.hostname(class=windows-workstation)
+  host_short_lower:    fn.lower(ref.host_short)
+  computer:            "${ref.host_short_lower}.${ref.domain_fqdn}"
+  user_name:           gen.username()
+  sid_a:               gen.int(min=1000000000, max=2147483647)
+  sid_b:               gen.int(min=100000000, max=2147483647)
+  sid_c:               gen.int(min=100000000, max=2147483647)
+  user_rid:            gen.int(min=1100, max=9999)
+  user_sid:            "S-1-5-21-${ref.sid_a}-${ref.sid_b}-${ref.sid_c}-${ref.user_rid}"
+  user_account:        "${ref.domain_short}\\${ref.user_name}"
+  process_id:          gen.int(min=1000, max=30000)
+  provider_key_raw:    fn.lower(gen.uuid())
+  provider_key:        "{${ref.provider_key_raw}}"
+  filter_key_raw:      fn.lower(gen.uuid())
+  filter_key:          "{${ref.filter_key_raw}}"
+  filter_id:           gen.int(min=100000, max=999999)
+  activity_id_raw:     fn.lower(gen.uuid())
+  activity_id:         "{${ref.activity_id_raw}}"
+  exec_proc_id:        gen.int(min=500, max=1500)
+  thread_id:           gen.int(min=200, max=8000)
+  event_record_id:     gen.int(min=100000, max=999999999)
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Security-Auditing
+            "@Guid": "{54849625-5478-4994-a5ba-3e3b0328c30d}"
+          EventID: 5447
+          Version: 0
+          Level: 0
+          Task: 13573
+          Opcode: 0
+          Keywords: "0x8020000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation:
+            "@ActivityID": ref.activity_id
+          Execution:
+            "@ProcessID": ref.exec_proc_id
+            "@ThreadID": ref.thread_id
+          Channel: Security
+          Computer: ref.computer
+          Security: {}
+        EventData:
+          Data:
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": UserSid
+              "#text": ref.user_sid
+            - "@Name": UserName
+              "#text": ref.user_account
+            - "@Name": ProviderKey
+              "#text": ref.provider_key
+            - "@Name": ProviderName
+              "#text": Microsoft Corporation
+            - "@Name": ChangeType
+              "#text": "%%16384"
+            - "@Name": FilterKey
+              "#text": ref.filter_key
+            - "@Name": FilterName
+              "#text": Custom Outbound Filter
+            - "@Name": FilterType
+              "#text": "%%16387"
+            - "@Name": FilterId
+              "#text": ref.filter_id
+            - "@Name": LayerKey
+              "#text": "{c38d57d1-05a7-4c33-904f-7fbceee60e82}"
+            - "@Name": LayerName
+              "#text": ALE Connect v4 Layer
+            - "@Name": LayerId
+              "#text": "48"
+            - "@Name": Weight
+              "#text": "18446744073709551615"
+            - "@Name": Conditions
+              "#text": 'Condition ID: {d78e1e87-8644-4ea5-9437-d809ecefc971} Match value: Equal to Condition value: 00000000 5c 00 64 00 65 00 76 00-69 00 63 00 65 00 5c 00 \.d.e.v.i.c.e.\. 00000010 68 00 61 00 72 00 64 00-64 00 69 00 73 00 6b 00 h.a.r.d.d.i.s.k. 00000020 76 00 6f 00 6c 00 75 00-6d 00 65 00 33 00 5c 00 v.o.l.u.m.e.3.\. 00000030 70 00 72 00 6f 00 67 00-72 00 61 00 6d 00 64 00 p.r.o.g.r.a.m.d. 00000040 61 00 74 00 61 00 5c 00-6d 00 69 00 63 00 72 00 a.t.a.\.m.i.c.r. 00000050 6f 00 73 00 6f 00 66 00-74 00 5c 00 77 00 69 00 o.s.o.f.t.\.w.i. 00000060 6e 00 64 00 6f 00 77 00-73 00 20 00 64 00 65 00 n.d.o.w.s. .d.e. 00000070 66 00 65 00 6e 00 64 00-65 00 72 00 5c 00 70 00 f.e.n.d.e.r.\.p. 00000080 6c 00 61 00 74 00 66 00-6f 00 72 00 6d 00 5c 00 l.a.t.f.o.r.m.\. 00000090 34 00 2e 00 31 00 38 00-2e 00 32 00 36 00 30 00 4...1.8...2.6.0. 000000a0 34 00 30 00 2e 00 37 00-2d 00 30 00 5c 00 6d 00 4.0...7.-.0.\.m. 000000b0 73 00 6d 00 70 00 65 00-6e 00 67 00 2e 00 65 00 s.m.p.e.n.g...e. 000000c0 78 00 65 00 00 00 x.e...'
+            - "@Name": Action
+              "#text": "%%16389"
+            - "@Name": CalloutKey
+              "#text": "{00000000-0000-0000-0000-000000000000}"
+            - "@Name": CalloutName
+              "#text": "-"

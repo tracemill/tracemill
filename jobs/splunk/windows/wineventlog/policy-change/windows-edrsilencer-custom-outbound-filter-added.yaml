@@ -1,0 +1,33 @@
+type: job
+name: Windows EDRSilencer Custom Outbound Filter Added
+detection:
+  source: escu
+  name: "ESCU - Windows EDRSilencer Custom Outbound Filter Added - Rule"
+  id: 67fea630-445d-4c70-a7d0-584fddb93b86
+description: |
+  Validates detection of a Windows Filtering Platform block filter named Custom Outbound Filter being added. Security EID 5447 records a domain account's process adding the filter (ChangeType %%16384) at the ALE Connect v4 Layer with the block action (%%16389), with a condition that matches the application ID of an endpoint security process, for example MsMpEng.exe.
+
+tags: [edrsilencer]
+mitre:
+  tactics: [defense-impairment]
+  techniques: [T1685]
+
+state:
+  domain_short: CORP
+  domain_tld:   local
+  host_short:   gen.hostname(class=windows-workstation)
+  user_name:    gen.username()
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/policy-change/wfp-block-filter-added-defender-process
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      host_short:   ref.host_short
+      user_name:    ref.user_name
+    expectation:
+      expected: alert
+      summary: "A Windows Filtering Platform filter named Custom Outbound Filter is added to block MsMpEng.exe outbound connections (EventID 5447)"
+      mitre:
+        tactics: [defense-impairment]
+        techniques: [T1685]
