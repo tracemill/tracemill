@@ -1,0 +1,34 @@
+type: job
+name: PetitPotam Network Share Access Request
+detection:
+  source: escu
+  name: "ESCU - PetitPotam Network Share Access Request - Rule"
+  id: 95b8061a-0a67-11ec-85ec-acde48001122
+description: |
+  Validates detection of an unauthenticated SMB session requesting read and write access to the LSA RPC named pipe. Security EID 5145 records ANONYMOUS LOGON requesting read and write access to the lsarpc named pipe on the IPC$ share of the host that serves it.
+
+mitre:
+  tactics: [credential-access]
+  techniques: [T1187]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  target_host:        gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  src_ip:             gen.ipv4()
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/file-share/anonymous-lsarpc-pipe-access
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.target_host
+      src_ip:       ref.src_ip
+    expectation:
+      expected: alert
+      summary: "ANONYMOUS LOGON requests read and write access to the lsarpc pipe on IPC$ (EventID 5145)"
+      mitre:
+        tactics: [credential-access]
+        techniques: [T1187]
