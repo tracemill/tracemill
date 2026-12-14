@@ -1,0 +1,59 @@
+type: job
+name: Windows Unusual NTLM Authentication Users By Destination
+detection:
+  source: escu
+  name: "ESCU - Windows Unusual NTLM Authentication Users By Destination - Rule"
+  id: 1120a204-8444-428b-8657-6ea4e1f3e840
+description: |
+  Validates detection of NTLM authentications under many distinct user names, all passed through one member computer. Each NTLM/Operational EID 8004 (Domain Controller Blocked Audit: Audit NTLM authentication to this domain controller), logged on a domain controller, records the secure channel name of the member computer that passed the authentication to the domain controller, the user name the client supplied, the domain name, NULL in these events, and the workstation name the client reported. One member computer passes authentications for many distinct user names from one client workstation, while many other member computers each pass a single authentication, so the first computer's distinct-user count stands more than three standard deviations above the average across computers.
+
+mitre:
+  tactics: [credential-access]
+  techniques: [T1110.003]
+
+state:
+  domain_short:           CORP
+  domain_tld:             local
+  domain_short_lower:     fn.lower(ref.domain_short)
+  domain_fqdn:            "${ref.domain_short_lower}.${ref.domain_tld}"
+  domain_controller:      gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  peer_domain_controller: gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  lsass_pid:              gen.int(min=500, max=900)
+  peer_lsass_pid:         gen.int(min=500, max=900)
+  client_workstation:     fn.upper(gen.hostname(class=windows-workstation))
+  target_computer:        fn.upper(gen.hostname(class=windows-workstation))
+  outlier_record_prefix:  gen.int(min=10000000, max=19999999)
+  peer_record_prefix:     gen.int(min=20000000, max=29999999)
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/ntlm/ntlm-null-domain-authentication
+    matrix:
+      record_seq: ["10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "31", "32", "33", "34", "35", "36", "37", "38", "39"]
+    bindings:
+      computer:         ref.domain_controller
+      proc_id:          ref.lsass_pid
+      schannel_name:    ref.target_computer
+      workstation_name: ref.client_workstation
+      record_id_str:    "${ref.outlier_record_prefix}${ref.record_seq}"
+    expectation:
+      expected: alert
+      summary: "One member computer passes NTLM authentications for thirty distinct user names from one client workstation (EventID 8004)"
+      mitre:
+        tactics: [credential-access]
+        techniques: [T1110.003]
+      correlation:
+        dest: ref.target_computer
+
+  # Baseline population: a fresh member computer, client workstation and user name per iteration, so the outlier is
+  # scored against forty single-count peers in the same search window; a lone group has no standard deviation. A second
+  # domain controller logs it, so neither controller's record IDs run backwards.
+  - scenario: scenarios/windows/wineventlog/ntlm/ntlm-null-domain-authentication
+    matrix:
+      record_seq: ["10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "31", "32", "33", "34", "35", "36", "37", "38", "39", "40", "41", "42", "43", "44", "45", "46", "47", "48", "49"]
+    bindings:
+      computer:         ref.peer_domain_controller
+      proc_id:          ref.peer_lsass_pid
+      record_id_str:    "${ref.peer_record_prefix}${ref.record_seq}"
+    expectation:
+      expected: none
+      summary: "Forty member computers each pass a single NTLM authentication (EventID 8004)"
