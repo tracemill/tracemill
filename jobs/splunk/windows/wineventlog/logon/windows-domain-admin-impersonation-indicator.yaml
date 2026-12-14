@@ -1,0 +1,34 @@
+type: job
+name: Windows Domain Admin Impersonation Indicator
+detection:
+  source: escu
+  name: "ESCU - Windows Domain Admin Impersonation Indicator - Rule"
+  id: 10381f93-6d38-470a-9c30-d25478e3bd3f
+description: |
+  Validates detection of a network logon whose token lists Domain Admins membership for an account that is not a known domain administrator. Security EID 4627 (Group membership information) records a network logon (LogonType 3) on a host, for example a domain controller, for a domain account, for example a domain user, whose group list includes Domain Admins, where the account is not on the list of known domain administrators.
+
+mitre:
+  tactics: [credential-access]
+  techniques: [T1558]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  dc_short:           gen.hostname(class=windows-server)
+  dc_lower:           fn.lower(ref.dc_short)
+  domain_controller:  "${ref.dc_lower}.${ref.domain_fqdn}"
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/logon/modified-pac-privileged-group-logon
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.domain_controller
+    expectation:
+      expected: alert
+      summary: "Network logon whose token lists Domain Admins for an account outside the domain administrators list (EventID 4627)"
+      mitre:
+        tactics: [credential-access]
+        techniques: [T1558]

@@ -1,0 +1,84 @@
+type: scenario
+description: |
+  A domain account logs on over the network with privileged groups in its token. Security EID 4627 (Group membership information) records a network logon (LogonType 3) on a host, for example a domain controller, for a domain account, for example a domain user, and the groups in the new logon's token, for example Domain Users, Domain Admins and BUILTIN\Administrators, at High Mandatory Level. The event records the token's group list, not whether the directory grants those memberships or what the session then accessed.
+tags: [eid4627]
+mitre:
+  tactics: [credential-access]
+  techniques: [T1558]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_upper:       fn.upper(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  domain_fqdn_upper:  fn.upper(ref.domain_fqdn)
+  host_short:         gen.hostname(class=windows-server)
+  host_lower:         fn.lower(ref.host_short)
+  computer:           "${ref.host_lower}.${ref.domain_fqdn}"
+  sid_a:              gen.int(min=10000000, max=4294967295)
+  sid_b:              gen.int(min=100000000, max=4294967295)
+  sid_c:              gen.int(min=1000000000, max=4294967295)
+  domain_sid:         "S-1-5-21-${ref.sid_a}-${ref.sid_b}-${ref.sid_c}"
+  target_user:        fn.lower(gen.username())
+  target_rid:         gen.int(min=1100, max=9999)
+  target_user_sid:    "${ref.domain_sid}-${ref.target_rid}"
+  target_logon_id:    gen.regex(pattern=0x1[0-9a-f]{6})
+  activity_id_raw:    fn.lower(gen.uuid())
+  activity_id:        "{${ref.activity_id_raw}}"
+  proc_id:            gen.int(min=500, max=900)
+  thread_id:          gen.int(min=1000, max=6000)
+  event_record_id:    gen.int(min=200000, max=999999)
+  group_membership:   "\r\n\t\t${ref.domain_upper}\\Domain Users\r\n\t\t%{S-1-1-0}\r\n\t\t%{S-1-5-32-545}\r\n\t\tBUILTIN\\Pre-Windows 2000 Compatible Access\r\n\t\tBUILTIN\\Administrators\r\n\t\tNT AUTHORITY\\NETWORK\r\n\t\tNT AUTHORITY\\Authenticated Users\r\n\t\tNT AUTHORITY\\This Organization\r\n\t\t${ref.domain_upper}\\Domain Admins\r\n\t\t%{S-1-18-1}\r\n\t\t%{${ref.domain_sid}-572}\r\n\t\tMandatory Label\\High Mandatory Level"
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Security-Auditing
+            "@Guid": "{54849625-5478-4994-a5ba-3e3b0328c30d}"
+          EventID: 4627
+          Version: 0
+          Level: 0
+          Task: 12554
+          Opcode: 0
+          Keywords: "0x8020000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation:
+            "@ActivityID": ref.activity_id
+          Execution:
+            "@ProcessID": ref.proc_id
+            "@ThreadID": ref.thread_id
+          Channel: Security
+          Computer: ref.computer
+          Security: {}
+        EventData:
+          Data:
+            - "@Name": SubjectUserSid
+              "#text": S-1-0-0
+            - "@Name": SubjectUserName
+              "#text": "-"
+            - "@Name": SubjectDomainName
+              "#text": "-"
+            - "@Name": SubjectLogonId
+              "#text": "0x0"
+            - "@Name": TargetUserSid
+              "#text": ref.target_user_sid
+            - "@Name": TargetUserName
+              "#text": ref.target_user
+            - "@Name": TargetDomainName
+              "#text": ref.domain_fqdn_upper
+            - "@Name": TargetLogonId
+              "#text": ref.target_logon_id
+            - "@Name": LogonType
+              "#text": "3"
+            - "@Name": EventIdx
+              "#text": "1"
+            - "@Name": EventCountTotal
+              "#text": "1"
+            - "@Name": GroupMembership
+              "#text": ref.group_membership
