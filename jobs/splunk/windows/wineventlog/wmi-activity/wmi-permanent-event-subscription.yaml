@@ -28,6 +28,10 @@ state:
   sid_b11:            gen.int(min=0, max=255)
   sid_b12:            gen.int(min=0, max=255)
   sid_domain_bytes:   "${ref.sid_b1}, ${ref.sid_b2}, ${ref.sid_b3}, ${ref.sid_b4}, ${ref.sid_b5}, ${ref.sid_b6}, ${ref.sid_b7}, ${ref.sid_b8}, ${ref.sid_b9}, ${ref.sid_b10}, ${ref.sid_b11}, ${ref.sid_b12}"
+  rid_b1:             gen.int(min=0, max=255)
+  rid_b2:             gen.int(min=4, max=255)
+  rid_b3:             gen.int(min=0, max=1)
+  sid_rid_bytes:      "${ref.rid_b1}, ${ref.rid_b2}, ${ref.rid_b3}, 0"
   record_id_cmd_cimv2: gen.int(min=10000, max=29999)
   record_id_script:   gen.int(min=30000, max=49999)
   record_id_cmd_subscription: gen.int(min=50000, max=69999)
@@ -38,6 +42,7 @@ workloads:
       computer:        ref.computer
       wmi_pid:         ref.wmi_pid
       sid_domain_bytes: ref.sid_domain_bytes
+      sid_rid_bytes:   ref.sid_rid_bytes
       event_record_id: ref.record_id_cmd_cimv2
     expectation:
       expected: alert
@@ -54,6 +59,7 @@ workloads:
       computer:        ref.computer
       wmi_pid:         ref.wmi_pid
       sid_domain_bytes: ref.sid_domain_bytes
+      sid_rid_bytes:   ref.sid_rid_bytes
       event_record_id: ref.record_id_script
       correlation:     ref.no_activity_id
       filter_name:     AtomicRedTeam-WMIPersistence-ActiveScriptEventConsumer-Example
@@ -76,6 +82,7 @@ workloads:
       computer:        ref.computer
       wmi_pid:         ref.wmi_pid
       sid_domain_bytes: ref.sid_domain_bytes
+      sid_rid_bytes:   ref.sid_rid_bytes
       event_record_id: ref.record_id_cmd_subscription
       filter_name:     AtomicRedTeam_filter
       filter_event_namespace: "root\\\\subscription"
