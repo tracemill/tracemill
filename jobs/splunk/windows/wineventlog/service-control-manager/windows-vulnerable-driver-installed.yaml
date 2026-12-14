@@ -42,7 +42,7 @@ workloads:
       account_name:    ""
     expectation:
       expected: alert
-      summary: "A known vulnerable driver is installed as a kernel mode driver service from the drivers directory"
+      summary: "A kernel driver service is installed with an image path ending in a listed driver filename, under the System32 drivers directory"
       mitre:
         tactics: [persistence, privilege-escalation, execution]
         techniques: [T1543.003, T1569.002]
@@ -62,7 +62,7 @@ workloads:
       account_name:    ""
     expectation:
       expected: alert
-      summary: "A known vulnerable driver is installed as a kernel mode driver service from a user's Downloads folder"
+      summary: "A kernel driver service is installed with an image path ending in a listed driver filename, under a user's Downloads folder"
       mitre:
         tactics: [persistence, privilege-escalation, execution]
         techniques: [T1543.003, T1569.002]
