@@ -1,0 +1,159 @@
+type: scenario
+description: |
+  A service principal name is added to a domain user account and deleted again shortly after. Security EID 5136 (A directory service object was modified) on a domain controller records a domain account adding a value to the servicePrincipalName attribute of a user object, for example one in a ServiceAccounts organizational unit, where the value is a service class and a host name, for example adm/srv1.<domain>. A second EID 5136 then records the same account deleting that same value from the same user object, in the same logon session, for example a few seconds later. The events record the attribute writes, not any Kerberos service ticket requested for the account while the value was set.
+tags: [eid5136]
+mitre:
+  tactics: [persistence, privilege-escalation]
+  techniques: [T1098]
+
+state:
+  domain_short:        CORP
+  domain_tld:          local
+  domain_short_lower:  fn.lower(ref.domain_short)
+  domain_fqdn:         "${ref.domain_short_lower}.${ref.domain_tld}"
+  domain_dn:           "DC=${ref.domain_short_lower},DC=${ref.domain_tld}"
+  computer:            gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  subject_user:        gen.username()
+  # SubjectUserSid carries a resolved DOMAIN\name value.
+  subject_sid:         "${ref.domain_short}\\${ref.subject_user}"
+  subject_logon_id:    gen.regex(pattern=0x[1-9a-f][0-9a-f]{4})
+  target_user:         gen.regex(pattern=[A-Z]{4,8}_[A-Z]{4,8})
+  target_ou_path:      "OU=ServiceAccounts,OU=OGC,OU=Stage"
+  target_object_dn:    "CN=${ref.target_user},${ref.target_ou_path},${ref.domain_dn}"
+  object_guid_raw:     fn.upper(gen.uuid())
+  object_guid:         "{${ref.object_guid_raw}}"
+  spn_value:           "adm/srv1.${ref.domain_fqdn}"
+  spn_lifetime:        "5s"
+  op_corr_add_raw:     fn.upper(gen.uuid())
+  op_corr_add:         "{${ref.op_corr_add_raw}}"
+  op_corr_del_raw:     fn.upper(gen.uuid())
+  op_corr_del:         "{${ref.op_corr_del_raw}}"
+  activity_id_raw:     fn.upper(gen.uuid())
+  activity_id:         "{${ref.activity_id_raw}}"
+  proc_id:             gen.int(min=400, max=900)
+  thread_id_add:       gen.int(min=500, max=8000)
+  thread_id_del:       gen.int(min=500, max=8000)
+  # One prefix keeps the delete 145 records after the add.
+  record_id_prefix:    gen.int(min=100, max=9999)
+  record_id_add_str:   "${ref.record_id_prefix}696"
+  record_id_del_str:   "${ref.record_id_prefix}841"
+  record_id_add:       gen.int(min=ref.record_id_add_str, max=ref.record_id_add_str)
+  record_id_del:       gen.int(min=ref.record_id_del_str, max=ref.record_id_del_str)
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Security-Auditing
+            "@Guid": "{54849625-5478-4994-A5BA-3E3B0328C30D}"
+          EventID: 5136
+          Version: 0
+          Level: 0
+          Task: 14081
+          Opcode: 0
+          Keywords: "0x8020000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.record_id_add
+          Correlation:
+            "@ActivityID": ref.activity_id
+          Execution:
+            "@ProcessID": ref.proc_id
+            "@ThreadID": ref.thread_id_add
+          Channel: Security
+          Computer: ref.computer
+          Security: {}
+        EventData:
+          Data:
+            - "@Name": OpCorrelationID
+              "#text": ref.op_corr_add
+            - "@Name": AppCorrelationID
+              "#text": "-"
+            - "@Name": SubjectUserSid
+              "#text": ref.subject_sid
+            - "@Name": SubjectUserName
+              "#text": ref.subject_user
+            - "@Name": SubjectDomainName
+              "#text": ref.domain_short
+            - "@Name": SubjectLogonId
+              "#text": ref.subject_logon_id
+            - "@Name": DSName
+              "#text": ref.domain_fqdn
+            - "@Name": DSType
+              "#text": "%%14676"
+            - "@Name": ObjectDN
+              "#text": ref.target_object_dn
+            - "@Name": ObjectGUID
+              "#text": ref.object_guid
+            - "@Name": ObjectClass
+              "#text": user
+            - "@Name": AttributeLDAPDisplayName
+              "#text": servicePrincipalName
+            - "@Name": AttributeSyntaxOID
+              "#text": "2.5.5.12"
+            - "@Name": AttributeValue
+              "#text": ref.spn_value
+            - "@Name": OperationType
+              "#text": "%%14674"
+
+  - wait:
+      duration: ref.spn_lifetime
+
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Security-Auditing
+            "@Guid": "{54849625-5478-4994-A5BA-3E3B0328C30D}"
+          EventID: 5136
+          Version: 0
+          Level: 0
+          Task: 14081
+          Opcode: 0
+          Keywords: "0x8020000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.record_id_del
+          Correlation:
+            "@ActivityID": ref.activity_id
+          Execution:
+            "@ProcessID": ref.proc_id
+            "@ThreadID": ref.thread_id_del
+          Channel: Security
+          Computer: ref.computer
+          Security: {}
+        EventData:
+          Data:
+            - "@Name": OpCorrelationID
+              "#text": ref.op_corr_del
+            - "@Name": AppCorrelationID
+              "#text": "-"
+            - "@Name": SubjectUserSid
+              "#text": ref.subject_sid
+            - "@Name": SubjectUserName
+              "#text": ref.subject_user
+            - "@Name": SubjectDomainName
+              "#text": ref.domain_short
+            - "@Name": SubjectLogonId
+              "#text": ref.subject_logon_id
+            - "@Name": DSName
+              "#text": ref.domain_fqdn
+            - "@Name": DSType
+              "#text": "%%14676"
+            - "@Name": ObjectDN
+              "#text": ref.target_object_dn
+            - "@Name": ObjectGUID
+              "#text": ref.object_guid
+            - "@Name": ObjectClass
+              "#text": user
+            - "@Name": AttributeLDAPDisplayName
+              "#text": servicePrincipalName
+            - "@Name": AttributeSyntaxOID
+              "#text": "2.5.5.12"
+            - "@Name": AttributeValue
+              "#text": ref.spn_value
+            - "@Name": OperationType
+              "#text": "%%14675"
