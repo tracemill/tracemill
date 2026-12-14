@@ -34,6 +34,7 @@ state:
   src_ip:             gen.ipv4()
   ip_address:         "::ffff:${ref.src_ip}"
   src_port:           gen.int(min=49152, max=65535)
+  ticket_options:     "0x40810000"
   logon_guid_raw:     fn.lower(gen.uuid())
   logon_guid:         "{${ref.logon_guid_raw}}"
   proc_id:            gen.int(min=600, max=900)
@@ -75,7 +76,7 @@ steps:
             - "@Name": ServiceSid
               "#text": ref.service_sid
             - "@Name": TicketOptions
-              "#text": "0x40810000"
+              "#text": ref.ticket_options
             - "@Name": TicketEncryptionType
               "#text": "0x17"             # RC4-HMAC
             - "@Name": IpAddress
