@@ -1,6 +1,6 @@
 type: scenario
 description: |
-  A process acquires the private key of a certificate in a local certificate store. Microsoft-Windows-CAPI2/Operational EID 70 (CryptAcquireCertificatePrivateKey) records the certificate by its thumbprint file reference and subject name, for example the computer's own name, the acquire flags, the name of the calling process, for example rundll32.exe, and a result of 0, meaning the key handle was returned. The event's user is the SID of the account the process runs as. The event records that the key was opened, not that the key or certificate was exported or written anywhere.
+  A process acquires a certificate's private key through CryptoAPI. Microsoft-Windows-CAPI2/Operational EID 70 (CryptAcquireCertificatePrivateKey) records the certificate by its thumbprint file reference and subject name, for example the computer's own name, the acquire flags, the name of the calling process, for example rundll32.exe, and a result of 0, meaning the key handle was returned. The event's user is the SID of the account the process runs as. The event records that the key was opened, not that the key or certificate was exported or written anywhere.
 tags: [eid70]
 mitre:
   tactics: [credential-access]
