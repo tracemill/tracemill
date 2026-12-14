@@ -1,0 +1,68 @@
+type: job
+name: Windows Vulnerable Driver Installed
+detection:
+  source: escu
+  name: "ESCU - Windows Vulnerable Driver Installed - Rule"
+  id: 1dda7586-57be-4a1b-8de1-a9ad802b9a7f
+description: |
+  Validates detection of a kernel mode driver service installed from a driver file whose name is on a published list of known vulnerable drivers. System EID 7045 (Service Control Manager) records a service, for example dbutil_2_3, installed as a kernel mode driver with a start type, for example demand start, and a driver path ending in a listed file name, for example dbutil_2_3.sys under \SystemRoot\System32\DRIVERS or under a user's Downloads folder. The event records the installation, not the driver loading.
+
+mitre:
+  tactics: [persistence, privilege-escalation]
+  techniques: [T1543.003]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  sid_a:              gen.int(min=1000000000, max=4294967295)
+  sid_b:              gen.int(min=1000000000, max=4294967295)
+  sid_c:              gen.int(min=100000000, max=999999999)
+  user_sid:           "S-1-5-21-${ref.sid_a}-${ref.sid_b}-${ref.sid_c}-500"
+  admin_user:         gen.username()
+  scm_pid:            gen.int(min=500, max=900)
+  drivers_record_id:  gen.int(min=100000, max=199999)
+  profile_record_id:  gen.int(min=200000, max=299999)
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/service-control-manager/service-installed
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      scm_pid:         ref.scm_pid
+      user_sid:        ref.user_sid
+      event_record_id: ref.drivers_record_id
+      service_name:    dbutil_2_3
+      image_path:      "\\SystemRoot\\System32\\DRIVERS\\dbutil_2_3.sys"
+      service_type:    kernel mode driver
+      start_type:      demand start
+      account_name:    ""
+    expectation:
+      expected: alert
+      summary: "A known vulnerable driver is installed as a kernel mode driver service from the drivers directory"
+      mitre:
+        tactics: [persistence, privilege-escalation, execution]
+        techniques: [T1543.003, T1569.002]
+
+  - scenario: scenarios/windows/wineventlog/service-control-manager/service-installed
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      scm_pid:         ref.scm_pid
+      user_sid:        ref.user_sid
+      event_record_id: ref.profile_record_id
+      service_name:    dbutil_2_3.sys
+      image_path:      "C:\\Users\\${ref.admin_user}.${ref.domain_short}\\Downloads\\dbutil_2_3.sys"
+      service_type:    kernel mode driver
+      start_type:      demand start
+      account_name:    ""
+    expectation:
+      expected: alert
+      summary: "A known vulnerable driver is installed as a kernel mode driver service from a user's Downloads folder"
+      mitre:
+        tactics: [persistence, privilege-escalation, execution]
+        techniques: [T1543.003, T1569.002]
