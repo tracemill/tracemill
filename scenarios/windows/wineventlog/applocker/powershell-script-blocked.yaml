@@ -1,0 +1,121 @@
+type: scenario
+description: |
+  AppLocker records a policy block for a PowerShell script. Two AppLocker EID 8007 events in the Microsoft-Windows-AppLocker/MSI and Script log, logged together with one activity ID, record the script C:\temp\hello.ps1 (%OSDRIVE%\TEMP\HELLO.PS1), the SCRIPT policy, an all-zero rule ID with no rule name, and the SID, logon ID and process ID of the user's process that tried to run it.
+tags: [eid8007]
+mitre:
+  tactics: [execution]
+  techniques: [T1059.001]
+
+state:
+  computer:           gen.hostname(class=windows-workstation)
+  sid_a:              gen.int(min=1000000000, max=4294967295)
+  sid_b:              gen.int(min=100000000, max=999999999)
+  sid_c:              gen.int(min=1000000000, max=4294967295)
+  user_sid:           "S-1-5-21-${ref.sid_a}-${ref.sid_b}-${ref.sid_c}-1000"
+  logon_hex:          gen.regex(pattern=[1-9a-f][0-9a-f]{6})
+  target_logon_id:    "0x${ref.logon_hex}"
+  process_id:         gen.int(min=1000, max=16000)
+  thread_id:          gen.int(min=1000, max=16000)
+  activity_id_raw:    fn.lower(gen.uuid())
+  activity_id:        "{${ref.activity_id_raw}}"
+  record_base:        gen.int(min=100, max=99999)
+  record_id_1_str:    "${ref.record_base}0"
+  record_id_2_str:    "${ref.record_base}1"
+  # A min=max gen.int turns the interpolated string into the integer EventRecordID needs.
+  event_record_id_1:  gen.int(min=ref.record_id_1_str, max=ref.record_id_1_str)
+  event_record_id_2:  gen.int(min=ref.record_id_2_str, max=ref.record_id_2_str)
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-AppLocker
+            "@Guid": "{cbda4dbf-8d5d-4f69-9578-be14aa540d22}"
+          EventID: 8007
+          Version: 0
+          Level: 2
+          Task: 0
+          Opcode: 0
+          Keywords: "0x4000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id_1
+          Correlation:
+            "@ActivityID": ref.activity_id
+          Execution:
+            "@ProcessID": ref.process_id
+            "@ThreadID": ref.thread_id
+          Channel: Microsoft-Windows-AppLocker/MSI and Script
+          Computer: ref.computer
+          Security:
+            "@UserID": ref.user_sid
+        UserData:
+          RuleAndFileData:
+            "@xmlns": "http://schemas.microsoft.com/schemas/event/Microsoft.Windows/1.0.0.0"
+            PolicyNameLength: "6"
+            PolicyName: SCRIPT
+            RuleId: "{00000000-0000-0000-0000-000000000000}"
+            RuleNameLength: "1"
+            RuleName: "-"
+            RuleSddlLength: "1"
+            RuleSddl: "-"
+            TargetUser: ref.user_sid
+            TargetProcessId: ref.process_id
+            FilePathLength: "24"
+            FilePath: "%OSDRIVE%\\TEMP\\HELLO.PS1"
+            FileHashLength: "0"
+            FileHash: ""
+            FqbnLength: "1"
+            Fqbn: "-"
+            TargetLogonId: ref.target_logon_id
+            FullFilePathLength: "17"
+            FullFilePath: "C:\\temp\\hello.ps1"
+
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-AppLocker
+            "@Guid": "{cbda4dbf-8d5d-4f69-9578-be14aa540d22}"
+          EventID: 8007
+          Version: 0
+          Level: 2
+          Task: 0
+          Opcode: 0
+          Keywords: "0x4000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id_2
+          Correlation:
+            "@ActivityID": ref.activity_id
+          Execution:
+            "@ProcessID": ref.process_id
+            "@ThreadID": ref.thread_id
+          Channel: Microsoft-Windows-AppLocker/MSI and Script
+          Computer: ref.computer
+          Security:
+            "@UserID": ref.user_sid
+        UserData:
+          RuleAndFileData:
+            "@xmlns": "http://schemas.microsoft.com/schemas/event/Microsoft.Windows/1.0.0.0"
+            PolicyNameLength: "6"
+            PolicyName: SCRIPT
+            RuleId: "{00000000-0000-0000-0000-000000000000}"
+            RuleNameLength: "1"
+            RuleName: "-"
+            RuleSddlLength: "1"
+            RuleSddl: "-"
+            TargetUser: ref.user_sid
+            TargetProcessId: ref.process_id
+            FilePathLength: "24"
+            FilePath: "%OSDRIVE%\\TEMP\\HELLO.PS1"
+            FileHashLength: "0"
+            FileHash: ""
+            FqbnLength: "1"
+            Fqbn: "-"
+            TargetLogonId: ref.target_logon_id
+            FullFilePathLength: "17"
+            FullFilePath: "C:\\temp\\hello.ps1"
