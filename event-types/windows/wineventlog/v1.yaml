@@ -26,6 +26,41 @@ xml_envelope:
     EventData: [Data, Binary]
     UserData.LogFileCleared: [SubjectUserSid, SubjectUserName, SubjectDomainName,
                               SubjectLogonId, Channel, BackupPath]
+    UserData.CertNotificationData: ["@ProcessName", "@AccountName", "@Context",
+                                    CertificateDetails]
+    UserData.CertNotificationData.CertificateDetails: ["@Thumbprint", SubjectNames,
+                                                       EKUs, NotValidAfter]
+    UserData.WinVerifyTrust: [ActionID, UIChoice, RevocationCheck, StateAction, Flags,
+                              FileInfo, CatalogInfo, DigestInfo, RegPolicySetting,
+                              SignatureSettingsFlags, SignerInfo, CertificateChain,
+                              TimestampInfo, TimestampChain, StepError, EventAuxInfo,
+                              CorrelationAuxInfo, Result]
+    UserData.WinVerifyTrust.Flags: ["@value", "@WTD_CACHE_ONLY_URL_RETRIEVAL",
+                                    "@CPD_USE_NT5_CHAIN_FLAG"]
+    UserData.WinVerifyTrust.RegPolicySetting: ["@value", "@WTPF_OFFLINEOK_IND",
+                                               "@WTPF_OFFLINEOK_COM", "@WTPF_OFFLINEOKNBU_IND",
+                                               "@WTPF_OFFLINEOKNBU_COM",
+                                               "@WTPF_IGNOREREVOCATIONONTS"]
+    UserData.WinVerifyTrust.SignatureSettingsFlags: ["@value", "@WSS_OUT_FILE_SUPPORTS_SEAL"]
+    UserData.WinVerifyTrust.FileInfo: ["@filePath", "@hasFileHandle"]
+    UserData.WinVerifyTrust.DigestInfo: ["@digestAlgorithm", "@digest"]
+    UserData.WinVerifyTrust.SignerInfo.DigestAlgorithm: ["@oid", "@hashName"]
+    UserData.WinVerifyTrust.TimestampInfo: ["@format", DigestAlgorithm, SignTime]
+    UserData.WinVerifyTrust.TimestampInfo.DigestAlgorithm: ["@oid", "@hashName"]
+    UserData.WinVerifyTrust.StepError: ["@stepID", "@stepName", Result]
+    UserData.WinVerifyTrust.CorrelationAuxInfo: ["@TaskId", "@SeqNumber"]
+    UserData.CryptAcquireCertificatePrivateKey: [Certificate, Flags, EventAuxInfo,
+                                                 CorrelationAuxInfo, Result]
+    UserData.CryptAcquireCertificatePrivateKey.Certificate: ["@fileRef", "@subjectName"]
+    UserData.CryptAcquireCertificatePrivateKey.Flags: ["@value", "@CRYPT_ACQUIRE_CACHE_FLAG",
+                                                       "@CRYPT_ACQUIRE_ALLOW_NCRYPT_KEY_FLAG"]
+    UserData.CryptAcquireCertificatePrivateKey.CorrelationAuxInfo: ["@TaskId", "@SeqNumber"]
+    UserData.Operation_ESStoConsumerBinding: [Namespace, ESS, CONSUMER, PossibleCause]
+    UserData.RuleAndFileData: [PolicyNameLength, PolicyName, RuleId, RuleNameLength,
+                               RuleName, RuleSddlLength, RuleSddl, TargetUser,
+                               TargetProcessId, FilePathLength, FilePath,
+                               FileHashLength, FileHash, FqbnLength, Fqbn,
+                               TargetLogonId, FullFilePathLength, FullFilePath]
 
 timestamp: System.TimeCreated.@SystemTime
 timestamp_format: wineventlog

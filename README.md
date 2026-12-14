@@ -230,14 +230,21 @@ event-category level groups related events together:
 | `windows/wineventlog` | `directory-service-access` | 4662 |
 | `windows/wineventlog` | `directory-service-changes` | 5136, 5137, 5141 |
 | `windows/wineventlog` | `file-share` | 5140, 5145 |
-| `windows/wineventlog` | `logon` | 4624, 4625, 4634, 4647, 4648 |
+| `windows/wineventlog` | `logon` | 4624, 4625, 4627, 4634, 4647, 4648 |
 | `windows/wineventlog` | `process-tracking` | 4688, 4689 |
 | `windows/wineventlog` | `privilege-use` | 4672, 4673 |
 | `windows/wineventlog` | `object-access` | 4656, 4663, 4698, 4699 |
-| `windows/wineventlog` | `policy-change` | 4719, 4946, 4947, 4948 |
-| `windows/wineventlog` | `certification-services` | 4876 |
+| `windows/wineventlog` | `policy-change` | 4703, 4719, 4946, 4947, 4948, 5447 |
+| `windows/wineventlog` | `certification-services` | 4876, 4886, 4887 |
 | `windows/wineventlog` | `event-log` | 104, 1102 |
 | `windows/wineventlog` | `service-control-manager` | 7036, 7040, 7045 |
+| `windows/wineventlog` | `ntlm` | 8004 |
+| `windows/wineventlog` | `capi2` | 70, 81 |
+| `windows/wineventlog` | `certificate-services-client` | 1007 |
+| `windows/wineventlog` | `wmi-activity` | 5861 |
+| `windows/wineventlog` | `windows-defender` | 1116, 1117, 1121, 1122, 5007 |
+| `windows/wineventlog` | `appx-deployment` | 603, 854, 855 |
+| `windows/wineventlog` | `applocker` | 8007 |
 
 Current cloud scenarios stay flat at `{provider}/{service}/`. The service segment
 (`aws/iam`, `aws/cloudtrail`) already provides fine-grained grouping.
