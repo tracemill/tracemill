@@ -25,7 +25,6 @@ state:
   remediated_activity_raw: gen.uuid()
   remediated_activity:   "{${ref.remediated_activity_raw}}"
   detection_time:        gen.timestamp(format=2006-01-02T15:04:05.000Z)
-  threat_path:           "containerfile:_\\\\.\\globalroot\\BaseNamedObjects\\Restricted\\WD_SHADOW_{AA51B3A0-AA64-4D31-8BD6-ACB4EE2000E7}\\WD_SCAN\\BERLIN; file:_\\\\.\\globalroot\\BaseNamedObjects\\Restricted\\WD_SHADOW_{AA51B3A0-AA64-4D31-8BD6-ACB4EE2000E7}\\WD_SCAN\\BERLIN->eicar.com"
 
 steps:
   - emit:
@@ -98,7 +97,7 @@ steps:
             - "@Name": Unused3
               "#text": ""
             - "@Name": Path
-              "#text": ref.threat_path
+              "#text": "containerfile:_\\\\.\\globalroot\\BaseNamedObjects\\Restricted\\WD_SHADOW_{AA51B3A0-AA64-4D31-8BD6-ACB4EE2000E7}\\WD_SCAN\\BERLIN; file:_\\\\.\\globalroot\\BaseNamedObjects\\Restricted\\WD_SHADOW_{AA51B3A0-AA64-4D31-8BD6-ACB4EE2000E7}\\WD_SCAN\\BERLIN->eicar.com"
             - "@Name": Origin ID
               "#text": "2"
             - "@Name": Origin Name
@@ -211,7 +210,7 @@ steps:
             - "@Name": Unused3
               "#text": ""
             - "@Name": Path
-              "#text": ref.threat_path
+              "#text": "containerfile:_\\\\.\\globalroot\\BaseNamedObjects\\Restricted\\WD_SHADOW_{AA51B3A0-AA64-4D31-8BD6-ACB4EE2000E7}\\WD_SCAN\\BERLIN; file:_\\\\.\\globalroot\\BaseNamedObjects\\Restricted\\WD_SHADOW_{AA51B3A0-AA64-4D31-8BD6-ACB4EE2000E7}\\WD_SCAN\\BERLIN->eicar.com"
             - "@Name": Origin ID
               "#text": "2"
             - "@Name": Origin Name
