@@ -5,7 +5,7 @@ detection:
   name: "ESCU - Windows Access Token Manipulation SeDebugPrivilege - Rule"
   id: 6ece9ed0-5f92-4315-889d-48560472b188
 description: |
-  Validates detection of a process enabling SeDebugPrivilege for the local account that runs it. The rule excludes lsass.exe and svchost.exe under System32 or SysWOW64, and any process under a Program Files directory. Security EID 4703 (A token right was adjusted) records the process, for example C:\Temp\poc_2\c2_agent.exe, its process ID and the local account, with SeDebugPrivilege in the enabled privilege list.
+  Validates detection of a process enabling SeDebugPrivilege for the local account that runs it. Security EID 4703 (A token right was adjusted) records the process, for example C:\Temp\poc_2\c2_agent.exe, its process ID and the local account, with SeDebugPrivilege in the enabled privilege list. A process whose path contains \Program File, \System32\lsass.exe, \SysWOW64\lsass.exe, \System32\svchost.exe or \SysWOW64\svchost.exe does not match.
 mitre:
   tactics: [defense-evasion, privilege-escalation]
   techniques: [T1134.002]
@@ -14,7 +14,7 @@ workloads:
   - scenario: scenarios/windows/wineventlog/policy-change/debug-privilege-enabled-in-token
     expectation:
       expected: alert
-      summary: "A process under C:\\Temp enables SeDebugPrivilege for the local account (EventID 4703)"
+      summary: "A process enables SeDebugPrivilege for the local account (EventID 4703)"
       mitre:
         tactics: [defense-evasion, privilege-escalation]
         techniques: [T1134]
