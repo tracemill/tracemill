@@ -13,7 +13,6 @@ state:
   event_record_id:    gen.int(min=1000, max=99999)
   asr_rule_id:        7674ba52-37eb-4a4f-a9a1-f0f9a1619a2c
   old_value_data:     "0x2"
-  asr_rules_key:      "HKLM\\SOFTWARE\\Microsoft\\Windows Defender\\Windows Defender Exploit Guard\\ASR\\Rules"
 
 steps:
   - emit:
@@ -47,6 +46,6 @@ steps:
             - "@Name": Product Version
               "#text": 4.18.23100.2009
             - "@Name": Old Value
-              "#text": "${ref.asr_rules_key}\\${ref.asr_rule_id} = ${ref.old_value_data}"
+              "#text": "HKLM\\SOFTWARE\\Microsoft\\Windows Defender\\Windows Defender Exploit Guard\\ASR\\Rules\\${ref.asr_rule_id} = ${ref.old_value_data}"
             - "@Name": New Value
-              "#text": "${ref.asr_rules_key}\\${ref.asr_rule_id} = 0x0"
+              "#text": "HKLM\\SOFTWARE\\Microsoft\\Windows Defender\\Windows Defender Exploit Guard\\ASR\\Rules\\${ref.asr_rule_id} = 0x0"
