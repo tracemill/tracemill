@@ -47,15 +47,16 @@ workloads:
 
   # Baseline population: a fresh member computer, client workstation and user name per iteration, so the outlier is
   # scored against forty single-count peers in the same search window; a lone group has no standard deviation. A second
-  # domain controller logs it, so neither controller's record IDs run backwards. Peer user names end in two digits and
-  # the outlier's gen.username() in four, so no peer can join the outlier's group or another peer's.
+  # domain controller logs it, so neither controller's record IDs run backwards. Peer user names carry this run's
+  # peer_record_prefix and their record_seq, a shape gen.username() never produces, so no peer can join the outlier's
+  # group, another peer's, or a peer group of another run.
   - scenario: scenarios/windows/wineventlog/ntlm/ntlm-null-domain-authentication
     matrix:
       record_seq: ["10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "31", "32", "33", "34", "35", "36", "37", "38", "39", "40", "41", "42", "43", "44", "45", "46", "47", "48", "49"]
     bindings:
       computer:         ref.peer_domain_controller
       proc_id:          ref.peer_lsass_pid
-      user_name:        "user${ref.record_seq}"
+      user_name:        "peer${ref.peer_record_prefix}u${ref.record_seq}"
       record_id_str:    "${ref.peer_record_prefix}${ref.record_seq}"
     expectation:
       expected: none
