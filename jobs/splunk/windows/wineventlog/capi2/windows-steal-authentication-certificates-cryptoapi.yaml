@@ -1,0 +1,32 @@
+type: job
+name: Windows Steal Authentication Certificates CryptoAPI
+detection:
+  source: escu
+  name: "ESCU - Windows Steal Authentication Certificates CryptoAPI - Rule"
+  id: 905d5692-6d7c-432f-bc7e-a6b4f464d40e
+description: |
+  Validates detection of a certificate's private key being acquired through CryptoAPI: Microsoft-Windows-CAPI2/Operational EID 70 (CryptAcquireCertificatePrivateKey) records the certificate's thumbprint file reference and subject name, for example the computer's own name, the acquire flags and the calling process, for example rundll32.exe. The event records that the key was opened, not that it was exported.
+
+mitre:
+  tactics: [credential-access]
+  techniques: [T1649]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/capi2/certificate-private-key-acquired
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "A process acquires a certificate's private key (CAPI2 EID 70)"
+      mitre:
+        tactics: [credential-access]
+        techniques: [T1649]
