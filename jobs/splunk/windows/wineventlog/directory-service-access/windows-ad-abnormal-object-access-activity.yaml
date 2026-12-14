@@ -1,0 +1,129 @@
+type: job
+name: Windows AD Abnormal Object Access Activity
+detection:
+  source: escu
+  name: "ESCU - Windows AD Abnormal Object Access Activity - Rule"
+  id: 71b289db-5f2c-4c43-8256-8bf26ae7324a
+description: |
+  Validates detection of an account attempting to access an unusually large number of distinct Active Directory objects. Security EID 4662 (An operation was performed on an object) records each Control Access request on a group object, for example CN=Domain Admins,CN=Users,DC=corp,DC=local, on a domain controller. One account requests access to many distinct privileged group objects within a few seconds, while many other accounts on the same domain controller each request access to a single group object, so the first account's distinct-object count stands more than three standard deviations above the average across accounts.
+
+mitre:
+  tactics: [discovery]
+  techniques: [T1087.002]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_controller:  gen.hostname(class=windows-server)
+  lsass_pid:          gen.int(min=500, max=900)
+  activity_id_raw:    fn.upper(gen.uuid())
+  activity_id:        "{${ref.activity_id_raw}}"
+  outlier_user:       gen.username()
+  outlier_logon_id:   gen.regex(pattern=0x[1-9a-f][0-9a-f]{8})
+  outlier_record_prefix: gen.int(min=100000, max=499999)
+  # The peers log after the outlier on the same Security log, so their record IDs continue its range.
+  peer_record_block:  gen.int(min=262, max=499)
+  # A lowercase prefix no gen.username() value carries, so no peer joins the outlier's row.
+  peer_user_block:    gen.int(min=100, max=999)
+
+pools:
+  - id: privileged-groups
+    sampling:
+      mode: round_robin
+    csv:
+      data: |
+        group_name,record_seq
+        Network Configuration Operators,00000
+        Domain Admins,00008
+        Group Policy Creator Owners,00009
+        Administrators,00010
+        Account Operators,00011
+        Print Operators,00014
+        Cert Publishers,00015
+        Certificate Service DCOM Access,00018
+        Backup Operators,00036
+        Server Operators,00037
+        Read-only Domain Controllers,00039
+        Domain Controllers,00040
+        Power Users,06894
+        Incoming Forest Trust Builders,26167
+  - id: peers
+    csv:
+      data: |
+        peer_seq
+        00
+        01
+        02
+        03
+        04
+        05
+        06
+        07
+        08
+        09
+        10
+        11
+        12
+        13
+        14
+        15
+        16
+        17
+        18
+        19
+        20
+        21
+        22
+        23
+        24
+        25
+        26
+        27
+        28
+        29
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/directory-service-access/ad-group-object-accessed
+    matrix:
+      grp: pool.privileged-groups
+    bindings:
+      domain_short:     ref.domain_short
+      domain_tld:       ref.domain_tld
+      computer:         ref.domain_controller
+      proc_id:          ref.lsass_pid
+      activity_id:      ref.activity_id
+      group_name:       ref.grp.group_name
+      subject_user:     ref.outlier_user
+      subject_logon_id: ref.outlier_logon_id
+      record_id_str:    "${ref.outlier_record_prefix}${ref.grp.record_seq}"
+      # A min=max gen.int turns the interpolated string into the integer EventRecordID needs.
+      event_record_id:  gen.int(min=ref.record_id_str, max=ref.record_id_str)
+    expectation:
+      expected: alert
+      summary: "One account requests access to fourteen distinct privileged group objects within a few seconds (EventID 4662)"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1087.002]
+      correlation:
+        user: ref.outlier_user
+        dest: ref.domain_controller
+
+  # Baseline population: a distinct account per iteration, each requesting access to one group object, so the outlier's
+  # distinct-object count is scored against about thirty low-count peers in the same search window.
+  - scenario: scenarios/windows/wineventlog/directory-service-access/ad-group-object-accessed
+    matrix:
+      peer: pool.peers
+    bindings:
+      domain_short:     ref.domain_short
+      domain_tld:       ref.domain_tld
+      computer:         ref.domain_controller
+      proc_id:          ref.lsass_pid
+      activity_id:      ref.activity_id
+      group_row:        pool.privileged-groups
+      group_name:       ref.group_row.group_name
+      subject_user:     "u${ref.peer_user_block}${ref.peer.peer_seq}"
+      record_id_str:    "${ref.outlier_record_prefix}${ref.peer_record_block}${ref.peer.peer_seq}"
+      event_record_id:  gen.int(min=ref.record_id_str, max=ref.record_id_str)
+    expectation:
+      expected: none
+      summary: "Thirty accounts each request access to a single group object (EventID 4662)"
