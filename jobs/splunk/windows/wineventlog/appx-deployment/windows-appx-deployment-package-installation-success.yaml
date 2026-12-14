@@ -5,7 +5,7 @@ detection:
   name: "ESCU - Windows AppX Deployment Package Installation Success - Rule"
   id: 1234abcd-5678-90ef-1234-56789abcdef0
 description: |
-  Validates detection of an MSIX package installed from a local file. AppX Deployment Server EID 854 records the package's source location, for example a file:/// URI to a .msix file under a local build output directory, with the SID of the account that made the request, alongside the deployment request (EID 603) and the package added (EID 855).
+  Validates detection of an add-package request for a local MSIX package. AppX Deployment Server EID 854 queues the package's source URI for processing, for example a file:/// URI to a .msix file under a local build output directory, with the SID of the account that made the request, alongside the add-package request (EID 603) and the package selected for addition (EID 855).
 mitre:
   tactics: [execution]
   techniques: [T1204.002]
@@ -14,7 +14,7 @@ workloads:
   - scenario: scenarios/windows/wineventlog/appx-deployment/msix-package-sideloaded
     expectation:
       expected: alert
-      summary: "An MSIX package is installed from a local file (EventID 854)"
+      summary: "AppX Deployment Server queues a local MSIX package URI for processing (EventID 854)"
       mitre:
         tactics: [execution]
         techniques: [T1204.002]
