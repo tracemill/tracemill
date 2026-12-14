@@ -1,0 +1,58 @@
+type: job
+name: Windows Steal Authentication Certificates - ESC1 Authentication
+detection:
+  source: escu
+  name: "ESCU - Windows Steal Authentication Certificates - ESC1 Authentication - Rule"
+  id: f0306acf-a6ab-437a-bbc6-8628f8d5c97e
+description: |
+  Validates detection of a certificate issued with a subject alternative name for a different account, followed by a certificate-based Kerberos ticket request for that account. Security EID 4887 records the issuance on the server that runs Active Directory Certificate Services, with the requesting account, for example a domain account, and request attributes that carry a certificate template, for example a custom template, and a subject alternative name whose user principal name entry names another account, for example a domain user. Security EID 4768 then records on a domain controller a ticket-granting ticket issued to the account that entry names, with a certificate thumbprint. The events record the issuance and the ticket request, not which certificate the ticket request presented.
+
+mitre:
+  tactics: [credential-access, defense-evasion, lateral-movement]
+  techniques: [T1649, T1550]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  ca_short:           gen.hostname(class=windows-server)
+  dc_host:            gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  requester_user:     gen.username()
+  san_user:           fn.lower(gen.username())
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/certification-services/san-certificate-request-issued
+    bindings:
+      domain_short:   ref.domain_short
+      domain_tld:     ref.domain_tld
+      ca_short:       ref.ca_short
+      requester_user: ref.requester_user
+      san_user:       ref.san_user
+    expectation:
+      expected: alert
+      summary: "A certification authority issues a certificate whose subject alternative name names another account"
+      mitre:
+        tactics: [credential-access]
+        techniques: [T1649]
+      correlation:
+        user:     ref.san_user
+        src_user: ref.requester_user
+
+  - scenario: scenarios/windows/wineventlog/kerberos-authentication-service/user-cert-tgt-request
+    start_after: 5s
+    bindings:
+      domain_short:     ref.domain_short
+      domain_tld:       ref.domain_tld
+      computer:         ref.dc_host
+      ca_short:         ref.ca_short
+      target_user:      ref.san_user
+    expectation:
+      expected: alert
+      summary: "The account named in the certificate's subject alternative name obtains a Kerberos TGT with a certificate"
+      mitre:
+        tactics: [defense-evasion, lateral-movement]
+        techniques: [T1550]
+      correlation:
+        user:     ref.san_user
+        src_user: ref.requester_user
