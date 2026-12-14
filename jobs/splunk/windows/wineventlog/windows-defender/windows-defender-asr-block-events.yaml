@@ -24,7 +24,7 @@ workloads:
       event_record_id: ref.event_record_id
     expectation:
       expected: alert
-      summary: "An ASR rule blocks an attempt by EXCEL.EXE to start cmd.exe (EventID 1121)"
+      summary: "An ASR rule blocks an Office application's attempt to start a child process (EventID 1121)"
       mitre:
         tactics: [execution]
         techniques: [T1204.002, T1059.003]
