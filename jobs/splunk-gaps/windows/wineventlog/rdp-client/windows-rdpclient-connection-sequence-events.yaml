@@ -1,0 +1,30 @@
+type: job
+name: Windows RDPClient Connection Sequence Events (known gap)
+detection:
+  source: escu
+  name: "ESCU - Windows RDPClient Connection Sequence Events - Rule"
+  id: 67340df1-3f1d-4470-93c8-9ac7249d11b0
+description: |
+  Validates detection of an RDP client connection attempt:
+  Microsoft-Windows-TerminalServices-RDPClient/Operational EID 1024 records
+  the RDP ClientActiveX control trying to connect to a remote server, for
+  example an IP address.
+
+  Known gap: the rule groups its results by a log-name field and a category
+  field that only the classic text rendering of Windows events produces.
+  When collected as XML, this event carries the log name as Channel, and the
+  log-name and category fields the rule groups by are absent, so the rule
+  returns no result.
+
+mitre:
+  tactics: [initial-access, persistence]
+  techniques: [T1133]
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/rdp-client/rdp-client-connecting-to-server
+    expectation:
+      expected: alert
+      summary: "An RDP client starts connecting to a remote server (EID 1024)"
+      mitre:
+        tactics: [initial-access, persistence]
+        techniques: [T1133]
