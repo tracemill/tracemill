@@ -1,0 +1,33 @@
+type: job
+name: Windows DnsAdmins New Member Added
+detection:
+  source: escu
+  name: "ESCU - Windows DnsAdmins New Member Added - Rule"
+  id: 27e600aa-77f8-4614-bc80-2662a67e2f48
+description: |
+  Validates detection of a member being added to the DnsAdmins group. Security EID 4732 records an account, for example a domain user, adding a member, for example a domain user account, to the DnsAdmins security-enabled local group on a domain controller.
+
+mitre:
+  tactics: [persistence, privilege-escalation]
+  techniques: [T1098]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  domain_controller:  gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/account-management/security-local-group-member-added
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.domain_controller
+      group_name:   DnsAdmins
+    expectation:
+      expected: alert
+      summary: "An account adds a member to the DnsAdmins group"
+      mitre:
+        tactics: [persistence, privilege-escalation]
+        techniques: [T1098]
