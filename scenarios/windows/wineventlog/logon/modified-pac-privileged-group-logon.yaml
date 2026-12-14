@@ -1,6 +1,6 @@
 type: scenario
 description: |
-  An account logs on over the network with a Kerberos ticket whose authorization data lists privileged group memberships the directory does not grant the account, as a ticket built from a modified ticket-granting ticket carries. Security EID 4627 (Group membership information) records a network logon (LogonType 3) on a host, for example a domain controller, for a domain account, for example a domain user, and the groups in the new logon's token: Domain Users, Domain Admins and BUILTIN\Administrators, at High Mandatory Level. The event records the token's group list, not whether the directory grants those memberships or what the session then accessed.
+  A domain account logs on over the network with privileged groups in its token. Security EID 4627 (Group membership information) records a network logon (LogonType 3) on a host, for example a domain controller, for a domain account, for example a domain user, and the groups in the new logon's token, for example Domain Users, Domain Admins and BUILTIN\Administrators, at High Mandatory Level. The event records the token's group list, not whether the directory grants those memberships or what the session then accessed.
 tags: [eid4627]
 mitre:
   tactics: [credential-access]
