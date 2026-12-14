@@ -1,0 +1,30 @@
+type: job
+name: Windows Defender ASR Rule Disabled
+detection:
+  source: escu
+  name: "ESCU - Windows Defender ASR Rule Disabled - Rule"
+  id: 429d611b-3183-49a7-b235-fc4203c4e1cb
+description: |
+  Validates detection of a Microsoft Defender Antivirus attack surface reduction (ASR) rule being set to disabled. Windows Defender Operational EID 5007 (configuration changed) records the rule's setting under the ASR\Rules key, keyed by the rule GUID, for example the GUID of Block Adobe Reader from creating child processes, changing from a previous mode, for example audit (0x2), to disabled (0x0).
+
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1112]
+
+state:
+  computer:           gen.hostname(class=windows-workstation)
+  event_record_id:    gen.int(min=1000, max=99999)
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/windows-defender/asr-rule-disabled
+    bindings:
+      computer:        ref.computer
+      event_record_id: ref.event_record_id
+      asr_rule_id:     7674ba52-37eb-4a4f-a9a1-f0f9a1619a2c
+      old_value_data:  "0x2"
+    expectation:
+      expected: alert
+      summary: "The ASR rule Block Adobe Reader from creating child processes is changed from audit to disabled (EventID 5007)"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1562.001, T1112]
