@@ -5,7 +5,7 @@ detection:
   name: "ESCU - Windows Unusual NTLM Authentication Destinations By Source - Rule"
   id: ae9b0df5-5fb0-477f-abc9-47faf42aa91d
 description: |
-  Validates detection of one client workstation attempting NTLM authentication to many distinct computers. Each NTLM/Operational EID 8004 (Domain Controller Blocked Audit: Audit NTLM authentication to this domain controller), logged on a domain controller, records the secure channel name of the member computer that passed the authentication to the domain controller, the user name the client supplied, the domain name, NULL in these events, and the workstation name the client reported. One client workstation authenticates under one user name through many distinct member computers, while many other client workstations each authenticate once through a single member computer, so the first workstation's distinct-computer count stands more than three standard deviations above the average across workstations.
+  Validates detection of one client workstation attempting NTLM authentication to many distinct computers. Each NTLM/Operational EID 8004 (Domain Controller Blocked Audit: Audit NTLM authentication to this domain controller), logged on a domain controller, records the secure channel name of the member computer that passed the authentication to the domain controller, the user name the client supplied, the domain name, NULL in these events, and the workstation name the client reported. One client workstation attempts authentication under one user name through many distinct member computers, while many other client workstations each attempt authentication once through a single member computer, so the first workstation's distinct-computer count stands more than three standard deviations above the average across workstations.
 
 mitre:
   tactics: [credential-access]
@@ -16,8 +16,9 @@ state:
   domain_tld:             local
   domain_short_lower:     fn.lower(ref.domain_short)
   domain_fqdn:            "${ref.domain_short_lower}.${ref.domain_tld}"
-  domain_controller:      gen.hostname(class=windows-server, domain=ref.domain_fqdn)
-  peer_domain_controller: gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  dc_suffix:              gen.int(min=10, max=99)
+  domain_controller:      "DC-A${ref.dc_suffix}.${ref.domain_fqdn}"
+  peer_domain_controller: "DC-B${ref.dc_suffix}.${ref.domain_fqdn}"
   lsass_pid:              gen.int(min=500, max=900)
   peer_lsass_pid:         gen.int(min=500, max=900)
   client_workstation:     fn.upper(gen.hostname(class=windows-workstation))
