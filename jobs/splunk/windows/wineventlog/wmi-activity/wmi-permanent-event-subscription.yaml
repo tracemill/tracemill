@@ -41,7 +41,7 @@ workloads:
       event_record_id: ref.record_id_cmd_cimv2
     expectation:
       expected: alert
-      summary: "A filter on the system uptime counter is bound to a CommandLineEventConsumer that runs notepad.exe"
+      summary: "A CommandLineEventConsumer with a notepad.exe command-line template is bound to an event filter on the system uptime counter"
       mitre:
         tactics: [persistence, privilege-escalation]
         techniques: [T1546.003]
@@ -63,7 +63,7 @@ workloads:
       consumer_properties_after_name: "\tScriptingEngine = \"VBScript\";\n\tScriptText = \"\\n Set objws = CreateObject(\\\"Wscript.Shell\\\")\\n objws.Run \\\"notepad.exe\\\", 0, True\\n \";\n"
     expectation:
       expected: alert
-      summary: "A filter on the system uptime counter is bound to an ActiveScriptEventConsumer that runs a VBScript"
+      summary: "An ActiveScriptEventConsumer with VBScript script text is bound to an event filter on the system uptime counter"
       mitre:
         tactics: [persistence, privilege-escalation]
         techniques: [T1546.003]
@@ -86,7 +86,7 @@ workloads:
       consumer_properties_after_name: "\tRunInteractively = FALSE;\n"
     expectation:
       expected: alert
-      summary: "A filter on new notepad.exe processes is bound to a CommandLineEventConsumer that runs cmd.exe"
+      summary: "A CommandLineEventConsumer with a cmd.exe command-line template is bound to an event filter on new notepad.exe processes"
       mitre:
         tactics: [persistence, privilege-escalation]
         techniques: [T1546.003]
