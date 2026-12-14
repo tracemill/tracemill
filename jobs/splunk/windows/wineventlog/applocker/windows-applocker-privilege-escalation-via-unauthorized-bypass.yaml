@@ -5,7 +5,7 @@ detection:
   name: "ESCU - Windows AppLocker Privilege Escalation via Unauthorized Bypass - Rule"
   id: bca48629-7fa2-40d3-9e5d-807564504e28
 description: |
-  Validates detection of repeated AppLocker policy blocks for the same file. Each time AppLocker records a policy block for a PowerShell script under the SCRIPT policy, it logs two AppLocker EID 8007 events in the Microsoft-Windows-AppLocker/MSI and Script log. Within one search window, more than five such events name the same script, the same process and the same user on one workstation.
+  Validates detection of repeated AppLocker policy blocks for the same file. Three attempts to run the same PowerShell script produce six AppLocker EID 8007 records in the Microsoft-Windows-AppLocker/MSI and Script log for the same user and process on one workstation within one search window.
 
 mitre:
   tactics: [defense-evasion]
