@@ -1,0 +1,72 @@
+type: scenario
+description: |
+  A client on a host requests write access to an NTFS alternate data stream through the host's own administrative share, connecting over the loopback address. Security EID 5145 (A network share object was checked to see whether client can be granted desired access) records the SYSTEM account, under the computer account's name, connecting from 127.0.0.1 and requesting write access (AccessMask 0x2, %%4417 WriteData or AddFile) to a named stream of a file, for example the stream named stream on Windows\System32\phoneinfo.dll, in an administrative share, for example C$ mapped to C:\, on the same host. The event records the access check for the write, not which process requested it or what the stream contains.
+tags: [eid5145]
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1564.004]
+
+state:
+  host_short:           gen.hostname(class=windows-workstation)
+  computer:             fn.upper(ref.host_short)
+  machine_account:      "${ref.computer}$"
+  domain_short:         WORKGROUP
+  event_record_id:      gen.int(min=100000, max=999999)
+  thread_id:            gen.int(min=100, max=6000)
+  src_port:             gen.int(min=49152, max=65535)
+  share_name:           '\\*\C$'
+  share_local_path:     '\??\C:\'
+  relative_target_name: 'Windows\System32\phoneinfo.dll:stream'
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Security-Auditing
+            "@Guid": "{54849625-5478-4994-a5ba-3e3b0328c30d}"
+          EventID: 5145
+          Version: 0
+          Level: 0
+          Task: 12811
+          Opcode: 0
+          Keywords: "0x8020000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": 4
+            "@ThreadID": ref.thread_id
+          Channel: Security
+          Computer: ref.computer
+          Security: {}
+        EventData:
+          Data:
+            - "@Name": SubjectUserSid
+              "#text": NT AUTHORITY\SYSTEM
+            - "@Name": SubjectUserName
+              "#text": ref.machine_account
+            - "@Name": SubjectDomainName
+              "#text": ref.domain_short
+            - "@Name": SubjectLogonId
+              "#text": "0x3e7"
+            - "@Name": ObjectType
+              "#text": File
+            - "@Name": IpAddress
+              "#text": 127.0.0.1
+            - "@Name": IpPort
+              "#text": ref.src_port
+            - "@Name": ShareName
+              "#text": ref.share_name
+            - "@Name": ShareLocalPath
+              "#text": ref.share_local_path
+            - "@Name": RelativeTargetName
+              "#text": ref.relative_target_name
+            - "@Name": AccessMask
+              "#text": "0x2"
+            - "@Name": AccessList
+              "#text": "%%4417"
+            - "@Name": AccessReason
+              "#text": "-"
