@@ -1,0 +1,30 @@
+type: job
+name: Windows Steal Authentication Certificates - ESC1 Abuse
+detection:
+  source: escu
+  name: "ESCU - Windows Steal Authentication Certificates - ESC1 Abuse - Rule"
+  id: cbe761fc-d945-4c8c-a71d-e26d12255d32
+description: |
+  Validates detection of a certificate request whose subject alternative name names a different account. Security EID 4886 records the request and Security EID 4887 its issuance on the server that runs Active Directory Certificate Services, each with the requesting account, for example a domain account, and request attributes that carry a certificate template, for example a custom template, and a subject alternative name whose user principal name entry names another account, for example a domain user. The events record that the certificate was requested and issued, not whether it was later used to authenticate.
+
+mitre:
+  tactics: [credential-access]
+  techniques: [T1649]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  ca_short:           gen.hostname(class=windows-server)
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/certification-services/san-certificate-request-issued
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      ca_short:     ref.ca_short
+    expectation:
+      expected: alert
+      summary: "A certification authority receives and issues a certificate request whose subject alternative name names another account"
+      mitre:
+        tactics: [credential-access]
+        techniques: [T1649]
