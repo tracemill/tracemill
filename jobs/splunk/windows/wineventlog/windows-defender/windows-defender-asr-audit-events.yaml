@@ -5,7 +5,7 @@ detection:
   name: "ESCU - Windows Defender ASR Audit Events - Rule"
   id: 0e4d46b1-22bd-4f0e-8337-ca6f60ad4bea
 description: |
-  Validates detection of a Microsoft Defender Antivirus attack surface reduction (ASR) rule in audit mode recording an operation it would have blocked. Windows Defender Operational EID 1122 (ASR rule audited an operation) records the ASR rule GUID, for example that of Block process creations originating from PSExec and WMI commands, the process that performed the operation, for example the PsExec service PSEXESVC.exe, and the target it started, for example cmd.exe, with its command line.
+  Validates detection of a Microsoft Defender Antivirus attack surface reduction (ASR) rule in audit mode recording an operation it would have blocked. Windows Defender Operational EID 1122 (ASR rule audited an operation) records the ASR rule GUID, for example that of the rule for process creation by remote-execution services, the process that attempted the operation, for example a service process, and the child process it attempted to start, for example cmd.exe, with its command line.
 
 mitre:
   tactics: [execution, initial-access]
@@ -22,7 +22,7 @@ workloads:
       event_record_id: ref.event_record_id
     expectation:
       expected: alert
-      summary: "An ASR rule in audit mode records PSEXESVC.exe starting cmd.exe (EventID 1122)"
+      summary: "An ASR rule in audit mode records a service process attempting to start cmd.exe (EventID 1122)"
       mitre:
         tactics: [execution]
         techniques: [T1569.002, T1059.003]

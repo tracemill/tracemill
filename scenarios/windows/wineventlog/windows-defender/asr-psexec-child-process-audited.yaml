@@ -1,6 +1,6 @@
 type: scenario
 description: |
-  The PsExec service starts a process and a Microsoft Defender Antivirus attack surface reduction (ASR) rule in audit mode records it. Windows Defender Operational EID 1122 (ASR rule audited an operation) records the GUID of the ASR rule Block process creations originating from PSExec and WMI commands, the PsExec service process C:\Windows\PSEXESVC.exe running as NT AUTHORITY\SYSTEM, and the process it starts, for example cmd.exe, with its command line. The event records the audited process creation; because the rule is in audit mode, the process was allowed to start.
+  A service process attempts to start a child process and a Microsoft Defender Antivirus attack surface reduction (ASR) rule in audit mode records the attempt. Windows Defender Operational EID 1122 (ASR rule audited an operation) records the GUID of the ASR rule for process creation by remote-execution services, the service process, which runs from C:\Windows as NT AUTHORITY\SYSTEM, and the child process it attempts to start, for example cmd.exe, with its command line. The event records the audited attempt, not whether the child process started.
 tags: [eid1122, psexec]
 mitre:
   tactics: [execution]
