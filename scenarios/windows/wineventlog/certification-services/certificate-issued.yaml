@@ -1,0 +1,67 @@
+type: scenario
+description: |
+  A certification authority issues a certificate for a request. Security EID 4887 (Certificate Services approved a certificate request and issued a certificate) records the issuance on the server that runs Active Directory Certificate Services, with the request ID and the requesting account, for example a domain account. The Attributes field carries the request attributes, for example a browser user agent string and the requesting client machine name (ccm). The Disposition field carries the request disposition, the SubjectKeyIdentifier field the issued certificate's subject key identifier, and the Subject field the distinguished name of the certificate subject, for example the requesting account's user object. The event records that the certificate was issued, not where it was stored or whether it was later used.
+tags: [eid4887]
+mitre:
+  tactics: [credential-access]
+  techniques: [T1649]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  client_machine:     ref.computer
+  requester_user:     gen.username()
+  requester:          "${ref.domain_short}\\${ref.requester_user}"
+  subject_cn:         ref.requester_user
+  subject:            "CN=${ref.subject_cn}, CN=Users, DC=${ref.domain_short_lower}, DC=${ref.domain_tld}"
+  user_agent:         "Mozilla/5.0 (Windows NT 10.0; WOW64; Trident/7.0; rv:11.0) like Gecko"
+  request_id:         gen.int(min=2, max=9999)
+  subject_key_id:     "e6 f6 cc ab 06 b5 4e 87 7c 05 74 ea 32 d6 da 3a 81 ec 23 2d"
+  activity_guid_raw:  fn.upper(gen.uuid())
+  activity_guid:      "{${ref.activity_guid_raw}}"
+  lsass_pid:          gen.int(min=500, max=900)
+  thread_id:          gen.int(min=200, max=5000)
+  event_record_id:    gen.int(min=100000, max=999999)
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Security-Auditing
+            "@Guid": "{54849625-5478-4994-A5BA-3E3B0328C30D}"
+          EventID: 4887
+          Version: 0
+          Level: 0
+          Task: 12805
+          Opcode: 0
+          Keywords: "0x8020000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation:
+            "@ActivityID": ref.activity_guid
+          Execution:
+            "@ProcessID": ref.lsass_pid
+            "@ThreadID": ref.thread_id
+          Channel: Security
+          Computer: ref.computer
+          Security: {}
+        EventData:
+          Data:
+            - "@Name": RequestId
+              "#text": ref.request_id
+            - "@Name": Requester
+              "#text": ref.requester
+            - "@Name": Attributes
+              "#text": "\nUserAgent:${ref.user_agent}\r\n\nccm:${ref.client_machine}"
+            - "@Name": Disposition
+              "#text": "3"
+            - "@Name": SubjectKeyIdentifier
+              "#text": ref.subject_key_id
+            - "@Name": Subject
+              "#text": ref.subject
