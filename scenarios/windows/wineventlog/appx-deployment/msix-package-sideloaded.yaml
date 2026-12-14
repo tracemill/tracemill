@@ -18,8 +18,8 @@ state:
   correlation:
     "@ActivityID": "{${ref.activity_id_raw}}"
   appxsvc_pid:            gen.int(min=1000, max=12000)
-  request_tid:            gen.int(min=1000, max=12000)
-  install_tid:            gen.int(min=1000, max=12000)
+  request_tid:            gen.int(min=1000, max=6499)
+  install_tid:            gen.int(min=6500, max=12000)
   record_id_prefix:       gen.int(min=1000, max=9999)
   # A min=max gen.int turns the interpolated string into the integer EventRecordID needs.
   record_id_request_str:  "${ref.record_id_prefix}1"
