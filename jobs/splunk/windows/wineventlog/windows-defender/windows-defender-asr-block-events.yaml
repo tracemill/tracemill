@@ -5,7 +5,7 @@ detection:
   name: "ESCU - Windows Defender ASR Block Events - Rule"
   id: 026f5f4e-e99f-4155-9e63-911ba587300b
 description: |
-  Validates detection of a Microsoft Defender Antivirus attack surface reduction (ASR) rule blocking an operation. Windows Defender Operational EID 1121 (ASR rule blocked an operation) records the ASR rule GUID, for example that of Block all Office applications from creating child processes, the process that attempted the operation, for example EXCEL.EXE opening a .xls document, its command line, and the blocked target, for example cmd.exe with a command line that starts PowerShell.
+  Validates detection of a Microsoft Defender Antivirus attack surface reduction (ASR) rule blocking an operation. Windows Defender Operational EID 1121 (ASR rule blocked an operation) records the ASR rule GUID, for example that of Block all Office applications from creating child processes, the process that attempted the operation, for example EXCEL.EXE with a .xls file passed to it on its command line, and the child process it attempted to start, for example cmd.exe with a command line that starts PowerShell.
 
 mitre:
   tactics: [execution, initial-access]
@@ -24,7 +24,7 @@ workloads:
       event_record_id: ref.event_record_id
     expectation:
       expected: alert
-      summary: "An ASR rule blocks EXCEL.EXE from starting cmd.exe (EventID 1121)"
+      summary: "An ASR rule blocks an attempt by EXCEL.EXE to start cmd.exe (EventID 1121)"
       mitre:
         tactics: [execution]
         techniques: [T1204.002, T1059.003]
