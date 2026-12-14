@@ -1,0 +1,72 @@
+type: job
+name: Windows Excessive Disabled Services Event
+detection:
+  source: escu
+  name: "ESCU - Windows Excessive Disabled Services Event - Rule"
+  id: c3f85976-94a5-11ec-9a58-acde48001122
+description: |
+  Validates detection of a burst of services being disabled on one host. Each System EID 7040 (Service Control Manager) records the start type of a service, for example Print Spooler (Spooler) or Windows Search (WSearch), being changed to disabled, and the SID of the account that made the change. Within a few seconds, the same host and account appear in ten or more such events.
+
+mitre:
+  tactics: [defense-impairment]
+  techniques: [T1685]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+  scm_pid:            gen.int(min=500, max=900)
+  scm_tid:            gen.int(min=1000, max=9999)
+  sid_a:              gen.int(min=1000000000, max=4294967295)
+  sid_b:              gen.int(min=1000000000, max=4294967295)
+  sid_c:              gen.int(min=1000000000, max=4294967295)
+  user_sid:           "S-1-5-21-${ref.sid_a}-${ref.sid_b}-${ref.sid_c}-500"
+  record_id_prefix:   gen.int(min=1000, max=9999)
+
+pools:
+  # Record ID offsets leave room for the EID 7040 events that set each service back to demand start between disables.
+  - id: disables
+    csv:
+      data: |
+        record_seq,service_display_name,service_key_name,old_start_type
+        00,Print Spooler,Spooler,auto start
+        03,Print Spooler,Spooler,demand start
+        04,Windows Search,WSearch,demand start
+        07,Print Spooler,Spooler,demand start
+        08,Windows Search,WSearch,demand start
+        11,Print Spooler,Spooler,demand start
+        12,Windows Search,WSearch,demand start
+        15,Print Spooler,Spooler,demand start
+        16,Windows Search,WSearch,demand start
+        19,Print Spooler,Spooler,demand start
+        20,Windows Search,WSearch,demand start
+        23,Print Spooler,Spooler,demand start
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/service-control-manager/service-start-type-changed
+    matrix:
+      disable: pool.disables
+    bindings:
+      domain_short:         ref.domain_short
+      domain_tld:           ref.domain_tld
+      computer:             ref.computer
+      scm_pid:              ref.scm_pid
+      scm_tid:              ref.scm_tid
+      record_id_str:        "${ref.record_id_prefix}${ref.disable.record_seq}"
+      # A min=max gen.int turns the interpolated string into the integer EventRecordID needs.
+      event_record_id:      gen.int(min=ref.record_id_str, max=ref.record_id_str)
+      user_sid:             ref.user_sid
+      service_display_name: ref.disable.service_display_name
+      service_key_name:     ref.disable.service_key_name
+      old_start_type:       ref.disable.old_start_type
+      new_start_type:       disabled
+    expectation:
+      expected: alert
+      summary: "One account changes the start type of services to disabled twelve times on one host within a few seconds (EventID 7040)"
+      mitre:
+        tactics: [impact]
+        techniques: [T1489]
+      correlation:
+        dest: ref.computer
