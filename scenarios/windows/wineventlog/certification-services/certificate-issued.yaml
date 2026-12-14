@@ -19,7 +19,7 @@ state:
   subject:            "CN=${ref.subject_cn}, CN=Users, DC=${ref.domain_short_lower}, DC=${ref.domain_tld}"
   user_agent:         "Mozilla/5.0 (Windows NT 10.0; WOW64; Trident/7.0; rv:11.0) like Gecko"
   request_id:         gen.int(min=2, max=9999)
-  subject_key_id:     gen.regex(pattern=[0-9a-f]{2}( [0-9a-f]{2}){19})
+  subject_key_id:     "e6 f6 cc ab 06 b5 4e 87 7c 05 74 ea 32 d6 da 3a 81 ec 23 2d"
   activity_guid_raw:  fn.upper(gen.uuid())
   activity_guid:      "{${ref.activity_guid_raw}}"
   lsass_pid:          gen.int(min=500, max=900)
