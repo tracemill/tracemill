@@ -1,0 +1,20 @@
+type: job
+name: Windows AppX Deployment Unsigned Package Installation
+detection:
+  source: escu
+  name: "ESCU - Windows AppX Deployment Unsigned Package Installation - Rule"
+  id: 9b5e7c14-f8d2-4a3b-b1a7-e5c9f2a8d123
+description: |
+  Validates detection of an add-package request that allows unsigned packages. AppX Deployment Server EID 603 (deployment operation started) starts an add-package request for a package file, for example a .msix file, with deployment flags 8388608 (0x800000) and the calling process, for example powershell.exe, followed by the package's source URI queued for processing (EID 854) and the package selected for addition (EID 855).
+mitre:
+  tactics: [defense-evasion, execution]
+  techniques: [T1553.005, T1204.002]
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/appx-deployment/unsigned-msix-package-sideloaded
+    expectation:
+      expected: alert
+      summary: "An add-package request with deployment flags 8388608 is started for a local MSIX package (EventID 603)"
+      mitre:
+        tactics: [defense-evasion, execution]
+        techniques: [T1553.005, T1204.002]
