@@ -1,0 +1,37 @@
+type: job
+name: Windows Firewall Rule Deletion
+detection:
+  source: escu
+  name: "ESCU - Windows Firewall Rule Deletion - Rule"
+  id: ca5327e1-0a91-4e23-bbd4-8901806c00e1
+description: |
+  Validates detection of a rule being deleted from the Windows Firewall
+  exception list. Security EID 4948 records the rule's name,
+  for example Allow Dummy Rule, its rule ID and the firewall profiles the
+  change applies to, for example All.
+
+mitre:
+  tactics: [defense-impairment]
+  techniques: [T1686]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/policy-change/firewall-rule-deleted
+    bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
+      computer:        ref.computer
+      rule_name:       Allow Dummy Rule
+      profile_changed: All
+    expectation:
+      expected: alert
+      summary: "A rule is deleted from the Windows Firewall exception list for all profiles (EventID 4948)"
+      mitre:
+        tactics: [defense-impairment]
+        techniques: [T1686]
