@@ -6,11 +6,11 @@ detection:
   id: 6ffc7f88-415b-4278-a80d-b957d6539e1a
 description: |
   Validates detection of a file's Authenticode signature failing
-  verification: CAPI2 EID 81 (WinVerifyTrust) records a process, for example
-  sysmon64.exe, verifying a signed executable whose digest does not match its
-  signature, and the result 0x80096010, "The digital signature of the object
-  did not verify." The event records the failed check, not whether the file
-  was later run.
+  verification: CAPI2 EID 81 (WinVerifyTrust) records a process,
+  for example sysmon64.exe, verifying a signed executable whose digest does
+  not match its signature, and the result 0x80096010, "The digital signature
+  of the object did not verify." The event records the failed check, not
+  whether the file was later run.
 
 mitre:
   tactics: [defense-evasion]
@@ -34,4 +34,4 @@ workloads:
       summary: "WinVerifyTrust reports that a file's digital signature did not verify (CAPI2 EID 81)"
       mitre:
         tactics: [defense-evasion]
-        techniques: [T1553.003]
+        techniques: [T1036.001]
