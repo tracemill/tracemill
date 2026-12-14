@@ -22,7 +22,7 @@ workloads:
       event_record_id: ref.event_record_id
     expectation:
       expected: alert
-      summary: "An ASR rule in audit mode records a service process attempting to start cmd.exe (EventID 1122)"
+      summary: "An ASR rule in audit mode records a service process attempting to start a child process, for example cmd.exe (EventID 1122)"
       mitre:
         tactics: [execution]
         techniques: [T1569.002, T1059.003]
