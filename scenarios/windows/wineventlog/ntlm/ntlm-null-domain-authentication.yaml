@@ -1,6 +1,6 @@
 type: scenario
 description: |
-  A client authenticates with NTLM through a domain member computer without supplying a domain name. NTLM/Operational EID 8004 (Domain Controller Blocked Audit: Audit NTLM authentication to this domain controller), logged on a domain controller that audits NTLM authentication in its domain, records the secure channel name of the member computer that passed the authentication to the domain controller, for example a workstation, the user name the client supplied, for example a local-style account name, the domain name NULL, the workstation name the client reported, for example a generic Windows host name, and secure channel type 2 (workstation secure channel). The event records the authentication attempt, not whether it succeeded.
+  A client attempts NTLM authentication through a domain member computer without supplying a domain name. NTLM/Operational EID 8004 (Domain Controller Blocked Audit: Audit NTLM authentication to this domain controller), logged on a domain controller that audits NTLM authentication in its domain, records the secure channel name of the member computer that passed the authentication to the domain controller, for example a workstation, the user name the client supplied, for example a local-style account name, the domain name NULL, the workstation name the client reported, for example a generic Windows host name, and secure channel type 2 (workstation secure channel). The event records the authentication attempt, not whether it succeeded.
 tags: [eid8004]
 mitre:
   tactics: [credential-access]
@@ -12,7 +12,9 @@ state:
   domain_short_lower: fn.lower(ref.domain_short)
   domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
   computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
-  event_record_id:    gen.int(min=1000000000, max=2999999999)
+  record_id_str:      gen.regex(pattern=[12][0-9]{9})
+  # A min=max gen.int turns the record ID string (jobs interpolate one) into the integer EventRecordID needs.
+  event_record_id:    gen.int(min=ref.record_id_str, max=ref.record_id_str)
   proc_id:            gen.int(min=500, max=900)
   thread_id:          gen.int(min=1000, max=9999)
   schannel_name:      fn.upper(gen.hostname(class=windows-workstation))
