@@ -1,0 +1,32 @@
+type: job
+name: Windows Steal Authentication Certificates Certificate Request
+detection:
+  source: escu
+  name: "ESCU - Windows Steal Authentication Certificates Certificate Request - Rule"
+  id: 747d7800-2eaa-422d-b994-04d8bb9e06d0
+description: |
+  Validates detection of a certificate request received by a certification authority. Security EID 4886 records the request on the server that runs Active Directory Certificate Services, with the requesting account, for example a domain account, and the request attributes, for example a browser user agent string and the requesting client machine name. The event records that the request was received, not whether a certificate was issued for it.
+
+mitre:
+  tactics: [credential-access]
+  techniques: [T1649]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  ca_host:            gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/certification-services/certificate-request-received
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.ca_host
+    expectation:
+      expected: alert
+      summary: "A certification authority receives a certificate request"
+      mitre:
+        tactics: [credential-access]
+        techniques: [T1649]
