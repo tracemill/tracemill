@@ -1,0 +1,20 @@
+type: job
+name: Windows Developer-Signed MSIX Package Installation
+detection:
+  source: escu
+  name: "ESCU - Windows Developer-Signed MSIX Package Installation - Rule"
+  id: 2c0427aa-982c-4e97-bc33-bddeda4fd095
+description: |
+  Validates detection of an add-package request for a local MSIX package whose package full name contains neither 8wekyb3d8bbwe nor cw5n1h2txyewy. AppX Deployment Server EID 855 lists the package selected for addition by its package full name, for example testingflowApp_1.0.0.0_neutral__degg7bmhwzzx0, with the SID of the account that made the request, alongside the add-package request (EID 603) and the package's source URI (EID 854).
+mitre:
+  tactics: [defense-evasion, execution]
+  techniques: [T1553.005, T1204.002]
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/appx-deployment/msix-package-sideloaded
+    expectation:
+      expected: alert
+      summary: "AppX Deployment Server lists a package for addition whose full name contains neither 8wekyb3d8bbwe nor cw5n1h2txyewy (EventID 855)"
+      mitre:
+        tactics: [execution]
+        techniques: [T1204.002]
