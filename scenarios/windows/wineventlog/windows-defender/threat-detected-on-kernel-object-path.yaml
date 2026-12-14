@@ -1,0 +1,253 @@
+type: scenario
+description: |
+  Microsoft Defender Antivirus detects and quarantines a file it scanned through the NT object manager namespace. Windows Defender Operational EID 1116 (malware detected) and EID 1117 (action taken) record the same detection ID: the threat name, the EICAR test file signature Virus:DOS/EICAR_Test_File, the local user the detection is attributed to, and a Path that resolves through \\.\globalroot\ to a WD_SCAN object directory under \BaseNamedObjects\Restricted, as a container file and the eicar.com file inside it. EID 1116 records no action yet; EID 1117, logged a few seconds later, records the quarantine. The events record the scan and quarantine of a file reached through a kernel object path, not which process created that path or what its links point to.
+tags: [eid1116, eid1117]
+mitre:
+  tactics: [privilege-escalation, defense-evasion]
+  techniques: [T1068, T1211]
+
+state:
+  computer:              gen.hostname(class=windows-workstation)
+  user:                  gen.username()
+  detection_user:        "${ref.computer}\\${ref.user}"
+  defender_pid:          gen.int(min=300, max=9999)
+  thread_id:             gen.int(min=1000, max=9999)
+  record_id_prefix:      gen.int(min=100, max=9999)
+  detected_record_str:   "${ref.record_id_prefix}0"
+  remediated_record_str: "${ref.record_id_prefix}1"
+  # A min=max gen.int turns the interpolated string into the integer EventRecordID needs.
+  detected_record_id:    gen.int(min=ref.detected_record_str, max=ref.detected_record_str)
+  remediated_record_id:  gen.int(min=ref.remediated_record_str, max=ref.remediated_record_str)
+  detection_id_raw:      fn.upper(gen.uuid())
+  detection_id:          "{${ref.detection_id_raw}}"
+  detected_activity_raw: gen.uuid()
+  detected_activity:     "{${ref.detected_activity_raw}}"
+  remediated_activity_raw: gen.uuid()
+  remediated_activity:   "{${ref.remediated_activity_raw}}"
+  detection_time:        gen.timestamp(format=2006-01-02T15:04:05.000Z)
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Windows Defender
+            "@Guid": "{11cd958a-c507-4ef3-b3f2-5fd9dfbd2c78}"
+          EventID: 1116
+          Version: 0
+          Level: 3
+          Task: 0
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.detected_record_id
+          Correlation:
+            "@ActivityID": ref.detected_activity
+          Execution:
+            "@ProcessID": ref.defender_pid
+            "@ThreadID": ref.thread_id
+          Channel: Microsoft-Windows-Windows Defender/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": Product Name
+              "#text": Microsoft Defender Antivirus
+            - "@Name": Product Version
+              "#text": 4.18.26070.9
+            - "@Name": Detection ID
+              "#text": ref.detection_id
+            - "@Name": Detection Time
+              "#text": ref.detection_time
+            - "@Name": Unused
+              "#text": ""
+            - "@Name": Unused2
+              "#text": ""
+            - "@Name": Threat ID
+              "#text": "2147519003"
+            - "@Name": Threat Name
+              "#text": Virus:DOS/EICAR_Test_File
+            - "@Name": Severity ID
+              "#text": "5"
+            - "@Name": Severity Name
+              "#text": Severe
+            - "@Name": Category ID
+              "#text": "42"
+            - "@Name": Category Name
+              "#text": Virus
+            - "@Name": FWLink
+              "#text": https://go.microsoft.com/fwlink/?linkid=37020&name=Virus:DOS/EICAR_Test_File&threatid=2147519003&enterprise=0
+            - "@Name": Status Code
+              "#text": "1"
+            - "@Name": Status Description
+              "#text": ""
+            - "@Name": State
+              "#text": "1"
+            - "@Name": Source ID
+              "#text": "1"
+            - "@Name": Source Name
+              "#text": User
+            - "@Name": Process Name
+              "#text": Unknown
+            - "@Name": Detection User
+              "#text": ref.detection_user
+            - "@Name": Unused3
+              "#text": ""
+            - "@Name": Path
+              "#text": "containerfile:_\\\\.\\globalroot\\BaseNamedObjects\\Restricted\\WD_SHADOW_{AA51B3A0-AA64-4D31-8BD6-ACB4EE2000E7}\\WD_SCAN\\BERLIN; file:_\\\\.\\globalroot\\BaseNamedObjects\\Restricted\\WD_SHADOW_{AA51B3A0-AA64-4D31-8BD6-ACB4EE2000E7}\\WD_SCAN\\BERLIN->eicar.com"
+            - "@Name": Origin ID
+              "#text": "2"
+            - "@Name": Origin Name
+              "#text": Network share
+            - "@Name": Execution ID
+              "#text": "0"
+            - "@Name": Execution Name
+              "#text": Unknown
+            - "@Name": Type ID
+              "#text": "0"
+            - "@Name": Type Name
+              "#text": Concrete
+            - "@Name": Pre Execution Status
+              "#text": "0"
+            - "@Name": Action ID
+              "#text": "9"
+            - "@Name": Action Name
+              "#text": Not Applicable
+            - "@Name": Unused4
+              "#text": ""
+            - "@Name": Error Code
+              "#text": "0x00000000"
+            - "@Name": Error Description
+              "#text": "The operation completed successfully. "
+            - "@Name": Unused5
+              "#text": ""
+            - "@Name": Post Clean Status
+              "#text": "0"
+            - "@Name": Additional Actions ID
+              "#text": "0"
+            - "@Name": Additional Actions String
+              "#text": No additional actions required
+            - "@Name": Remediation User
+              "#text": ""
+            - "@Name": Unused6
+              "#text": ""
+            - "@Name": Security intelligence Version
+              "#text": "AV: 1.457.160.0, AS: 1.457.160.0, NIS: 1.457.160.0"
+            - "@Name": Engine Version
+              "#text": "AM: 1.1.26070.7, NIS: 1.1.26070.7"
+  - wait:
+      duration: 5s
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Windows Defender
+            "@Guid": "{11cd958a-c507-4ef3-b3f2-5fd9dfbd2c78}"
+          EventID: 1117
+          Version: 0
+          Level: 4
+          Task: 0
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.remediated_record_id
+          Correlation:
+            "@ActivityID": ref.remediated_activity
+          Execution:
+            "@ProcessID": ref.defender_pid
+            "@ThreadID": ref.thread_id
+          Channel: Microsoft-Windows-Windows Defender/Operational
+          Computer: ref.computer
+          Security:
+            "@UserID": S-1-5-18
+        EventData:
+          Data:
+            - "@Name": Product Name
+              "#text": Microsoft Defender Antivirus
+            - "@Name": Product Version
+              "#text": 4.18.26070.9
+            - "@Name": Detection ID
+              "#text": ref.detection_id
+            - "@Name": Detection Time
+              "#text": ref.detection_time
+            - "@Name": Unused
+              "#text": ""
+            - "@Name": Unused2
+              "#text": ""
+            - "@Name": Threat ID
+              "#text": "2147519003"
+            - "@Name": Threat Name
+              "#text": Virus:DOS/EICAR_Test_File
+            - "@Name": Severity ID
+              "#text": "5"
+            - "@Name": Severity Name
+              "#text": Severe
+            - "@Name": Category ID
+              "#text": "42"
+            - "@Name": Category Name
+              "#text": Virus
+            - "@Name": FWLink
+              "#text": https://go.microsoft.com/fwlink/?linkid=37020&name=Virus:DOS/EICAR_Test_File&threatid=2147519003&enterprise=0
+            - "@Name": Status Code
+              "#text": "3"
+            - "@Name": Status Description
+              "#text": ""
+            - "@Name": State
+              "#text": "2"
+            - "@Name": Source ID
+              "#text": "1"
+            - "@Name": Source Name
+              "#text": User
+            - "@Name": Process Name
+              "#text": Unknown
+            - "@Name": Detection User
+              "#text": ref.detection_user
+            - "@Name": Unused3
+              "#text": ""
+            - "@Name": Path
+              "#text": "containerfile:_\\\\.\\globalroot\\BaseNamedObjects\\Restricted\\WD_SHADOW_{AA51B3A0-AA64-4D31-8BD6-ACB4EE2000E7}\\WD_SCAN\\BERLIN; file:_\\\\.\\globalroot\\BaseNamedObjects\\Restricted\\WD_SHADOW_{AA51B3A0-AA64-4D31-8BD6-ACB4EE2000E7}\\WD_SCAN\\BERLIN->eicar.com"
+            - "@Name": Origin ID
+              "#text": "2"
+            - "@Name": Origin Name
+              "#text": Network share
+            - "@Name": Execution ID
+              "#text": "0"
+            - "@Name": Execution Name
+              "#text": Unknown
+            - "@Name": Type ID
+              "#text": "0"
+            - "@Name": Type Name
+              "#text": Concrete
+            - "@Name": Pre Execution Status
+              "#text": "0"
+            - "@Name": Action ID
+              "#text": "2"
+            - "@Name": Action Name
+              "#text": Quarantine
+            - "@Name": Unused4
+              "#text": ""
+            - "@Name": Error Code
+              "#text": "0x00000000"
+            - "@Name": Error Description
+              "#text": "The operation completed successfully. "
+            - "@Name": Unused5
+              "#text": ""
+            - "@Name": Post Clean Status
+              "#text": "0"
+            - "@Name": Additional Actions ID
+              "#text": "0"
+            - "@Name": Additional Actions String
+              "#text": No additional actions required
+            - "@Name": Remediation User
+              "#text": ref.detection_user
+            - "@Name": Unused6
+              "#text": ""
+            - "@Name": Security intelligence Version
+              "#text": "AV: 1.457.160.0, AS: 1.457.160.0, NIS: 1.457.160.0"
+            - "@Name": Engine Version
+              "#text": "AM: 1.1.26070.7, NIS: 1.1.26070.7"

@@ -1,0 +1,28 @@
+type: job
+name: Windows Defender Threat Detected on Kernel Object Path
+detection:
+  source: escu
+  name: "ESCU - Windows Defender Threat Detected on Kernel Object Path - Rule"
+  id: 702631e8-90ce-43db-90fd-cf0228edc8ad
+description: |
+  Validates detection of Microsoft Defender Antivirus reporting a detection on a file it scanned through the NT object manager namespace. Windows Defender Operational EID 1116 (malware detected) and EID 1117 (action taken) record a threat, the EICAR test file signature, on a Path that resolves through \\.\globalroot\, and the quarantine of that file.
+
+mitre:
+  tactics: [privilege-escalation, defense-evasion]
+  techniques: [T1068, T1211]
+
+state:
+  computer:           gen.hostname(class=windows-workstation)
+  user:               gen.username()
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/windows-defender/threat-detected-on-kernel-object-path
+    bindings:
+      computer: ref.computer
+      user:     ref.user
+    expectation:
+      expected: alert
+      summary: "Defender detects and quarantines the EICAR test file on a \\\\.\\globalroot\\ path (EventID 1116, 1117)"
+      mitre:
+        tactics: [privilege-escalation, defense-evasion]
+        techniques: [T1068, T1211]
