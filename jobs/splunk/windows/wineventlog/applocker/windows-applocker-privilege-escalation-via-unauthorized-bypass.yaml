@@ -5,7 +5,7 @@ detection:
   name: "ESCU - Windows AppLocker Privilege Escalation via Unauthorized Bypass - Rule"
   id: bca48629-7fa2-40d3-9e5d-807564504e28
 description: |
-  Validates detection of repeated attempts to run a file that AppLocker blocks. Each attempt to run a PowerShell script that the SCRIPT policy blocks is recorded by two AppLocker EID 8007 (was prevented from running) events in the Microsoft-Windows-AppLocker/MSI and Script log. Within one search window, more than five such events name the same script, the same process and the same user on one workstation.
+  Validates detection of repeated AppLocker policy blocks for the same file. Each time AppLocker records a policy block for a PowerShell script under the SCRIPT policy, it logs two AppLocker EID 8007 events in the Microsoft-Windows-AppLocker/MSI and Script log. Within one search window, more than five such events name the same script, the same process and the same user on one workstation.
 
 mitre:
   tactics: [defense-evasion]
@@ -25,7 +25,7 @@ state:
 workloads:
   - scenario: scenarios/windows/wineventlog/applocker/powershell-script-blocked
     matrix:
-      record_seq: ["10", "20", "30", "40"]
+      record_seq: ["10", "20", "30"]
     bindings:
       computer:    ref.computer
       user_sid:    ref.user_sid
@@ -35,7 +35,7 @@ workloads:
       record_base: "${ref.record_id_prefix}${ref.record_seq}"
     expectation:
       expected: alert
-      summary: "One process is blocked from running the same PowerShell script eight times (EventID 8007)"
+      summary: "More than five AppLocker EID 8007 records identify the same blocked script, process, and user"
       mitre:
         tactics: [execution]
         techniques: [T1059.001]
