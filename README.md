@@ -238,13 +238,13 @@ event-category level groups related events together:
 | `windows/wineventlog` | `certification-services` | 4876, 4886, 4887 |
 | `windows/wineventlog` | `event-log` | 104, 1102 |
 | `windows/wineventlog` | `service-control-manager` | 7036, 7040, 7045 |
-| `windows/wineventlog` | `ntlm` | 8004 |
+| `windows/wineventlog` | `applocker` | 8007 |
+| `windows/wineventlog` | `appx-deployment` | 603, 854, 855 |
 | `windows/wineventlog` | `capi2` | 70, 81 |
 | `windows/wineventlog` | `certificate-services-client` | 1007 |
-| `windows/wineventlog` | `wmi-activity` | 5861 |
+| `windows/wineventlog` | `ntlm` | 8004 |
 | `windows/wineventlog` | `windows-defender` | 1116, 1117, 1121, 1122, 5007 |
-| `windows/wineventlog` | `appx-deployment` | 603, 854, 855 |
-| `windows/wineventlog` | `applocker` | 8007 |
+| `windows/wineventlog` | `wmi-activity` | 5861 |
 
 Current cloud scenarios stay flat at `{provider}/{service}/`. The service segment
 (`aws/iam`, `aws/cloudtrail`) already provides fine-grained grouping.
