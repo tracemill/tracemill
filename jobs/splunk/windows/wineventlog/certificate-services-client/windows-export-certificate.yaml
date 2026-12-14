@@ -1,0 +1,31 @@
+type: job
+name: Windows Export Certificate
+detection:
+  source: escu
+  name: "ESCU - Windows Export Certificate - Rule"
+  id: d8ddfa9b-b724-4df9-9dbe-f34cc0936714
+description: |
+  Validates detection of a certificate export from the Windows certificate store. CertificateServicesClient-Lifecycle-System EID 1007 (A certificate has been exported) records the exporting process, for example powershell.exe, the local account it ran under, the store context, and the certificate's thumbprint, subject names, enhanced key usages and expiry. The event records the export, not where the exported file was written or whether it carries the private key.
+
+mitre:
+  tactics: [credential-access]
+  techniques: [T1552.004, T1649]
+
+state:
+  host_short:   gen.hostname(class=windows-workstation)
+  computer:     fn.upper(ref.host_short)
+  process_name: powershell.exe
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/certificate-services-client/certificate-exported
+    bindings:
+      computer:     ref.computer
+      process_name: ref.process_name
+    expectation:
+      expected: alert
+      summary: "A process exports a certificate from the local machine store (EventID 1007)"
+      mitre:
+        tactics: [credential-access]
+        techniques: [T1552.004, T1649]
+      correlation:
+        dest: ref.computer
