@@ -1,0 +1,32 @@
+type: job
+name: Windows Steal Authentication Certificates Certificate Issued
+detection:
+  source: escu
+  name: "ESCU - Windows Steal Authentication Certificates Certificate Issued - Rule"
+  id: 9b1a5385-0c31-4c39-9753-dc26b8ce64c2
+description: |
+  Validates detection of a certificate issued by a certification authority. Security EID 4887 records the issuance on the server that runs Active Directory Certificate Services, with the requesting account, for example a domain account, the request attributes and the subject of the issued certificate, for example the requesting account's user object. The event records that the certificate was issued, not where it was stored or whether it was later used.
+
+mitre:
+  tactics: [credential-access]
+  techniques: [T1649]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  ca_host:            gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/certification-services/certificate-issued
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.ca_host
+    expectation:
+      expected: alert
+      summary: "A certification authority issues a certificate"
+      mitre:
+        tactics: [credential-access]
+        techniques: [T1649]
