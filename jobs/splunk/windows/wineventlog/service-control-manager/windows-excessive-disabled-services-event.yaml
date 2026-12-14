@@ -22,7 +22,8 @@ state:
   sid_a:              gen.int(min=1000000000, max=4294967295)
   sid_b:              gen.int(min=1000000000, max=4294967295)
   sid_c:              gen.int(min=1000000000, max=4294967295)
-  user_sid:           "S-1-5-21-${ref.sid_a}-${ref.sid_b}-${ref.sid_c}-500"
+  user_rid:           gen.int(min=1100, max=9999)
+  user_sid:           "S-1-5-21-${ref.sid_a}-${ref.sid_b}-${ref.sid_c}-${ref.user_rid}"
   record_id_prefix:   gen.int(min=1000, max=9999)
 
 pools:
