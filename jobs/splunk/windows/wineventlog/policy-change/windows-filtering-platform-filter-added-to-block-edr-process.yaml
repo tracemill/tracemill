@@ -1,0 +1,33 @@
+type: job
+name: Windows Filtering Platform Filter Added To Block EDR Process
+detection:
+  source: escu
+  name: "ESCU - Windows Filtering Platform Filter Added To Block EDR Process - Rule"
+  id: 8bb64b2a-299e-4ddc-a7e1-037bdc5b904a
+description: |
+  Validates detection of a Windows Filtering Platform block filter being added for an endpoint security process. Security EID 5447 records a domain account's process adding a filter (ChangeType %%16384) with the block action (%%16389) whose condition, a hex dump of the application ID, names an endpoint security executable, for example MsMpEng.exe under the Windows Defender platform directory.
+
+tags: [edrsilencer]
+mitre:
+  tactics: [defense-impairment]
+  techniques: [T1685]
+
+state:
+  domain_short: CORP
+  domain_tld:   local
+  host_short:   gen.hostname(class=windows-workstation)
+  user_name:    gen.username()
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/policy-change/wfp-block-filter-added-defender-process
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      host_short:   ref.host_short
+      user_name:    ref.user_name
+    expectation:
+      expected: alert
+      summary: "A Windows Filtering Platform filter is added to block MsMpEng.exe outbound connections (EventID 5447)"
+      mitre:
+        tactics: [defense-impairment]
+        techniques: [T1685]
