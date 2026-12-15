@@ -2,11 +2,12 @@ type: scenario
 description: |
   A process, for example the System process, writes an extensionless file
   and a named alternate data stream on it, then deletes the file. Sysmon
-  EID 11 (File Create) records the process, for example System (PID 4)
-  running as NT AUTHORITY\SYSTEM, creating a file with no extension, for
-  example 0CA7778C0D1FB8AE, in a directory at the root of the system drive,
-  then creating a named stream on that file, for example
-  0CA7778C0D1FB8AE:stream. Sysmon EID 15 (FileCreateStreamHash) records the
+  EID 11 (File Create) records the process,
+  for example System (PID 4) running as NT AUTHORITY\SYSTEM,
+  creating a file with no extension, for example 0CA7778C0D1FB8AE,
+  in a directory at the root of the system drive, then creating a named
+  stream on that file, for example 0CA7778C0D1FB8AE:stream.
+  Sysmon EID 15 (FileCreateStreamHash) records the
   same stream without reporting a hash or its contents. Sysmon EID 23 (File
   Delete) records the process deleting the file, along with the MD5 and
   SHA256 of its contents and whether Sysmon archived a copy of it.
@@ -27,10 +28,16 @@ state:
   computer:             gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
   sysmon_pid:           gen.int(min=1000, max=4000)
   sysmon_tid:           gen.int(min=1000, max=9999)
-  file_record_id:       gen.int(min=5000, max=49999)
-  stream_record_id:     gen.int(min=50000, max=99999)
-  hash_record_id:       gen.int(min=100000, max=149999)
-  delete_record_id:     gen.int(min=150000, max=199999)
+  record_base:          gen.int(min=1000, max=99999)
+  file_record_str:      "${ref.record_base}0"
+  stream_record_str:    "${ref.record_base}1"
+  hash_record_str:      "${ref.record_base}2"
+  delete_record_str:    "${ref.record_base}6"
+  # A min=max gen.int turns the interpolated string into the integer EventRecordID needs.
+  file_record_id:       gen.int(min=ref.file_record_str, max=ref.file_record_str)
+  stream_record_id:     gen.int(min=ref.stream_record_str, max=ref.stream_record_str)
+  hash_record_id:       gen.int(min=ref.hash_record_str, max=ref.hash_record_str)
+  delete_record_id:     gen.int(min=ref.delete_record_str, max=ref.delete_record_str)
   user:                 "NT AUTHORITY\\SYSTEM"
   user_sid:             S-1-5-18
   guid_data1:           gen.hex(len=8, case=lower)

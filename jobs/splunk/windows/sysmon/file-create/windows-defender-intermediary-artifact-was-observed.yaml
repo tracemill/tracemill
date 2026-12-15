@@ -8,10 +8,11 @@ description: |
   Validates detection of a process, for example System, writing an
   extensionless file and a named alternate data stream on it outside the
   Windows temporary directory, then deleting the file. Sysmon EID 11 (File
-  Create) records the process, for example System running as
-  NT AUTHORITY\SYSTEM, creating a file with no extension, for example
-  0CA7778C0D1FB8AE, and a named stream on it, for example
-  0CA7778C0D1FB8AE:stream, Sysmon EID 15 (FileCreateStreamHash) records the
+  Create) records the process,
+  for example System running as NT AUTHORITY\SYSTEM,
+  creating a file with no extension, for example 0CA7778C0D1FB8AE,
+  and a named stream on it, for example 0CA7778C0D1FB8AE:stream,
+  Sysmon EID 15 (FileCreateStreamHash) records the
   stream, and Sysmon EID 23 (File Delete) records the file's deletion.
   Microsoft Defender's remediation leaves this kind of file and stream; the
   events record the writes and the deletion, not which component requested
