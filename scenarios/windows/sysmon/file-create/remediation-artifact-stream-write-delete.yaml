@@ -1,20 +1,19 @@
 type: scenario
 description: |
-  The System process writes an extensionless file and a named alternate data
-  stream on it, then deletes the file. Sysmon EID 11 (File Create) records
-  the System process (PID 4) running as SYSTEM creating a file with no
-  extension, for example 0CA7778C0D1FB8AE, in a directory at the root of the
-  system drive, then creating a named stream on that file, for example
+  A process, for example the System process, writes an extensionless file
+  and a named alternate data stream on it, then deletes the file. Sysmon
+  EID 11 (File Create) records the process, for example System (PID 4)
+  running as NT AUTHORITY\SYSTEM, creating a file with no extension, for
+  example 0CA7778C0D1FB8AE, in a directory at the root of the system drive,
+  then creating a named stream on that file, for example
   0CA7778C0D1FB8AE:stream. Sysmon EID 15 (FileCreateStreamHash) records the
-  same stream with no hash and no contents. Sysmon EID 23 (File Delete)
-  records the System process deleting the file, along with the MD5 and
+  same stream without reporting a hash or its contents. Sysmon EID 23 (File
+  Delete) records the process deleting the file, along with the MD5 and
   SHA256 of its contents and whether Sysmon archived a copy of it.
   Microsoft Defender's remediation of a detected file leaves this kind of
-  extensionless file and stream, written through the System process. A
-  privilege escalation that races that remediation redirects it with a
-  directory link into a directory the attacking process controls. The
+  extensionless file and stream, written through the System process. The
   events record the writes and the deletion, not which component requested
-  them or whether a link redirected them.
+  them.
 tags: [eid11, eid15, eid23, shieldcrash]
 mitre:
   tactics: [privilege-escalation]
@@ -46,6 +45,7 @@ state:
   stream_name:          stream
   artifact_path:        "${ref.target_dir}\\${ref.artifact_name}"
   stream_path:          "${ref.artifact_path}:${ref.stream_name}"
+  creation_utc_time:    gen.timestamp(format=sysmon)
   deleted_hashes:       "MD5=9FE5EC7F742D32655ABA6FC36979B84E,SHA256=9675E80F6D382C83A18F3458BF25FC9DEFF2C30AF4C88594AEB308E0704766C2,IMPHASH=00000000000000000000000000000000"
 
 steps:
@@ -88,7 +88,7 @@ steps:
             - "@Name": TargetFilename
               "#text": ref.artifact_path
             - "@Name": CreationUtcTime
-              "#text": gen.timestamp(format=sysmon)
+              "#text": ref.creation_utc_time
             - "@Name": User
               "#text": ref.user
 
@@ -131,7 +131,7 @@ steps:
             - "@Name": TargetFilename
               "#text": ref.stream_path
             - "@Name": CreationUtcTime
-              "#text": gen.timestamp(format=sysmon)
+              "#text": ref.creation_utc_time
             - "@Name": User
               "#text": ref.user
 
@@ -174,7 +174,7 @@ steps:
             - "@Name": TargetFilename
               "#text": ref.stream_path
             - "@Name": CreationUtcTime
-              "#text": gen.timestamp(format=sysmon)
+              "#text": ref.creation_utc_time
             - "@Name": Hash
               "#text": Unknown
             - "@Name": Contents
