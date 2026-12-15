@@ -1,0 +1,85 @@
+type: scenario
+description: |
+  A user account obtains a Kerberos ticket-granting ticket with a certificate. Security EID 4768 (A Kerberos authentication ticket (TGT) was requested) records a successful TGT request on a domain controller for a user account, for example a domain user, with certificate pre-authentication: the event carries the issuing certification authority name, for example the domain's enterprise certification authority, the certificate serial number and the certificate thumbprint. The account name is the name the client supplied, for example the account's logon name or its user principal name. The event records the ticket request, not how the certificate was obtained.
+tags: [eid4768]
+mitre:
+  tactics: [defense-evasion, lateral-movement]
+  techniques: [T1550]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_short_upper: fn.upper(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  domain_fqdn_upper:  fn.upper(ref.domain_fqdn)
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  target_user:        fn.lower(gen.username())
+  target_user_name:   ref.target_user
+  target_sid:         "${ref.domain_short_upper}\\${ref.target_user}"
+  ca_short:           gen.hostname(class=windows-server)
+  cert_issuer_name:   "${ref.domain_short_lower}-${ref.ca_short}-CA"
+  cert_serial_number: gen.hex(len=38, case=upper)
+  cert_thumbprint:    gen.hex(len=40, case=upper)
+  src_ipv4:           gen.ipv4()
+  ip_address:         "::ffff:${ref.src_ipv4}"
+  src_port:           gen.int(min=49152, max=65535)
+  proc_id:            gen.int(min=400, max=900)
+  thread_id:          gen.int(min=200, max=5000)
+  event_record_id:    gen.int(min=100000, max=999999)
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-Security-Auditing
+            "@Guid": "{54849625-5478-4994-a5ba-3e3b0328c30d}"
+          EventID: 4768
+          Version: 0
+          Level: 0
+          Task: 14339
+          Opcode: 0
+          Keywords: "0x8020000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.proc_id
+            "@ThreadID": ref.thread_id
+          Channel: Security
+          Computer: ref.computer
+          Security: {}
+        EventData:
+          Data:
+            - "@Name": TargetUserName
+              "#text": ref.target_user_name
+            - "@Name": TargetDomainName
+              "#text": ref.domain_fqdn_upper
+            - "@Name": TargetSid
+              "#text": ref.target_sid
+            - "@Name": ServiceName
+              "#text": krbtgt
+            - "@Name": ServiceSid
+              "#text": "${ref.domain_short_upper}\\krbtgt"
+            - "@Name": TicketOptions
+              "#text": "0x40810010"
+            - "@Name": Status
+              "#text": "0x0"
+            - "@Name": TicketEncryptionType
+              "#text": "0x12"
+            # 16 is PA-PK-AS-REQ, certificate pre-authentication.
+            - "@Name": PreAuthType
+              "#text": "16"
+            - "@Name": IpAddress
+              "#text": ref.ip_address
+            - "@Name": IpPort
+              "#text": ref.src_port
+            - "@Name": CertIssuerName
+              "#text": ref.cert_issuer_name
+            - "@Name": CertSerialNumber
+              "#text": ref.cert_serial_number
+            - "@Name": CertThumbprint
+              "#text": ref.cert_thumbprint
