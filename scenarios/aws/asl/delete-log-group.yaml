@@ -10,15 +10,18 @@ mitre:
   techniques: [T1685.002]
 
 state:
-  src_ip:         gen.ipv4()
-  account_uid:    gen.aws_account_id()
-  region:         "us-east-1"
+  src_ip:            gen.ipv4()
+  account_uid:       gen.aws_account_id()
+  region:            "us-east-1"
   # As captured: this console session's Logs call records "AWS Internal", not
   # the browser user agent its CloudTrail calls carry.
-  user_agent:     "AWS Internal"
-  log_group_name: test
-  identity:       gen.aws_identity(type=AssumedRole, accountId=ref.account_uid)
-  user_uid:       ref.identity.arn
+  user_agent:        "AWS Internal"
+  log_group_name:    test
+  sso_role:          gen.regex(pattern="AWSReservedSSO_AdministratorAccess_[0-9a-f]{16}")
+  session_name:      gen.email()
+  role_principal_id: gen.regex(pattern=AROA[A-Z0-9]{17})
+  access_key_id:     gen.regex(pattern=ASIA[A-Z0-9]{16})
+  user_uid:          "arn:aws:sts::${ref.account_uid}:assumed-role/${ref.sso_role}/${ref.session_name}"
 
 steps:
   - emit:
@@ -56,15 +59,15 @@ steps:
           user:
             uid: ref.user_uid
             name: ""
-            uid_alt: ref.identity.principalId
+            uid_alt: "${ref.role_principal_id}:${ref.session_name}"
             type: "AssumedRole"
-            credential_uid: ref.identity.accessKeyId
+            credential_uid: ref.access_key_id
             account:
               uid: ref.account_uid
           session:
             created_time_dt: gen.timestamp(format=millis, offset=-1h)
             is_mfa: false
-            issuer: 'arn:aws:iam::${ref.account_uid}:role/aws-reserved/sso.amazonaws.com/us-west-2/${ref.identity.sessionContext.sessionIssuer.userName}'
+            issuer: 'arn:aws:iam::${ref.account_uid}:role/aws-reserved/sso.amazonaws.com/us-west-2/${ref.sso_role}'
           invoked_by: ""
           idp:
             name: ""
@@ -98,6 +101,6 @@ steps:
           recipientAccountId: ref.account_uid
           sessionCredentialFromConsole: "true"
           "userIdentity.sessionContext.sessionIssuer.accountId": ref.account_uid
-          "userIdentity.sessionContext.sessionIssuer.principalId": ref.identity.sessionContext.sessionIssuer.principalId
+          "userIdentity.sessionContext.sessionIssuer.principalId": ref.role_principal_id
           "userIdentity.sessionContext.sessionIssuer.type": "Role"
-          "userIdentity.sessionContext.sessionIssuer.userName": ref.identity.sessionContext.sessionIssuer.userName
+          "userIdentity.sessionContext.sessionIssuer.userName": ref.sso_role
