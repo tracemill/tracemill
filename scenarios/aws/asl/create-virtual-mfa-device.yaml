@@ -15,11 +15,12 @@ state:
   account_uid:       gen.aws_account_id()
   region:            "us-east-1"
   user_agent:        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
-  sso_region:        "us-west-2"
+  # Identity Center omits the region segment for us-east-1; bind it to "" there.
+  sso_region_path:   "us-west-2/"
   sso_role:          gen.regex(pattern="AWSReservedSSO_AdministratorAccess_[0-9a-f]{16}")
   session_name:      gen.email()
-  role_principal_id: gen.regex(pattern=AROA[A-Z0-9]{17})
-  access_key_id:     gen.regex(pattern=ASIA[A-Z0-9]{16})
+  role_principal_id: gen.regex(pattern=AROA[A-Z2-7]{17})
+  access_key_id:     gen.regex(pattern=ASIA[A-Z2-7]{16})
   user_uid:          "arn:aws:sts::${ref.account_uid}:assumed-role/${ref.sso_role}/${ref.session_name}"
   mfa_device_name:   gen.username()
   mfa_serial:        "arn:aws:iam::${ref.account_uid}:mfa/${ref.mfa_device_name}"
@@ -73,7 +74,7 @@ steps:
           session:
             created_time_dt: gen.timestamp(format=millis, offset=-12m)
             is_mfa: false
-            issuer: "arn:aws:iam::${ref.account_uid}:role/aws-reserved/sso.amazonaws.com/${ref.sso_region}/${ref.sso_role}"
+            issuer: "arn:aws:iam::${ref.account_uid}:role/aws-reserved/sso.amazonaws.com/${ref.sso_region_path}${ref.sso_role}"
           invoked_by: ""
           idp:
             name: ""

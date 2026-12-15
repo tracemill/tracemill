@@ -15,8 +15,7 @@ mitre:
   techniques: [T1556.006]
 
 state:
-  # The rule aggregates away metadata.uid; src and user survive as result-row
-  # columns, and correlation refs must target job state.
+  # The source IP and caller ARN tie the alert to this run.
   src_ip:            gen.ipv4()
   account_uid:       gen.aws_account_id()
   sso_role:          gen.regex(pattern="AWSReservedSSO_AdministratorAccess_[0-9a-f]{16}")
