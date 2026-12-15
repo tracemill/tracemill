@@ -15,8 +15,7 @@ mitre:
   techniques: [T1686.001]
 
 state:
-  # The detection's stats drops metadata.uid; these per-run values survive as
-  # the result-row columns src, user and networkAclId.
+  # The source IP, caller ARN and network ACL ID tie the alert to this run.
   src_ip:       gen.ipv4()
   account_uid:  gen.aws_account_id()
   sso_role:     gen.regex(pattern="AWSReservedSSO_AdministratorAccess_[0-9a-f]{16}")
