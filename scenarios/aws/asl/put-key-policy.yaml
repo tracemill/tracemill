@@ -90,6 +90,14 @@ steps:
         time_dt: gen.timestamp(format=millis)
         is_mfa: false
         observables:
+          - name: "src_endpoint.ip"
+            value: ref.src_ip
+            type: "IP Address"
+            type_id: 2
+          - name: "resources[].uid"
+            value: ref.key_arn
+            type: "Resource UID"
+            type_id: 10
           - name: "actor.user.name"
             value: ref.identity.userName
             type: "User Name"
