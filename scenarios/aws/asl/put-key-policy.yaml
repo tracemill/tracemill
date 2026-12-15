@@ -4,8 +4,8 @@ description: |
   Principal "*" and Action "kms:*". An Amazon Security Lake OCSF API Activity
   record (class_uid 6003, activity Update) records the kms.amazonaws.com
   PutKeyPolicy call: the request names the key, the policy name default and
-  the new policy document. The IAM user calls KMS with an access key, for
-  example through the AWS CLI, and the request does not bypass the policy
+  the new policy document. The IAM user calls KMS with an access key,
+  for example through the AWS CLI, and the request does not bypass the policy
   lockout safety check.
 mitre:
   tactics: [impact]
