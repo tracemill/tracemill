@@ -1,0 +1,107 @@
+type: scenario
+description: |
+  A principal updates the settings of a CloudTrail trail. Amazon Security Lake
+  records the call as an OCSF API Activity event (class_uid 6003, activity
+  Update): a successful cloudtrail.amazonaws.com UpdateTrail call made by an
+  assumed-role principal from a browser console session. The request names
+  the trail, for example test, and its S3 delivery bucket, keeps the trail
+  multi-region with global service events, and sets log file validation off;
+  the response returns the trail's resulting configuration.
+mitre:
+  tactics: [defense-impairment]
+  techniques: [T1685.002]
+
+state:
+  src_ip:      gen.ipv4()
+  account_uid: gen.aws_account_id()
+  region:      "us-east-1"
+  user_agent:  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+  trail_name:  test
+  s3_bucket:   "aws-cloudtrail-logs-${ref.account_uid}-c8ad2b48"
+  identity:    gen.aws_identity(type=AssumedRole, accountId=ref.account_uid)
+  user_uid:    ref.identity.arn
+
+steps:
+  - emit:
+      event_type: aws.asl@v1
+      fields:
+        metadata:
+          uid: gen.uuid()
+          version: "1.1.0"
+          event_code: "AwsApiCall"
+          profiles: ["datetime"]
+          product:
+            name: "CloudTrail"
+            vendor_name: "AWS"
+            version: "1.11"
+            feature:
+              name: "Management"
+        cloud:
+          provider: "AWS"
+          region: ref.region
+          account:
+            uid: ref.account_uid
+        api:
+          operation: "UpdateTrail"
+          version: ""
+          service:
+            name: "cloudtrail.amazonaws.com"
+          request:
+            uid: gen.uuid()
+            data: "{\"name\":\"arn:aws:cloudtrail:${ref.region}:${ref.account_uid}:trail/${ref.trail_name}\",\"s3BucketName\":\"${ref.s3_bucket}\",\"s3KeyPrefix\":\"\",\"snsTopicName\":\"\",\"includeGlobalServiceEvents\":true,\"isMultiRegionTrail\":true,\"enableLogFileValidation\":false,\"kmsKeyId\":\"\",\"isOrganizationTrail\":false}"
+          response:
+            error: ""
+            message: ""
+            data: "{\"name\":\"${ref.trail_name}\",\"s3BucketName\":\"${ref.s3_bucket}\",\"snsTopicName\":\"\",\"snsTopicARN\":\"\",\"includeGlobalServiceEvents\":true,\"isMultiRegionTrail\":true,\"trailARN\":\"arn:aws:cloudtrail:${ref.region}:${ref.account_uid}:trail/${ref.trail_name}\",\"logFileValidationEnabled\":false,\"isOrganizationTrail\":false}"
+        actor:
+          user:
+            uid: ref.user_uid
+            name: ""
+            uid_alt: ref.identity.principalId
+            type: "AssumedRole"
+            credential_uid: ref.identity.accessKeyId
+            account:
+              uid: ref.account_uid
+          session:
+            created_time_dt: gen.timestamp(format=millis, offset=-1h)
+            is_mfa: false
+            issuer: ref.identity.sessionContext.sessionIssuer.arn
+          invoked_by: ""
+          idp:
+            name: ""
+        src_endpoint:
+          ip: ref.src_ip
+          domain: ""
+          uid: ""
+        http_request:
+          user_agent: ref.user_agent
+        dst_endpoint:
+          svc_name: ""
+        policy:
+          uid: ""
+        activity_id: 3
+        activity_name: "Update"
+        type_uid: 600303
+        type_name: "API Activity: Update"
+        severity_id: 1
+        severity: "Informational"
+        status: "Success"
+        time_dt: gen.timestamp(format=millis)
+        is_mfa: false
+        observables:
+          - name: "src_endpoint.ip"
+            value: ref.src_ip
+            type: "IP Address"
+            type_id: 2
+        unmapped:
+          managementEvent: "true"
+          readOnly: "false"
+          recipientAccountId: ref.account_uid
+          sessionCredentialFromConsole: "true"
+          "tlsDetails.cipherSuite": "TLS_AES_128_GCM_SHA256"
+          "tlsDetails.clientProvidedHostHeader": "cloudtrail.${ref.region}.amazonaws.com"
+          "tlsDetails.tlsVersion": "TLSv1.3"
+          "userIdentity.sessionContext.sessionIssuer.accountId": ref.account_uid
+          "userIdentity.sessionContext.sessionIssuer.principalId": ref.identity.sessionContext.sessionIssuer.principalId
+          "userIdentity.sessionContext.sessionIssuer.type": "Role"
+          "userIdentity.sessionContext.sessionIssuer.userName": ref.identity.sessionContext.sessionIssuer.userName
