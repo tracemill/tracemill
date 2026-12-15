@@ -1,6 +1,6 @@
 type: scenario
 description: |
-  A SQL Server server configuration option is changed. Application EID 15457 (MSSQLSERVER) records the Database Engine changing an option's configured value, for example xp_cmdshell from 0 to 1, as three unnamed Data elements (the option name, the old value and the new value), followed by a binary payload that names the server and the database the change ran in, for example master. A changed value takes effect after RECONFIGURE runs; the event records the configured value changing, not the option being used.
+  A SQL Server server configuration option is changed. Application EID 15457 (MSSQLSERVER) records the Database Engine changing an option's configured value, for example xp_cmdshell from 0 to 1, as three unnamed Data elements (the option name, the old value and the new value), followed by a binary payload that names the server and the database the change ran in, for example master. The event records the option name and its old and new configured values.
 tags: [eid15457]
 mitre:
   tactics: [persistence]

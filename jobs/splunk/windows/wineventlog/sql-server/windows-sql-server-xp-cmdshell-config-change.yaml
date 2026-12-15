@@ -5,7 +5,7 @@ detection:
   name: "ESCU - Windows SQL Server xp_cmdshell Config Change - Rule"
   id: 5eb76fe2-a869-4865-8c4c-8cff424b18b1
 description: |
-  Validates detection of a change to the SQL Server xp_cmdshell configuration option. Application EID 15457 (MSSQLSERVER) records the Database Engine changing the configured value of xp_cmdshell, for example from 0 to 1. The event records the configured value changing, not a command being run through xp_cmdshell.
+  Validates detection of a change to the SQL Server xp_cmdshell configuration option. Application EID 15457 (MSSQLSERVER) records the Database Engine changing the configured value of xp_cmdshell: enabling it (0 to 1), disabling it (1 to 0), or setting it to 1 when it is already 1. The event records the configured value being set, not a command being run through xp_cmdshell.
 
 mitre:
   tactics: [persistence]
@@ -20,6 +20,28 @@ workloads:
     expectation:
       expected: alert
       summary: "The configured value of xp_cmdshell changes from 0 to 1"
+      mitre:
+        tactics: [persistence]
+        techniques: [T1505.001]
+  - scenario: scenarios/windows/wineventlog/sql-server/sql-server-configuration-option-changed
+    bindings:
+      config_option: xp_cmdshell
+      old_value:     "1"
+      new_value:     "0"
+    expectation:
+      expected: alert
+      summary: "The configured value of xp_cmdshell changes from 1 to 0"
+      mitre:
+        tactics: [persistence]
+        techniques: [T1505.001]
+  - scenario: scenarios/windows/wineventlog/sql-server/sql-server-configuration-option-changed
+    bindings:
+      config_option: xp_cmdshell
+      old_value:     "1"
+      new_value:     "1"
+    expectation:
+      expected: alert
+      summary: "The configured value of xp_cmdshell is set to 1 while already 1"
       mitre:
         tactics: [persistence]
         techniques: [T1505.001]
