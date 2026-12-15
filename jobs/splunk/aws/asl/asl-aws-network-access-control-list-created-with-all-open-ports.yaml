@@ -8,9 +8,9 @@ description: |
   Validates detection of a network ACL entry that allows all protocols from
   any IPv4 address, observed through Amazon Security Lake. An OCSF API Activity record
   (class_uid 6003) ingested at sourcetype aws:asl records a successful
-  CreateNetworkAclEntry call whose request adds an ingress allow entry for
-  protocol -1 (all protocols and ports) from 0.0.0.0/0 to a network ACL, for
-  example acl-08c3b482352197b00.
+  CreateNetworkAclEntry call whose request adds an ingress allow entry
+  for protocol -1 (all protocols and ports) from 0.0.0.0/0 to a network ACL,
+  for example acl-08c3b482352197b00.
 mitre:
   tactics: [defense-impairment]
   techniques: [T1686.001]
