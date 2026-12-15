@@ -1,6 +1,6 @@
 type: scenario
 description: |
-  An account requests a certificate whose subject alternative name names a different account, and the certification authority issues it. Security EID 4886 (Certificate Services received a certificate request) records the request on the server that runs Active Directory Certificate Services, with the request ID, the requesting account, for example a domain account, and the request attributes: the certificate template, for example a custom template, a subject alternative name (SAN) whose user principal name entry names another account, for example a domain user, a browser user agent string and the requesting client machine name (ccm). Security EID 4887 (Certificate Services approved a certificate request and issued a certificate) then records the issuance for the same request ID, with the same attributes, the disposition, the issued certificate's subject key identifier and its subject, for example the requesting account's user object. The events record that a certificate naming another account was requested and issued, not whether it was later used to authenticate.
+  An account requests a certificate with a subject alternative name that names a different account, and the certification authority issues a certificate for the request. Security EID 4886 (Certificate Services received a certificate request) records the request on the server that runs Active Directory Certificate Services, with the request ID, the requesting account, for example a domain account, and the request attributes: the certificate template, for example a custom template, a subject alternative name (SAN) whose user principal name entry names another account, for example a domain user, a browser user agent string and the requesting client machine name (ccm). Security EID 4887 (Certificate Services approved a certificate request and issued a certificate) then records the issuance for the same request ID, with the same attributes, the disposition, the issued certificate's subject key identifier and its subject, for example the requesting account's user object. The events record that a request naming another account in its SAN attributes was received and that a certificate was issued for it, not whether the certificate was later used to authenticate.
 tags: [eid4886, eid4887]
 mitre:
   tactics: [credential-access]
@@ -28,8 +28,11 @@ state:
   lsass_pid:          gen.int(min=500, max=900)
   thread_id_request:  gen.int(min=200, max=5000)
   thread_id_issue:    gen.int(min=200, max=5000)
-  record_id_request:  gen.int(min=100000, max=499999)
-  record_id_issue:    gen.int(min=500000, max=999999)
+  record_id_prefix:   gen.int(min=1000, max=99999)
+  record_id_request_str: "${ref.record_id_prefix}25"
+  record_id_request:  gen.int(min=ref.record_id_request_str, max=ref.record_id_request_str)
+  record_id_issue_str: "${ref.record_id_prefix}51"
+  record_id_issue:    gen.int(min=ref.record_id_issue_str, max=ref.record_id_issue_str)
   issue_delay:        "200ms"
 
 steps:

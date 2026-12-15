@@ -5,7 +5,7 @@ detection:
   name: "ESCU - Windows Steal Authentication Certificates - ESC1 Authentication - Rule"
   id: f0306acf-a6ab-437a-bbc6-8628f8d5c97e
 description: |
-  Validates detection of a certificate issued with a subject alternative name for a different account, followed by a certificate-based Kerberos ticket request for that account. Security EID 4887 records the issuance on the server that runs Active Directory Certificate Services, with the requesting account, for example a domain account, and request attributes that carry a certificate template, for example a custom template, and a subject alternative name whose user principal name entry names another account, for example a domain user. Security EID 4768 then records on a domain controller a ticket-granting ticket issued to the account that entry names, with a certificate thumbprint. The events record the issuance and the ticket request, not which certificate the ticket request presented.
+  Validates detection of a certificate issued for a request whose subject alternative name names a different account, followed by a certificate-based Kerberos ticket request for that account. Security EID 4887 records the issuance on the server that runs Active Directory Certificate Services, with the requesting account, for example a domain account, and request attributes that carry a certificate template, for example a custom template, and a subject alternative name whose user principal name entry names another account, for example a domain user. Security EID 4768 then records on a domain controller a ticket-granting ticket issued to the account that entry names, with a certificate thumbprint. The two events are linked by account name: the 4768 thumbprint identifies the certificate used to authenticate, not that it is the certificate issued in the 4887.
 
 mitre:
   tactics: [credential-access, defense-evasion, lateral-movement]
@@ -31,7 +31,7 @@ workloads:
       san_user:       ref.san_user
     expectation:
       expected: alert
-      summary: "A certification authority issues a certificate whose subject alternative name names another account"
+      summary: "A certification authority issues a certificate for a request whose subject alternative name names another account"
       mitre:
         tactics: [credential-access]
         techniques: [T1649]
@@ -49,7 +49,7 @@ workloads:
       target_user:      ref.san_user
     expectation:
       expected: alert
-      summary: "The account named in the certificate's subject alternative name obtains a Kerberos TGT with a certificate"
+      summary: "The account named in the request's subject alternative name obtains a Kerberos TGT with a certificate"
       mitre:
         tactics: [defense-evasion, lateral-movement]
         techniques: [T1550]
