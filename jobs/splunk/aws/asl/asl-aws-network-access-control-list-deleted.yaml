@@ -1,0 +1,44 @@
+type: job
+name: ASL AWS Network Access Control List Deleted
+detection:
+  source: escu
+  name: "ESCU - ASL AWS Network Access Control List Deleted - Rule"
+  id: e010ddf5-e9a5-44e5-bdd6-0c919ba8fc8b
+description: |
+  Validates detection of an inbound network ACL rule being deleted, observed
+  through Amazon Security Lake. An OCSF API Activity record (class_uid 6003)
+  ingested at sourcetype aws:asl records a successful DeleteNetworkAclEntry
+  call whose request names an ingress entry (egress false) of a network ACL,
+  for example acl-08c3b482352197b00.
+mitre:
+  tactics: [defense-impairment]
+  techniques: [T1686.001]
+
+state:
+  # The detection's stats drops metadata.uid; these per-run values survive as
+  # the result-row columns src, user and networkAclId.
+  src_ip:      gen.ipv4()
+  account_uid: gen.aws_account_id()
+  identity:    gen.aws_identity(type=AssumedRole, accountId=ref.account_uid)
+  user_uid:    ref.identity.arn
+  acl_hex:     gen.hex(len=17, case=lower)
+  acl_id:      "acl-${ref.acl_hex}"
+
+workloads:
+  - scenario: scenarios/aws/asl/delete-network-acl-entry
+    bindings:
+      src_ip:      ref.src_ip
+      account_uid: ref.account_uid
+      identity:    ref.identity
+      user_uid:    ref.user_uid
+      acl_id:      ref.acl_id
+    expectation:
+      summary: "A DeleteNetworkAclEntry OCSF API Activity event removing an ingress network ACL entry triggers the detection."
+      expected: alert
+      mitre:
+        tactics: [defense-impairment]
+        techniques: [T1686.001]
+      correlation:
+        src:          ref.src_ip
+        user:         ref.user_uid
+        networkAclId: ref.acl_id
