@@ -3,8 +3,8 @@ description: |
   A principal makes an EBS snapshot public. Amazon Security Lake records the
   call as an OCSF API Activity record (class_uid 6003, activity Update): a
   ModifySnapshotAttribute call to ec2.amazonaws.com whose request adds a
-  createVolumePermission item for the group "all" on a snapshot, for example
-  snap-0123456789abcdef0, with attributeType CREATE_VOLUME_PERMISSION, and
+  createVolumePermission item for the group "all" on a snapshot,
+  for example snap-0123456789abcdef0, with attributeType CREATE_VOLUME_PERMISSION, and
   which succeeds. A create-volume permission for "all" lets any AWS account
   create a volume from the snapshot.
 mitre:
@@ -18,8 +18,8 @@ state:
   user_agent:        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
   sso_role:          gen.regex(pattern="AWSReservedSSO_AdministratorAccess_[0-9a-f]{16}")
   session_name:      gen.email()
-  role_principal_id: gen.regex(pattern=AROA[A-Z0-9]{17})
-  access_key_id:     gen.regex(pattern=ASIA[A-Z0-9]{16})
+  role_principal_id: gen.regex(pattern=AROA[A-Z2-7]{17})
+  access_key_id:     gen.regex(pattern=ASIA[A-Z2-7]{16})
   user_uid:          "arn:aws:sts::${ref.account_uid}:assumed-role/${ref.sso_role}/${ref.session_name}"
   snap_hex:          gen.hex(len=17, case=lower)
   snapshot_id:       "snap-${ref.snap_hex}"
