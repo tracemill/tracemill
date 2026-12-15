@@ -1,0 +1,41 @@
+type: job
+name: ASL AWS Detect Users creating keys with encrypt policy without MFA
+detection:
+  source: escu
+  name: "ESCU - ASL AWS Detect Users creating keys with encrypt policy without MFA - Rule"
+  id: 16ae9076-d1d5-411c-8fdd-457504b33dac
+description: |
+  Validates detection of a KMS key policy that opens the key to every
+  principal, observed through Amazon Security Lake. An OCSF API Activity
+  record ingested as aws:asl records a kms.amazonaws.com PutKeyPolicy call by
+  an IAM user whose new policy grants Principal "*" every KMS action (kms:*)
+  on the key.
+mitre:
+  tactics: [impact]
+  techniques: [T1486]
+
+state:
+  # The rule's stats renames src_endpoint.ip -> src and actor.user.uid -> user;
+  # correlation refs must target job state, so the per-run values live here.
+  src_ip:      gen.ipv4()
+  account_uid: gen.aws_account_id()
+  user_name:   gen.username()
+  identity:    gen.aws_identity(type=IAMUser, userName=ref.user_name, accountId=ref.account_uid)
+  user_uid:    ref.identity.arn
+
+workloads:
+  - scenario: scenarios/aws/asl/put-key-policy
+    bindings:
+      src_ip:      ref.src_ip
+      account_uid: ref.account_uid
+      identity:    ref.identity
+      user_uid:    ref.user_uid
+    expectation:
+      summary: "A PutKeyPolicy OCSF API Activity event granting Principal * all KMS actions fires the rule."
+      expected: alert
+      mitre:
+        tactics: [impact]
+        techniques: [T1486]
+      correlation:
+        src:  ref.src_ip
+        user: ref.user_uid

@@ -1,0 +1,109 @@
+type: scenario
+description: |
+  An IAM user replaces a KMS key's policy with one that lets every principal
+  use the key. An Amazon Security Lake OCSF API Activity record (class_uid
+  6003, activity Update) records the kms.amazonaws.com PutKeyPolicy call: the
+  request names the key and policy name default, and the new policy's Allow
+  statement grants Principal "*" every KMS action (kms:*) on the key. The
+  caller is an IAM user calling with an access key from the AWS CLI, and the
+  request does not bypass the policy lockout safety check.
+mitre:
+  tactics: [impact]
+  techniques: [T1486]
+
+state:
+  src_ip:      gen.ipv4()
+  account_uid: gen.aws_account_id()
+  region:      "us-east-1"
+  user_agent:  "aws-cli/2.18.17 md/awscrt#0.22.0 ua/2.0 os/macos#24.1.0 md/arch#arm64 lang/python#3.12.7 md/pyimpl#CPython cfg/retry-mode#standard md/installer#source md/prompt#off md/command#kms.put-key-policy"
+  user_name:   gen.username()
+  identity:    gen.aws_identity(type=IAMUser, userName=ref.user_name, accountId=ref.account_uid)
+  user_uid:    ref.identity.arn
+  key_id:      gen.uuid()
+  key_arn:     "arn:aws:kms:${ref.region}:${ref.account_uid}:key/${ref.key_id}"
+
+steps:
+  - emit:
+      event_type: aws.asl@v1
+      fields:
+        metadata:
+          uid: gen.uuid()
+          version: "1.1.0"
+          event_code: "AwsApiCall"
+          profiles: ["datetime"]
+          product:
+            name: "CloudTrail"
+            vendor_name: "AWS"
+            version: "1.09"
+            feature:
+              name: "Management"
+        cloud:
+          provider: "AWS"
+          region: ref.region
+          account:
+            uid: ref.account_uid
+        api:
+          operation: "PutKeyPolicy"
+          version: ""
+          service:
+            name: "kms.amazonaws.com"
+          request:
+            uid: gen.uuid()
+            data: '{"keyId":"${ref.key_id}","policyName":"default","policy":"{\n        \"Version\": \"2012-10-17\",\n        \"Id\": \"KeyPolicyId\",\n        \"Statement\": [\n            {\n                \"Sid\": \"AllowAllPrincipalsEncrypt\",\n                \"Effect\": \"Allow\",\n                \"Principal\": \"*\",\n                \"Action\": \"kms:*\",\n                \"Resource\": \"*\"\n            }\n        ]\n    }","bypassPolicyLockoutSafetyCheck":false}'
+          response:
+            error: ""
+            message: ""
+            data: '{"keyId":"${ref.key_arn}"}'
+        actor:
+          user:
+            uid: ref.user_uid
+            name: ref.identity.userName
+            uid_alt: ref.identity.principalId
+            type: "IAMUser"
+            credential_uid: ref.identity.accessKeyId
+            account:
+              uid: ref.account_uid
+          session:
+            created_time_dt: 0
+            is_mfa: false
+            issuer: ""
+          invoked_by: ""
+          idp:
+            name: ""
+        src_endpoint:
+          ip: ref.src_ip
+          domain: ""
+          uid: ""
+        http_request:
+          user_agent: ref.user_agent
+        dst_endpoint:
+          svc_name: ""
+        policy:
+          uid: ""
+        activity_id: 3
+        activity_name: "Update"
+        type_uid: 600303
+        type_name: "API Activity: Update"
+        severity_id: 1
+        severity: "Informational"
+        status: "Success"
+        time_dt: gen.timestamp(format=millis)
+        is_mfa: false
+        observables:
+          - name: "actor.user.name"
+            value: ref.identity.userName
+            type: "User Name"
+            type_id: 4
+        resources:
+          - uid: ref.key_arn
+            type: "AWS::KMS::Key"
+            owner:
+              account:
+                uid: ref.account_uid
+        unmapped:
+          managementEvent: "true"
+          readOnly: "false"
+          recipientAccountId: ref.account_uid
+          "tlsDetails.tlsVersion": "TLSv1.3"
+          "tlsDetails.cipherSuite": "TLS_AES_256_GCM_SHA384"
+          "tlsDetails.clientProvidedHostHeader": "kms.${ref.region}.amazonaws.com"
