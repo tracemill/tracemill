@@ -16,23 +16,24 @@ mitre:
   techniques: [T1686.001]
 
 state:
-  # The detection's stats drops metadata.uid; these per-run values survive as
-  # the result-row columns src, user and networkAclId.
-  src_ip:      gen.ipv4()
-  account_uid: gen.aws_account_id()
-  identity:    gen.aws_identity(type=AssumedRole, accountId=ref.account_uid)
-  user_uid:    ref.identity.arn
-  acl_hex:     gen.hex(len=17, case=lower)
-  acl_id:      "acl-${ref.acl_hex}"
+  # The alert omits the event ID, so these per-run values identify the matching row.
+  src_ip:       gen.ipv4()
+  account_uid:  gen.aws_account_id()
+  sso_role:     gen.regex(pattern="AWSReservedSSO_AdministratorAccess_[0-9a-f]{16}")
+  session_name: gen.email()
+  user_uid:     "arn:aws:sts::${ref.account_uid}:assumed-role/${ref.sso_role}/${ref.session_name}"
+  acl_hex:      gen.hex(len=17, case=lower)
+  acl_id:       "acl-${ref.acl_hex}"
 
 workloads:
   - scenario: scenarios/aws/asl/create-network-acl-entry-all-open
     bindings:
-      src_ip:      ref.src_ip
-      account_uid: ref.account_uid
-      identity:    ref.identity
-      user_uid:    ref.user_uid
-      acl_id:      ref.acl_id
+      src_ip:       ref.src_ip
+      account_uid:  ref.account_uid
+      sso_role:     ref.sso_role
+      session_name: ref.session_name
+      user_uid:     ref.user_uid
+      acl_id:       ref.acl_id
     expectation:
       summary: "A CreateNetworkAclEntry OCSF API Activity event adding an ingress allow entry for all protocols from 0.0.0.0/0 triggers the detection."
       expected: alert
