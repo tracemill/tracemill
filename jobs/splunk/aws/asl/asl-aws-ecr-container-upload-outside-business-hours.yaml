@@ -7,7 +7,7 @@ detection:
 description: |
   Validates detection of a container image upload to Amazon ECR outside
   business hours, observed through Amazon Security Lake: an ECR PutImage API
-  Activity record of a deployment identity, for example the IAM user ci-deploy,
+  Activity record of an IAM user, for example ci-deploy,
   pushing an image to a private repository. The record carries the time of the
   run, so the job must run at or after 20:00 or before 08:00 in the Splunk
   search owner's time zone, on any day.
@@ -16,8 +16,7 @@ mitre:
   techniques: [T1204.003]
 
 state:
-  # The rule's stats renames src_endpoint.ip -> src and actor.user.uid -> user;
-  # correlation refs must target job state, so the per-run values live here.
+  # The source IP and user ARN tie the alert to this run.
   src_ip:      gen.ipv4()
   account_uid: gen.aws_account_id()
   user_name:   ci-deploy
