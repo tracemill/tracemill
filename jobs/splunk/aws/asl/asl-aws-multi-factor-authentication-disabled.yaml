@@ -5,12 +5,12 @@ detection:
   name: "ESCU - ASL AWS Multi-Factor Authentication Disabled - Rule"
   id: 4d2df5e0-1092-4817-88a8-79c7fa054668
 description: |
-  Validates detection of multi-factor authentication being removed from an
-  AWS IAM user, observed through Amazon Security Lake. A principal, for
-  example an IAM Identity Center session in the AWS console, deactivates
-  the MFA device of an IAM user (DeactivateMFADevice) and then deletes the
-  virtual MFA device (DeleteVirtualMFADevice); Security Lake records each
-  call as an OCSF Account Change event ingested at sourcetype aws:asl.
+  Validates detection of a virtual MFA device being removed from an AWS IAM
+  user, observed through Amazon Security Lake. A principal, for example an
+  IAM Identity Center session in the AWS console, deactivates the MFA device
+  of an IAM user (DeactivateMFADevice) and then deletes the virtual MFA device
+  (DeleteVirtualMFADevice); Security Lake records each call as an OCSF Account
+  Change event ingested at sourcetype aws:asl.
 mitre:
   tactics: [credential-access, defense-evasion, persistence, resource-development]
   techniques: [T1556.006, T1586.003, T1621]
@@ -20,11 +20,12 @@ state:
   # columns, and correlation refs must target job state.
   src_ip:            gen.ipv4()
   account_uid:       gen.aws_account_id()
-  sso_role:          gen.hex(len=15, case=lower)
+  sso_role:          gen.regex(pattern="AWSReservedSSO_AdministratorAccess_[0-9a-f]{16}")
   session_name:      gen.email()
   user_uid:          "arn:aws:sts::${ref.account_uid}:assumed-role/${ref.sso_role}/${ref.session_name}"
   role_principal_id: gen.regex(pattern=AROA[A-Z0-9]{17})
   access_key_id:     gen.regex(pattern=ASIA[A-Z0-9]{16})
+  session_created:   gen.timestamp(format=millis, offset=-14m)
   target_user:       gen.username()
 
 workloads:
@@ -37,10 +38,11 @@ workloads:
       user_uid:           ref.user_uid
       role_principal_id:  ref.role_principal_id
       access_key_id:      ref.access_key_id
+      session_created:    ref.session_created
       target_user:        ref.target_user
       mfa_device_name:    ref.target_user
     expectation:
-      summary: "A DeactivateMFADevice OCSF Account Change event ingested as aws:asl fires the ASL MFA-disabled detection."
+      summary: "Security Lake records successful deactivation of the IAM user's MFA device."
       expected: alert
       mitre:
         tactics: [defense-evasion, persistence]
@@ -50,6 +52,7 @@ workloads:
         user:   ref.user_uid
         action: "DeactivateMFADevice"
   - scenario: scenarios/aws/asl/delete-virtual-mfa-device
+    start_after: 5s
     bindings:
       src_ip:             ref.src_ip
       account_uid:        ref.account_uid
@@ -58,9 +61,10 @@ workloads:
       user_uid:           ref.user_uid
       role_principal_id:  ref.role_principal_id
       access_key_id:      ref.access_key_id
+      session_created:    ref.session_created
       mfa_device_name:    ref.target_user
     expectation:
-      summary: "A DeleteVirtualMFADevice OCSF Account Change event ingested as aws:asl fires the ASL MFA-disabled detection."
+      summary: "Security Lake records successful deletion of the virtual MFA device."
       expected: alert
       mitre:
         tactics: [defense-evasion, persistence]

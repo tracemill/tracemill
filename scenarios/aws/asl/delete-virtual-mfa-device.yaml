@@ -15,10 +15,11 @@ state:
   region:            "us-east-1"
   user_agent:        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
   sso_region:        "us-west-2"
-  sso_role:          gen.hex(len=15, case=lower)
+  sso_role:          gen.regex(pattern="AWSReservedSSO_AdministratorAccess_[0-9a-f]{16}")
   session_name:      gen.email()
   role_principal_id: gen.regex(pattern=AROA[A-Z0-9]{17})
   access_key_id:     gen.regex(pattern=ASIA[A-Z0-9]{16})
+  session_created:   gen.timestamp(format=millis, offset=-14m)
   user_uid:          "arn:aws:sts::${ref.account_uid}:assumed-role/${ref.sso_role}/${ref.session_name}"
   mfa_device_name:   gen.username()
   mfa_serial:        "arn:aws:iam::${ref.account_uid}:mfa/${ref.mfa_device_name}"
@@ -35,7 +36,7 @@ steps:
           uid: gen.uuid()
           version: "1.1.0"
           event_code: "AwsApiCall"
-          profiles: ["datetime"]
+          profiles: ["cloud", "datetime"]
           product:
             name: "CloudTrail"
             vendor_name: "AWS"
@@ -70,7 +71,7 @@ steps:
             account:
               uid: ref.account_uid
           session:
-            created_time_dt: gen.timestamp(format=millis, offset=-14m)
+            created_time_dt: ref.session_created
             is_mfa: false
             issuer: "arn:aws:iam::${ref.account_uid}:role/aws-reserved/sso.amazonaws.com/${ref.sso_region}/${ref.sso_role}"
           invoked_by: ""
