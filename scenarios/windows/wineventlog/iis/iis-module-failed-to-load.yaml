@@ -1,0 +1,60 @@
+type: scenario
+description: |
+  An IIS worker process fails to load a native module DLL named in the
+  server's IIS configuration. Application EID 2282 (Microsoft-Windows-IIS-W3SVC-WP)
+  records the path of the module DLL, for example c:\temp\msf.dll, the
+  processor architecture of the worker process, for example AMD64, and the
+  load error as binary data, for example C1000000 (Win32 error 193, not a
+  valid Win32 application). The event records the failed load, not how the
+  module was added to the configuration.
+tags: [eid2282]
+mitre:
+  tactics: [persistence]
+  techniques: [T1505.004]
+
+state:
+  domain_short:           CORP
+  domain_tld:             local
+  domain_short_lower:     fn.lower(ref.domain_short)
+  domain_fqdn:            "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:               gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  event_record_id:        gen.int(min=100000, max=999999)
+  module_dll:             "c:\\temp\\msf.dll"
+  processor_architecture: AMD64
+  load_error:             C1000000
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Microsoft-Windows-IIS-W3SVC-WP
+            "@Guid": "{670080D9-742A-4187-8D16-41143D1290BD}"
+            "@EventSourceName": W3SVC-WP
+          EventID:
+            "@Qualifiers": 49152
+            "#text": 2282
+          Version: 0
+          Level: 2
+          Task: 0
+          Opcode: 0
+          Keywords: "0x80000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          # Captured as 0 on every event from this provider, so not generated.
+          Execution:
+            "@ProcessID": 0
+            "@ThreadID": 0
+          Channel: Application
+          Computer: ref.computer
+          Security: {}
+        EventData:
+          Data:
+            - "@Name": ModuleDll
+              "#text": ref.module_dll
+            - "@Name": ProcessorArchitecture
+              "#text": ref.processor_architecture
+          Binary: ref.load_error
