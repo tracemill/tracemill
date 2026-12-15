@@ -1,0 +1,41 @@
+type: job
+name: ASL AWS UpdateLoginProfile
+detection:
+  source: escu
+  name: "ESCU - ASL AWS UpdateLoginProfile - Rule"
+  id: 5b3f63a3-865b-4637-9941-f98bd1a50c0d
+description: |
+  Validates detection of an IAM user's console password being changed,
+  observed through Amazon Security Lake: an OCSF Account Change event records
+  an IAM Identity Center session calling iam.amazonaws.com UpdateLoginProfile
+  for another IAM user, for example target-admin.
+mitre:
+  tactics: [persistence, privilege-escalation]
+  techniques: [T1136.003]
+
+state:
+  # The rule's stats renames src_endpoint.ip -> src and actor.user.uid -> user;
+  # correlation refs must target job state, so the per-run values live here.
+  src_ip:        gen.ipv4()
+  account_uid:   gen.aws_account_id()
+  sso_role_name: gen.regex(pattern="AWSReservedSSO_AdministratorAccess_[0-9a-f]{16}")
+  session_name:  gen.email()
+  user_uid:      "arn:aws:sts::${ref.account_uid}:assumed-role/${ref.sso_role_name}/${ref.session_name}"
+
+workloads:
+  - scenario: scenarios/aws/asl/update-login-profile
+    bindings:
+      src_ip:        ref.src_ip
+      account_uid:   ref.account_uid
+      sso_role_name: ref.sso_role_name
+      session_name:  ref.session_name
+      user_uid:      ref.user_uid
+    expectation:
+      summary: "An IAM Identity Center session sets another IAM user's console password, recorded by Amazon Security Lake."
+      expected: alert
+      mitre:
+        tactics: [persistence, privilege-escalation]
+        techniques: [T1136.003]
+      correlation:
+        src:  ref.src_ip
+        user: ref.user_uid
