@@ -44,7 +44,7 @@ steps:
             "@SystemTime": gen.timestamp(format=wineventlog)
           EventRecordID: ref.event_record_id
           Correlation: {}
-          # Captured as 0 on every event from this provider, so not generated.
+          # This load failure reports both execution IDs as zero.
           Execution:
             "@ProcessID": 0
             "@ThreadID": 0
