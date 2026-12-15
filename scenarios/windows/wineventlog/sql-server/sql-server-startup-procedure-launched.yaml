@@ -1,6 +1,6 @@
 type: scenario
 description: |
-  SQL Server runs a stored procedure that is marked to run automatically at startup. Application EID 17135 (MSSQLSERVER) records the Database Engine launching a startup procedure, for example sp_add_sysadmin, as one unnamed Data element with the procedure name, followed by a binary payload that names the server and the master database. A procedure is marked for automatic execution with sp_procoption; the event records the launch, not what the procedure does.
+  SQL Server launches a stored procedure at startup. Application EID 17135 (MSSQLSERVER) records its name, for example sp_add_sysadmin, in an unnamed Data element.
 tags: [eid17135]
 mitre:
   tactics: [persistence]
