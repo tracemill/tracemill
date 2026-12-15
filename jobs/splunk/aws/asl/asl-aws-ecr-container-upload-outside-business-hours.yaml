@@ -1,0 +1,45 @@
+type: job
+name: ASL AWS ECR Container Upload Outside Business Hours
+detection:
+  source: escu
+  name: "ESCU - ASL AWS ECR Container Upload Outside Business Hours - Rule"
+  id: 739ed682-27e9-4ba0-80e5-a91b97698213
+description: |
+  Validates detection of a container image upload to Amazon ECR outside
+  business hours, observed through Amazon Security Lake: an ECR PutImage API
+  Activity record of a deployment identity, for example the IAM user ci-deploy,
+  pushing an image to a private repository. The record carries the time of the
+  run, so the upload counts as outside business hours only when the job runs
+  between 20:00 and 08:00 in the time zone Splunk evaluates the search in, or
+  on a Saturday or Sunday.
+mitre:
+  tactics: [execution]
+  techniques: [T1204.003]
+
+state:
+  # The rule's stats renames src_endpoint.ip -> src and actor.user.uid -> user;
+  # correlation refs must target job state, so the per-run values live here.
+  src_ip:      gen.ipv4()
+  account_uid: gen.aws_account_id()
+  user_name:   ci-deploy
+  identity:    gen.aws_identity(type=IAMUser, userName=ref.user_name, accountId=ref.account_uid)
+  user_uid:    ref.identity.arn
+
+workloads:
+  - scenario: scenarios/aws/asl/ecr-put-image
+    bindings:
+      src_ip:          ref.src_ip
+      account_uid:     ref.account_uid
+      user_name:       ref.user_name
+      identity:        ref.identity
+      user_uid:        ref.user_uid
+      repository_name: "platform/api-server"
+    expectation:
+      summary: "An ECR PutImage OCSF API Activity record ingested as aws:asl outside business hours triggers the detection."
+      expected: alert
+      mitre:
+        tactics: [execution]
+        techniques: [T1204.003]
+      correlation:
+        src:  ref.src_ip
+        user: ref.user_uid
