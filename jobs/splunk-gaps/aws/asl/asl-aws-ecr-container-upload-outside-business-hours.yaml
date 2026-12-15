@@ -1,5 +1,5 @@
 type: job
-name: ASL AWS ECR Container Upload Outside Business Hours
+name: ASL AWS ECR Container Upload Outside Business Hours (known gap)
 detection:
   source: escu
   name: "ESCU - ASL AWS ECR Container Upload Outside Business Hours - Rule"
@@ -11,6 +11,13 @@ description: |
   pushing an image to a private repository. The record carries the time of the
   run, so the job must run at or after 20:00 or before 08:00 in the Splunk
   search owner's time zone, on any day.
+
+  Known gap: the detection groups its results by bucketName, a field that ECR
+  PutImage records never carry. Splunk drops a row whose grouping field is
+  absent, so the detection returns no result for any image upload at any hour.
+  Its weekend condition also compares the weekday with unquoted Saturday and
+  Sunday, which Splunk reads as field names, so weekend uploads during business
+  hours would not match either.
 mitre:
   tactics: [execution]
   techniques: [T1204.003]
