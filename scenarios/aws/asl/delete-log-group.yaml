@@ -4,8 +4,7 @@ description: |
   records the call as an OCSF API Activity event (class_uid 6003, activity
   Delete): a successful logs.amazonaws.com DeleteLogGroup call naming the log
   group, for example test, made by an assumed-role principal from a console
-  session. Deleting a log group permanently deletes the log events archived in
-  it.
+  session.
 mitre:
   tactics: [defense-impairment]
   techniques: [T1685.002]
@@ -29,7 +28,7 @@ steps:
           uid: gen.uuid()
           version: "1.1.0"
           event_code: "AwsApiCall"
-          profiles: ["datetime"]
+          profiles: ["cloud", "datetime"]
           product:
             name: "CloudTrail"
             vendor_name: "AWS"
@@ -65,7 +64,7 @@ steps:
           session:
             created_time_dt: gen.timestamp(format=millis, offset=-1h)
             is_mfa: false
-            issuer: ref.identity.sessionContext.sessionIssuer.arn
+            issuer: 'arn:aws:iam::${ref.account_uid}:role/aws-reserved/sso.amazonaws.com/us-west-2/${ref.identity.sessionContext.sessionIssuer.userName}'
           invoked_by: ""
           idp:
             name: ""
