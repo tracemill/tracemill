@@ -19,7 +19,8 @@ state:
   ca_short:           gen.hostname(class=windows-server)
   dc_host:            gen.hostname(class=windows-server, domain=ref.domain_fqdn)
   requester_user:     gen.username()
-  san_user:           fn.lower(gen.username())
+  san_user:           gen.username()
+  san_user_lower:     fn.lower(ref.san_user)
 
 workloads:
   - scenario: scenarios/windows/wineventlog/certification-services/san-certificate-request-issued
@@ -28,7 +29,7 @@ workloads:
       domain_tld:     ref.domain_tld
       ca_short:       ref.ca_short
       requester_user: ref.requester_user
-      san_user:       ref.san_user
+      san_user:       ref.san_user_lower
     expectation:
       expected: alert
       summary: "A certification authority issues a certificate for a request whose subject alternative name names another account"
@@ -36,7 +37,7 @@ workloads:
         tactics: [credential-access]
         techniques: [T1649]
       correlation:
-        user:     ref.san_user
+        user:     ref.san_user_lower
         src_user: ref.requester_user
 
   - scenario: scenarios/windows/wineventlog/kerberos-authentication-service/user-cert-tgt-request
@@ -46,7 +47,7 @@ workloads:
       domain_tld:       ref.domain_tld
       computer:         ref.dc_host
       ca_short:         ref.ca_short
-      target_user:      ref.san_user
+      target_user:      ref.san_user_lower
     expectation:
       expected: alert
       summary: "The account named in the request's subject alternative name obtains a Kerberos TGT with a certificate"
@@ -54,5 +55,5 @@ workloads:
         tactics: [defense-evasion, lateral-movement]
         techniques: [T1550]
       correlation:
-        user:     ref.san_user
+        user:     ref.san_user_lower
         src_user: ref.requester_user
