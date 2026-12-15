@@ -4,8 +4,8 @@ description: |
   console login profile of an IAM user with passwordResetRequired set to
   false. Amazon Security Lake records an OCSF Account Change event (class_uid
   3001) for the iam.amazonaws.com UpdateLoginProfile call made from the AWS
-  Management Console: the assumed-role caller, the target user name, for
-  example target-admin, the passwordResetRequired flag, and status Success.
+  Management Console: the assumed-role caller, the target user name,
+  for example test, the passwordResetRequired flag, and status Success.
 mitre:
   tactics: [persistence, privilege-escalation]
   techniques: [T1136.003]
@@ -14,14 +14,15 @@ state:
   src_ip:           gen.ipv4()
   account_uid:      gen.aws_account_id()
   region:           "us-east-1"
-  sso_region:       "us-west-2"
+  # Identity Center omits the region segment for us-east-1; bind it to "" there.
+  sso_region_path:  "us-west-2/"
   sso_role_name:    gen.regex(pattern="AWSReservedSSO_AdministratorAccess_[0-9a-f]{16}")
   role_principal_id: gen.regex(pattern="AROA[A-Z2-7]{17}")
   session_name:     gen.email()
   user_uid:         "arn:aws:sts::${ref.account_uid}:assumed-role/${ref.sso_role_name}/${ref.session_name}"
   access_key_id:    gen.regex(pattern="ASIA[A-Z2-7]{16}")
   user_agent:       "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
-  target_user:      target-admin
+  target_user:      test
 
 steps:
   - emit:
@@ -67,7 +68,7 @@ steps:
           session:
             created_time_dt: gen.timestamp(format=millis, offset=-5m)
             is_mfa: false
-            issuer: "arn:aws:iam::${ref.account_uid}:role/aws-reserved/sso.amazonaws.com/${ref.sso_region}/${ref.sso_role_name}"
+            issuer: "arn:aws:iam::${ref.account_uid}:role/aws-reserved/sso.amazonaws.com/${ref.sso_region_path}${ref.sso_role_name}"
           invoked_by: ""
           idp:
             name: ""

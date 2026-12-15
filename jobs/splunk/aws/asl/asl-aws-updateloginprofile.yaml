@@ -8,7 +8,7 @@ description: |
   Validates detection of an IAM user's console login profile being updated,
   observed through Amazon Security Lake: an OCSF Account Change event records
   an IAM Identity Center session successfully calling iam.amazonaws.com
-  UpdateLoginProfile for another IAM user, for example target-admin, with
+  UpdateLoginProfile for another IAM user, for example test, with
   passwordResetRequired set to false.
 mitre:
   tactics: [persistence, privilege-escalation]
