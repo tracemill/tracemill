@@ -11,15 +11,18 @@ mitre:
   techniques: [T1686.001]
 
 state:
-  src_ip:      gen.ipv4()
-  account_uid: gen.aws_account_id()
-  region:      "us-east-1"
-  user_agent:  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
-  identity:    gen.aws_identity(type=AssumedRole, accountId=ref.account_uid)
-  user_uid:    ref.identity.arn
-  acl_hex:     gen.hex(len=17, case=lower)
-  acl_id:      "acl-${ref.acl_hex}"
-  request_uid: gen.uuid()
+  src_ip:            gen.ipv4()
+  account_uid:       gen.aws_account_id()
+  region:            "us-east-1"
+  user_agent:        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+  sso_role:          gen.regex(pattern="AWSReservedSSO_AdministratorAccess_[0-9a-f]{16}")
+  session_name:      gen.email()
+  role_principal_id: gen.regex(pattern=AROA[A-Z0-9]{17})
+  access_key_id:     gen.regex(pattern=ASIA[A-Z0-9]{16})
+  user_uid:          "arn:aws:sts::${ref.account_uid}:assumed-role/${ref.sso_role}/${ref.session_name}"
+  acl_hex:           gen.hex(len=17, case=lower)
+  acl_id:            "acl-${ref.acl_hex}"
+  request_uid:       gen.uuid()
 
 steps:
   - emit:
@@ -57,15 +60,15 @@ steps:
           user:
             uid: ref.user_uid
             name: ""
-            uid_alt: ref.identity.principalId
+            uid_alt: "${ref.role_principal_id}:${ref.session_name}"
             type: "AssumedRole"
-            credential_uid: ref.identity.accessKeyId
+            credential_uid: ref.access_key_id
             account:
               uid: ref.account_uid
           session:
             created_time_dt: gen.timestamp(format=millis, offset=-210m)
             is_mfa: false
-            issuer: ref.identity.sessionContext.sessionIssuer.arn
+            issuer: 'arn:aws:iam::${ref.account_uid}:role/aws-reserved/sso.amazonaws.com/us-west-2/${ref.sso_role}'
           invoked_by: ""
           idp:
             name: ""
@@ -102,6 +105,6 @@ steps:
           "tlsDetails.cipherSuite": "TLS_AES_128_GCM_SHA256"
           "tlsDetails.clientProvidedHostHeader": "ec2.${ref.region}.amazonaws.com"
           "userIdentity.sessionContext.sessionIssuer.type": "Role"
-          "userIdentity.sessionContext.sessionIssuer.principalId": ref.identity.sessionContext.sessionIssuer.principalId
-          "userIdentity.sessionContext.sessionIssuer.userName": ref.identity.sessionContext.sessionIssuer.userName
+          "userIdentity.sessionContext.sessionIssuer.principalId": ref.role_principal_id
+          "userIdentity.sessionContext.sessionIssuer.userName": ref.sso_role
           "userIdentity.sessionContext.sessionIssuer.accountId": ref.account_uid
