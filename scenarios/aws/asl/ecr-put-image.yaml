@@ -2,10 +2,10 @@ type: scenario
 description: |
   A principal uploads a container image to a private Amazon ECR repository.
   Amazon Security Lake records the ECR PutImage API call as an OCSF API
-  Activity record (class_uid 6003, activity Update): the calling identity, for
-  example an IAM user, the repository, for example devsecops/payment-service,
-  the image tag, for example latest, the image manifest in the request, and the
-  image digest the registry returned.
+  Activity record (class_uid 6003, activity Update): the calling IAM user, the
+  repository, for example devsecops/payment-service, the image tag,
+  for example latest, the image manifest in the request, and the image digest
+  the registry returned.
 mitre:
   tactics: [execution]
   techniques: [T1204.003]
@@ -17,6 +17,7 @@ state:
   user_name:       gen.username()
   identity:        gen.aws_identity(type=IAMUser, userName=ref.user_name, accountId=ref.account_uid)
   user_uid:        ref.identity.arn
+  session_key:     gen.aws_access_key(type=Temporary, userName=ref.user_name, accountId=ref.account_uid)
   repository_name: "test"
   image_tag:       "latest"
   repository_arn:  "arn:aws:ecr:${ref.region}:${ref.account_uid}:repository/${ref.repository_name}"
@@ -62,7 +63,7 @@ steps:
             name: ref.user_name
             uid_alt: ref.identity.principalId
             type: "IAMUser"
-            credential_uid: ref.identity.accessKeyId
+            credential_uid: ref.session_key.accessKeyId
             account:
               uid: ref.account_uid
           session:
