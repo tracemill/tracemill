@@ -5,8 +5,8 @@ detection:
   name: "ESCU - ASL AWS Network Access Control List Created with All Open Ports - Rule"
   id: a2625034-c2de-44fc-b45c-7bac9c4a7974
 description: |
-  Validates detection of a network ACL rule that admits all inbound traffic,
-  observed through Amazon Security Lake. An OCSF API Activity record
+  Validates detection of a network ACL entry that allows all protocols from
+  any IPv4 address, observed through Amazon Security Lake. An OCSF API Activity record
   (class_uid 6003) ingested at sourcetype aws:asl records a successful
   CreateNetworkAclEntry call whose request adds an ingress allow entry for
   protocol -1 (all protocols and ports) from 0.0.0.0/0 to a network ACL, for

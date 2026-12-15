@@ -1,12 +1,13 @@
 type: scenario
 description: |
-  A principal adds a network ACL rule that admits all inbound traffic. An
-  Amazon Security Lake OCSF API Activity record (class_uid 6003, activity
-  Create) records an ec2.amazonaws.com CreateNetworkAclEntry call that
-  succeeded, made from the AWS console by an assumed-role principal. Its
-  request parameters add an ingress entry (egress false), rule number 1, to
-  a network ACL, for example acl-08c3b482352197b00, with rule action allow,
-  protocol -1 (all protocols and ports) and CIDR block 0.0.0.0/0.
+  A principal adds a network ACL entry that allows all protocols from any
+  IPv4 address. An Amazon Security Lake OCSF API Activity record (class_uid
+  6003, activity Create) records an ec2.amazonaws.com CreateNetworkAclEntry
+  call that succeeded, made by an assumed-role principal using AWS console
+  session credentials. Its request parameters add an ingress entry (egress
+  false), rule number 1, to a network ACL, for example acl-08c3b482352197b00,
+  with rule action allow, protocol -1 (all protocols and ports) and CIDR block
+  0.0.0.0/0.
 mitre:
   tactics: [defense-impairment]
   techniques: [T1686.001]
@@ -30,7 +31,7 @@ steps:
           uid: gen.uuid()
           version: "1.1.0"
           event_code: "AwsApiCall"
-          profiles: ["datetime"]
+          profiles: ["cloud", "datetime"]
           product:
             name: "CloudTrail"
             vendor_name: "AWS"
