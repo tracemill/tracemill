@@ -15,8 +15,7 @@ mitre:
   techniques: [T1136.003]
 
 state:
-  # The rule's stats renames src_endpoint.ip -> src and actor.user.uid -> user;
-  # correlation refs must target job state, so the per-run values live here.
+  # The event and alert share the same per-run source IP and caller ARN.
   src_ip:        gen.ipv4()
   account_uid:   gen.aws_account_id()
   sso_role_name: gen.regex(pattern="AWSReservedSSO_AdministratorAccess_[0-9a-f]{16}")
