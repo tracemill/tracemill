@@ -1,0 +1,108 @@
+type: scenario
+description: |
+  A principal adds a network ACL rule that admits all inbound traffic. An
+  Amazon Security Lake OCSF API Activity record (class_uid 6003, activity
+  Create) records an ec2.amazonaws.com CreateNetworkAclEntry call that
+  succeeded, made from the AWS console by an assumed-role principal. Its
+  request parameters add an ingress entry (egress false), rule number 1, to
+  a network ACL, for example acl-08c3b482352197b00, with rule action allow,
+  protocol -1 (all protocols and ports) and CIDR block 0.0.0.0/0.
+mitre:
+  tactics: [defense-impairment]
+  techniques: [T1686.001]
+
+state:
+  src_ip:      gen.ipv4()
+  account_uid: gen.aws_account_id()
+  region:      "us-east-1"
+  user_agent:  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+  identity:    gen.aws_identity(type=AssumedRole, accountId=ref.account_uid)
+  user_uid:    ref.identity.arn
+  acl_hex:     gen.hex(len=17, case=lower)
+  acl_id:      "acl-${ref.acl_hex}"
+  request_uid: gen.uuid()
+
+steps:
+  - emit:
+      event_type: aws.asl@v1
+      fields:
+        metadata:
+          uid: gen.uuid()
+          version: "1.1.0"
+          event_code: "AwsApiCall"
+          profiles: ["datetime"]
+          product:
+            name: "CloudTrail"
+            vendor_name: "AWS"
+            version: "1.10"
+            feature:
+              name: "Management"
+        cloud:
+          provider: "AWS"
+          region: ref.region
+          account:
+            uid: ref.account_uid
+        api:
+          operation: "CreateNetworkAclEntry"
+          version: ""
+          service:
+            name: "ec2.amazonaws.com"
+          request:
+            uid: ref.request_uid
+            data: "{\"networkAclId\":\"${ref.acl_id}\",\"ruleNumber\":1,\"egress\":false,\"ruleAction\":\"allow\",\"icmpTypeCode\":{},\"portRange\":{},\"aclProtocol\":\"-1\",\"cidrBlock\":\"0.0.0.0/0\"}"
+          response:
+            error: ""
+            message: ""
+            data: "{\"requestId\":\"${ref.request_uid}\",\"_return\":true}"
+        actor:
+          user:
+            uid: ref.user_uid
+            name: ""
+            uid_alt: ref.identity.principalId
+            type: "AssumedRole"
+            credential_uid: ref.identity.accessKeyId
+            account:
+              uid: ref.account_uid
+          session:
+            created_time_dt: gen.timestamp(format=millis, offset=-8m)
+            is_mfa: false
+            issuer: ref.identity.sessionContext.sessionIssuer.arn
+          invoked_by: ""
+          idp:
+            name: ""
+        src_endpoint:
+          ip: ref.src_ip
+          domain: ""
+          uid: ""
+        http_request:
+          user_agent: ref.user_agent
+        dst_endpoint:
+          svc_name: ""
+        policy:
+          uid: ""
+        activity_id: 1
+        activity_name: "Create"
+        type_uid: 600301
+        type_name: "API Activity: Create"
+        severity_id: 1
+        severity: "Informational"
+        status: "Success"
+        time_dt: gen.timestamp(format=millis)
+        is_mfa: false
+        observables:
+          - name: "src_endpoint.ip"
+            value: ref.src_ip
+            type: "IP Address"
+            type_id: 2
+        unmapped:
+          managementEvent: "true"
+          readOnly: "false"
+          recipientAccountId: ref.account_uid
+          sessionCredentialFromConsole: "true"
+          "tlsDetails.tlsVersion": "TLSv1.3"
+          "tlsDetails.cipherSuite": "TLS_AES_128_GCM_SHA256"
+          "tlsDetails.clientProvidedHostHeader": "ec2.${ref.region}.amazonaws.com"
+          "userIdentity.sessionContext.sessionIssuer.type": "Role"
+          "userIdentity.sessionContext.sessionIssuer.principalId": ref.identity.sessionContext.sessionIssuer.principalId
+          "userIdentity.sessionContext.sessionIssuer.userName": ref.identity.sessionContext.sessionIssuer.userName
+          "userIdentity.sessionContext.sessionIssuer.accountId": ref.account_uid
