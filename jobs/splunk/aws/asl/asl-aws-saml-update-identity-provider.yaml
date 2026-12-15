@@ -14,8 +14,8 @@ mitre:
   techniques: [T1078]
 
 state:
-  # The detection's stats renames src_endpoint.ip -> src and actor.user.uid ->
-  # user; correlation refs must target job state, so the per-run values live here.
+  # The job shares the source IP and user ARN with the workload so it can
+  # attribute the alert to this run.
   src_ip:      gen.ipv4()
   account_uid: gen.aws_account_id()
   user_name:   gen.username()
@@ -29,7 +29,7 @@ workloads:
       user_name:   ref.user_name
       user_uid:    ref.user_uid
     expectation:
-      summary: "An UpdateSAMLProvider OCSF API Activity event ingested as aws:asl triggers the ASL SAML provider update detection."
+      summary: "An IAM user successfully updates a SAML identity provider from an AWS Management Console session."
       expected: alert
       mitre:
         tactics: [persistence, privilege-escalation]
