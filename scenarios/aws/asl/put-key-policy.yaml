@@ -1,12 +1,12 @@
 type: scenario
 description: |
-  An IAM user replaces a KMS key's policy with one that lets every principal
-  use the key. An Amazon Security Lake OCSF API Activity record (class_uid
-  6003, activity Update) records the kms.amazonaws.com PutKeyPolicy call: the
-  request names the key and policy name default, and the new policy's Allow
-  statement grants Principal "*" every KMS action (kms:*) on the key. The
-  caller is an IAM user calling with an access key from the AWS CLI, and the
-  request does not bypass the policy lockout safety check.
+  An IAM user installs a KMS key policy whose Allow statement specifies
+  Principal "*" and Action "kms:*". An Amazon Security Lake OCSF API Activity
+  record (class_uid 6003, activity Update) records the kms.amazonaws.com
+  PutKeyPolicy call: the request names the key, the policy name default and
+  the new policy document. The IAM user calls KMS with an access key, for
+  example through the AWS CLI, and the request does not bypass the policy
+  lockout safety check.
 mitre:
   tactics: [impact]
   techniques: [T1486]
@@ -30,7 +30,7 @@ steps:
           uid: gen.uuid()
           version: "1.1.0"
           event_code: "AwsApiCall"
-          profiles: ["datetime"]
+          profiles: ["cloud", "datetime"]
           product:
             name: "CloudTrail"
             vendor_name: "AWS"
