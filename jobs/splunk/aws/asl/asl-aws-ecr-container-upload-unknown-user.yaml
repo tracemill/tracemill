@@ -5,18 +5,16 @@ detection:
   name: "ESCU - ASL AWS ECR Container Upload Unknown User - Rule"
   id: 886a8f46-d7e2-4439-b9ba-aec238e31732
 description: |
-  Validates detection of a container image upload to Amazon ECR by an identity
-  outside the sanctioned set of image publishers, observed through Amazon
-  Security Lake: an ECR PutImage API Activity record of an IAM user that is
-  not a sanctioned publisher pushing an image to a private repository, for
-  example devsecops/payment-service.
+  Validates detection of an ECR image upload by an IAM user whose name is
+  absent from the configured publisher list, observed through Amazon Security
+  Lake: an ECR PutImage API Activity record of that IAM user pushing an image
+  to a private repository, for example devsecops/payment-service.
 mitre:
   tactics: [execution]
   techniques: [T1204.003]
 
 state:
-  # The rule's stats renames src_endpoint.ip -> src and actor.user.uid -> user;
-  # correlation refs must target job state, so the per-run values live here.
+  # The source IP and caller ARN identify this run in the alert results.
   src_ip:      gen.ipv4()
   account_uid: gen.aws_account_id()
   user_name:   gen.username()
@@ -33,7 +31,7 @@ workloads:
       user_uid:        ref.user_uid
       repository_name: "devsecops/payment-service"
     expectation:
-      summary: "An ECR PutImage OCSF API Activity record of an unrecognized IAM user ingested as aws:asl triggers the detection."
+      summary: "An ECR image upload by an IAM user whose name is absent from the configured publisher list."
       expected: alert
       mitre:
         tactics: [execution]
