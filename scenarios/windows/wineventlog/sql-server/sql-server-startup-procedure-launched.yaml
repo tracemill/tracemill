@@ -1,0 +1,47 @@
+type: scenario
+description: |
+  SQL Server runs a stored procedure that is marked to run automatically at startup. Application EID 17135 (MSSQLSERVER) records the Database Engine launching a startup procedure, for example sp_add_sysadmin, as one unnamed Data element with the procedure name, followed by a binary payload that names the server and the master database. A procedure is marked for automatic execution with sp_procoption; the event records the launch, not what the procedure does.
+tags: [eid17135]
+mitre:
+  tactics: [persistence]
+  techniques: [T1505.001]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  event_record_id:    gen.int(min=10000, max=999999)
+  startup_procedure:  sp_add_sysadmin
+  sql_binary:         "EF4200000A00000009000000610072002D00770069006E002D0032000000070000006D00610073007400650072000000"
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": MSSQLSERVER
+          EventID:
+            "@Qualifiers": 16384
+            "#text": 17135
+          Version: 0
+          Level: 4
+          Task: 2
+          Opcode: 0
+          Keywords: "0x80000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": 0
+            "@ThreadID": 0
+          Channel: Application
+          Computer: ref.computer
+          Security: {}
+        EventData:
+          Data:
+            - ref.startup_procedure
+          Binary: ref.sql_binary
