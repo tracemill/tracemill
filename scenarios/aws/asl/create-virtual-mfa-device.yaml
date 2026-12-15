@@ -1,12 +1,11 @@
 type: scenario
 description: |
-  A principal registers a new virtual multi-factor authentication device.
-  Amazon Security Lake records the IAM CreateVirtualMFADevice API call as
-  an OCSF Account Change event (class_uid 3001, activity Create): the
-  caller, for example an IAM Identity Center session signed in to the AWS
-  console, gives the new device a name and the root path, and the response
-  returns the device's serial number. The call creates the device;
-  enabling it for a user is a separate call.
+  A principal creates a new virtual MFA device. Amazon Security Lake records
+  the IAM CreateVirtualMFADevice API call as an OCSF Account Change event
+  (class_uid 3001, activity Create): the caller, for example an IAM Identity
+  Center session signed in to the AWS console, gives the new device a name
+  and the root path, and the response returns the device's serial number.
+  The call creates the device; enabling it for a user is a separate call.
 mitre:
   tactics: [persistence, credential-access]
   techniques: [T1556.006]
@@ -17,7 +16,7 @@ state:
   region:            "us-east-1"
   user_agent:        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
   sso_region:        "us-west-2"
-  sso_role:          gen.hex(len=15, case=lower)
+  sso_role:          gen.regex(pattern="AWSReservedSSO_AdministratorAccess_[0-9a-f]{16}")
   session_name:      gen.email()
   role_principal_id: gen.regex(pattern=AROA[A-Z0-9]{17})
   access_key_id:     gen.regex(pattern=ASIA[A-Z0-9]{16})
@@ -37,7 +36,7 @@ steps:
           uid: gen.uuid()
           version: "1.1.0"
           event_code: "AwsApiCall"
-          profiles: ["datetime"]
+          profiles: ["cloud", "datetime"]
           product:
             name: "CloudTrail"
             vendor_name: "AWS"
