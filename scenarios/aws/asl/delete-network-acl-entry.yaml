@@ -2,10 +2,10 @@ type: scenario
 description: |
   A principal deletes an inbound rule from a network ACL. An Amazon Security
   Lake OCSF API Activity record (class_uid 6003, activity Delete) records an
-  ec2.amazonaws.com DeleteNetworkAclEntry call that succeeded, made from the
-  AWS console by an assumed-role principal. Its request parameters name an
-  ingress entry (egress false), rule number 1, of a network ACL, for example
-  acl-08c3b482352197b00.
+  ec2.amazonaws.com DeleteNetworkAclEntry call that succeeded, made by an
+  assumed-role principal using credentials from an AWS console session. Its
+  request parameters name an ingress entry (egress false), rule number 1, of
+  a network ACL, for example acl-08c3b482352197b00.
 mitre:
   tactics: [defense-impairment]
   techniques: [T1686.001]
@@ -29,7 +29,7 @@ steps:
           uid: gen.uuid()
           version: "1.1.0"
           event_code: "AwsApiCall"
-          profiles: ["datetime"]
+          profiles: ["cloud", "datetime"]
           product:
             name: "CloudTrail"
             vendor_name: "AWS"
