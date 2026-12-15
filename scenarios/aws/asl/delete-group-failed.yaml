@@ -16,7 +16,7 @@ state:
   identity:      gen.aws_identity(type=IAMUser, accountId=ref.account_uid)
   user_uid:      ref.identity.arn
   user_agent:    "aws-cli/2.18.17 md/awscrt#0.22.0 ua/2.0 os/macos#24.1.0 md/arch#arm64 lang/python#3.12.7 md/pyimpl#CPython cfg/retry-mode#standard md/installer#source md/prompt#off md/command#iam.delete-group"
-  group_name:    "billing-admins"
+  group_name:    "test"
   error_code:    "AccessDenied"
   error_message: "User: ${ref.user_uid} is not authorized to perform: iam:DeleteGroup on resource: group ${ref.group_name} because no identity-based policy allows the iam:DeleteGroup action"
 
@@ -45,7 +45,6 @@ steps:
           version: ""
           service:
             name: "iam.amazonaws.com"
-          # A denied IAM call carries no request parameters.
           request:
             uid: gen.uuid()
             data: ""

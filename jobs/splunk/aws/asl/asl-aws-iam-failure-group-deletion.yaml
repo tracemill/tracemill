@@ -7,8 +7,9 @@ detection:
 description: |
   Validates detection of a failed IAM group deletion observed through Amazon
   Security Lake: an OCSF Account Change event records an IAM user's
-  iam.amazonaws.com DeleteGroup call failing with AccessDenied, sent from a
-  client user agent, for example aws-cli, rather than an AWS service.
+  iam.amazonaws.com DeleteGroup call with status Failure and an error code,
+  for example AccessDenied, sent from a client user agent, for example
+  aws-cli, rather than an AWS service.
 mitre:
   tactics: [persistence, privilege-escalation]
   techniques: [T1098]
