@@ -7,8 +7,8 @@ detection:
 description: |
   Validates detection of a CloudTrail trail's logging being stopped, observed
   through Amazon Security Lake. The OCSF API Activity event, ingested as
-  aws:asl, records a successful StopLogging call on a trail, for example
-  test, made by an assumed-role principal.
+  aws:asl, records a successful StopLogging call on a trail,
+  for example test, made by an assumed-role principal.
 mitre:
   tactics: [defense-impairment]
   techniques: [T1685.002]
