@@ -1,0 +1,25 @@
+type: job
+name: Windows SQL Server Critical Procedures Enabled
+detection:
+  source: escu
+  name: "ESCU - Windows SQL Server Critical Procedures Enabled - Rule"
+  id: d0434864-b043-41e3-8c08-30e53605e9cb
+description: |
+  Validates detection of a change to a SQL Server configuration option that enables distributed queries, external code or OLE Automation, for example Ad Hoc Distributed Queries. Application EID 15457 (MSSQLSERVER) records the Database Engine changing the option's configured value, for example from 0 to 1. The event records the configured value changing, not a query or procedure using the option.
+
+mitre:
+  tactics: [persistence]
+  techniques: [T1505.001]
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/sql-server/sql-server-configuration-option-changed
+    bindings:
+      config_option: Ad Hoc Distributed Queries
+      old_value:     "0"
+      new_value:     "1"
+    expectation:
+      expected: alert
+      summary: "The configured value of Ad Hoc Distributed Queries changes from 0 to 1"
+      mitre:
+        tactics: [persistence]
+        techniques: [T1505.001]
