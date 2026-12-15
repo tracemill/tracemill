@@ -7,15 +7,14 @@ detection:
 description: |
   Validates detection of a CloudWatch Logs log group being deleted, observed
   through Amazon Security Lake. The OCSF API Activity event, ingested as
-  aws:asl, records a successful DeleteLogGroup call on a log group, for
-  example test, made by an assumed-role principal.
+  aws:asl, records a successful DeleteLogGroup call on a log group,
+  for example test, made by an assumed-role principal.
 mitre:
   tactics: [defense-impairment]
   techniques: [T1685.002]
 
 state:
-  # The rule's stats renames src_endpoint.ip -> src and actor.user.uid -> user;
-  # correlation refs must target job state, so the per-run values live here.
+  # The source IP and caller ARN tie the alert to this run.
   src_ip:       gen.ipv4()
   account_uid:  gen.aws_account_id()
   sso_role:     gen.regex(pattern="AWSReservedSSO_AdministratorAccess_[0-9a-f]{16}")

@@ -19,8 +19,8 @@ state:
   log_group_name:    test
   sso_role:          gen.regex(pattern="AWSReservedSSO_AdministratorAccess_[0-9a-f]{16}")
   session_name:      gen.email()
-  role_principal_id: gen.regex(pattern=AROA[A-Z0-9]{17})
-  access_key_id:     gen.regex(pattern=ASIA[A-Z0-9]{16})
+  role_principal_id: gen.regex(pattern=AROA[A-Z2-7]{17})
+  access_key_id:     gen.regex(pattern=ASIA[A-Z2-7]{16})
   user_uid:          "arn:aws:sts::${ref.account_uid}:assumed-role/${ref.sso_role}/${ref.session_name}"
 
 steps:
