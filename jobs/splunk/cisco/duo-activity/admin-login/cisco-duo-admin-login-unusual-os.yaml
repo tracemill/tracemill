@@ -5,13 +5,12 @@ detection:
   name: "ESCU - Cisco Duo Admin Login Unusual Os - Rule"
   id: c4824cc6-d644-458e-a39a-67cd67da75e3
 description: |
-  Validates detection of a Duo administrator signing in to the Duo Admin Panel
-  from an operating system other than the one the organization's
-  administrators normally use. The Duo activity log records a successful
+  Validates detection of a Duo Admin Panel sign-in from an operating system
+  outside the configured exclusion. The Duo activity log records a successful
   admin_login whose access device is, for example, Chrome on Windows 11.
 
-  A benign control models a different administrator signing in with Chrome on
-  Mac OS X from the same location.
+  A benign control models a different administrator signing in from the same
+  location using the excluded operating system, for example Mac OS X.
 mitre:
   tactics: [credential-access, defense-evasion, persistence]
   techniques: ["T1556"]
