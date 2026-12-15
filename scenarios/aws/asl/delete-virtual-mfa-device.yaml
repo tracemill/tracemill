@@ -46,7 +46,7 @@ steps:
         cloud:
           provider: "AWS"
           region: ref.region
-          # Security Lake's own partition key; the exported record leaves it out.
+          # Security Lake's own partition key.
           account:
             uid: ref.account_uid
         api:
