@@ -15,8 +15,7 @@ mitre:
   techniques: [T1078.004]
 
 state:
-  # The rule's stats renames src_endpoint.ip -> src and actor.user.uid -> user;
-  # correlation refs must target job state, so the per-run values live here.
+  # Share the generated IP and actor ARN between the event and alert correlation.
   src_ip:      gen.ipv4()
   account_uid: gen.aws_account_id()
   identity:    gen.aws_identity(type=AssumedRole, accountId=ref.account_uid)
