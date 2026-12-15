@@ -15,8 +15,8 @@ mitre:
   techniques: [T1098]
 
 state:
-  # The rule's stats renames src_endpoint.ip -> src and actor.user.uid -> user;
-  # correlation refs must target job state, so the per-run values live here.
+  # The rule's rename turns src_endpoint.ip into src and actor.user.uid into
+  # user; correlation refs must target job state, so the per-run values live here.
   src_ip:      gen.ipv4()
   account_uid: gen.aws_account_id()
   identity:    gen.aws_identity(type=IAMUser, accountId=ref.account_uid)
