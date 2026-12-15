@@ -18,11 +18,15 @@ state:
   user_agent:        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
   sso_role:          gen.regex(pattern="AWSReservedSSO_AdministratorAccess_[0-9a-f]{16}")
   session_name:      gen.email()
-  role_principal_id: gen.regex(pattern=AROA[A-Z0-9]{17})
-  access_key_id:     gen.regex(pattern=ASIA[A-Z0-9]{16})
+  role_principal_id: gen.regex(pattern=AROA[A-Z2-7]{17})
+  # Access key and policy IDs created in one account share this segment.
+  account_id_segment: gen.regex(pattern=[A-Z2-7]{8})
+  access_key_suffix: gen.regex(pattern=[A-Z2-7]{8})
+  access_key_id:     "ASIA${ref.account_id_segment}${ref.access_key_suffix}"
   user_uid:          "arn:aws:sts::${ref.account_uid}:assumed-role/${ref.sso_role}/${ref.session_name}"
   policy_name:       "test"
-  policy_id:         gen.regex(pattern=ANPA[A-Z0-9]{17})
+  policy_id_suffix:  gen.regex(pattern=[A-Z2-7]{9})
+  policy_id:         "ANPA${ref.account_id_segment}${ref.policy_id_suffix}"
   created_at:        gen.timestamp(format="Jan 2, 2006 3:04:05 PM")
 
 steps:
