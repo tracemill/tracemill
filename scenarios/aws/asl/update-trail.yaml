@@ -4,9 +4,10 @@ description: |
   records the call as an OCSF API Activity event (class_uid 6003, activity
   Update): a successful cloudtrail.amazonaws.com UpdateTrail call made by an
   assumed-role principal from a browser console session. The request names
-  the trail, for example test, and its S3 delivery bucket, keeps the trail
-  multi-region with global service events, and sets log file validation off;
-  the response returns the trail's resulting configuration.
+  the trail, for example test, and its S3 delivery bucket, and requests a
+  multi-region trail with global service events included and log file
+  validation disabled; the response returns the trail's resulting
+  configuration.
 mitre:
   tactics: [defense-impairment]
   techniques: [T1685.002]
@@ -29,7 +30,7 @@ steps:
           uid: gen.uuid()
           version: "1.1.0"
           event_code: "AwsApiCall"
-          profiles: ["datetime"]
+          profiles: ["cloud", "datetime"]
           product:
             name: "CloudTrail"
             vendor_name: "AWS"
@@ -65,7 +66,7 @@ steps:
           session:
             created_time_dt: gen.timestamp(format=millis, offset=-1h)
             is_mfa: false
-            issuer: ref.identity.sessionContext.sessionIssuer.arn
+            issuer: 'arn:aws:iam::${ref.account_uid}:role/aws-reserved/sso.amazonaws.com/us-west-2/${ref.identity.sessionContext.sessionIssuer.userName}'
           invoked_by: ""
           idp:
             name: ""
