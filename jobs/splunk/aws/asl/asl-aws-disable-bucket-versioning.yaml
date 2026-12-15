@@ -8,15 +8,14 @@ description: |
   Validates detection of S3 bucket versioning being suspended, observed through
   Amazon Security Lake. The OCSF API Activity record shows a successful
   PutBucketVersioning call to s3.amazonaws.com whose request sets
-  VersioningConfiguration.Status to Suspended on a bucket, for example
-  prod-data-backups.
+  VersioningConfiguration.Status to Suspended on a bucket,
+  for example testagasfasfa.
 mitre:
   tactics: [impact]
   techniques: [T1490]
 
 state:
-  # The rule aggregates away metadata.uid; src and user are the per-run-unique
-  # result-row columns, and correlation refs must target job state.
+  # The source IP and caller ARN tie the alert to this run.
   src_ip:       gen.ipv4()
   account_uid:  gen.aws_account_id()
   sso_role:     gen.regex(pattern="AWSReservedSSO_AdministratorAccess_[0-9a-f]{16}")

@@ -3,8 +3,8 @@ description: |
   A principal suspends versioning on an S3 bucket. Amazon Security Lake records
   the call as an OCSF API Activity record (class_uid 6003, activity Update): a
   PutBucketVersioning call to s3.amazonaws.com whose request sets
-  VersioningConfiguration.Status to Suspended on a bucket, for example
-  prod-data-backups, and which succeeds.
+  VersioningConfiguration.Status to Suspended on a bucket,
+  for example testagasfasfa, and which succeeds.
 mitre:
   tactics: [impact]
   techniques: [T1490]
@@ -16,13 +16,13 @@ state:
   user_agent:        "[Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]"
   sso_role:          gen.regex(pattern="AWSReservedSSO_AdministratorAccess_[0-9a-f]{16}")
   session_name:      gen.email()
-  role_principal_id: gen.regex(pattern=AROA[A-Z0-9]{17})
-  access_key_id:     gen.regex(pattern=ASIA[A-Z0-9]{16})
+  role_principal_id: gen.regex(pattern=AROA[A-Z2-7]{17})
+  access_key_id:     gen.regex(pattern=ASIA[A-Z2-7]{16})
   user_uid:          "arn:aws:sts::${ref.account_uid}:assumed-role/${ref.sso_role}/${ref.session_name}"
-  bucket_name:       prod-data-backups
+  bucket_name:       testagasfasfa
   bucket_arn:        "arn:aws:s3:::${ref.bucket_name}"
   bucket_host:       "s3.${ref.region}.amazonaws.com"
-  request_id:        gen.hex(len=16, case=upper)
+  request_id:        gen.regex(pattern=[A-Z0-9]{16})
   amz_id2_bytes:     gen.hex(len=112, case=lower)
   amz_id2_suffix:    ""
   # x-amz-id-2 is the Base64 of 56 raw bytes; prefix_hex supplies them.
