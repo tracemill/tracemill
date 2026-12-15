@@ -5,7 +5,7 @@ detection:
   name: "ESCU - Windows SQL Server Critical Procedures Enabled - Rule"
   id: d0434864-b043-41e3-8c08-30e53605e9cb
 description: |
-  Validates detection of a change to a SQL Server configuration option that enables distributed queries, external code or OLE Automation, for example Ad Hoc Distributed Queries. Application EID 15457 (MSSQLSERVER) records the Database Engine changing the option's configured value, for example from 0 to 1. The event records the configured value changing, not a query or procedure using the option.
+  Validates detection of a SQL Server configuration change for ad hoc distributed queries. Application EID 15457 (MSSQLSERVER) records the option name, for example Ad Hoc Distributed Queries, and its old and new configured values, for example 0 and 1. The event records the configured value, not a query using the option.
 
 mitre:
   tactics: [persistence]
