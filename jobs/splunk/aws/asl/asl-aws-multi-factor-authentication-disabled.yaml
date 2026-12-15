@@ -1,0 +1,71 @@
+type: job
+name: ASL AWS Multi-Factor Authentication Disabled
+detection:
+  source: escu
+  name: "ESCU - ASL AWS Multi-Factor Authentication Disabled - Rule"
+  id: 4d2df5e0-1092-4817-88a8-79c7fa054668
+description: |
+  Validates detection of multi-factor authentication being removed from an
+  AWS IAM user, observed through Amazon Security Lake. A principal, for
+  example an IAM Identity Center session in the AWS console, deactivates
+  the MFA device of an IAM user (DeactivateMFADevice) and then deletes the
+  virtual MFA device (DeleteVirtualMFADevice); Security Lake records each
+  call as an OCSF Account Change event ingested at sourcetype aws:asl.
+mitre:
+  tactics: [credential-access, defense-evasion, persistence, resource-development]
+  techniques: [T1556.006, T1586.003, T1621]
+
+state:
+  # The rule aggregates away metadata.uid; src and user survive as result-row
+  # columns, and correlation refs must target job state.
+  src_ip:            gen.ipv4()
+  account_uid:       gen.aws_account_id()
+  sso_role:          gen.hex(len=15, case=lower)
+  session_name:      gen.email()
+  user_uid:          "arn:aws:sts::${ref.account_uid}:assumed-role/${ref.sso_role}/${ref.session_name}"
+  role_principal_id: gen.regex(pattern=AROA[A-Z0-9]{17})
+  access_key_id:     gen.regex(pattern=ASIA[A-Z0-9]{16})
+  target_user:       gen.username()
+
+workloads:
+  - scenario: scenarios/aws/asl/deactivate-mfa-device
+    bindings:
+      src_ip:             ref.src_ip
+      account_uid:        ref.account_uid
+      sso_role:           ref.sso_role
+      session_name:       ref.session_name
+      user_uid:           ref.user_uid
+      role_principal_id:  ref.role_principal_id
+      access_key_id:      ref.access_key_id
+      target_user:        ref.target_user
+      mfa_device_name:    ref.target_user
+    expectation:
+      summary: "A DeactivateMFADevice OCSF Account Change event ingested as aws:asl fires the ASL MFA-disabled detection."
+      expected: alert
+      mitre:
+        tactics: [defense-evasion, persistence]
+        techniques: [T1556.006]
+      correlation:
+        src:    ref.src_ip
+        user:   ref.user_uid
+        action: "DeactivateMFADevice"
+  - scenario: scenarios/aws/asl/delete-virtual-mfa-device
+    bindings:
+      src_ip:             ref.src_ip
+      account_uid:        ref.account_uid
+      sso_role:           ref.sso_role
+      session_name:       ref.session_name
+      user_uid:           ref.user_uid
+      role_principal_id:  ref.role_principal_id
+      access_key_id:      ref.access_key_id
+      mfa_device_name:    ref.target_user
+    expectation:
+      summary: "A DeleteVirtualMFADevice OCSF Account Change event ingested as aws:asl fires the ASL MFA-disabled detection."
+      expected: alert
+      mitre:
+        tactics: [defense-evasion, persistence]
+        techniques: [T1556.006]
+      correlation:
+        src:    ref.src_ip
+        user:   ref.user_uid
+        action: "DeleteVirtualMFADevice"

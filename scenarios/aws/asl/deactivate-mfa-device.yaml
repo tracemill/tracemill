@@ -1,0 +1,117 @@
+type: scenario
+description: |
+  A principal deactivates the multi-factor authentication device of an IAM
+  user. Amazon Security Lake records the IAM DeactivateMFADevice API call
+  as an OCSF Account Change event (class_uid 3001): the caller, for
+  example an IAM Identity Center session signed in to the AWS console,
+  names the IAM user and the serial number of the device, for example a
+  virtual MFA device, and the call succeeds. A deactivated device no
+  longer protects the user's sign-in.
+mitre:
+  tactics: [defense-evasion, persistence]
+  techniques: [T1556.006]
+
+state:
+  src_ip:            gen.ipv4()
+  account_uid:       gen.aws_account_id()
+  region:            "us-east-1"
+  user_agent:        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+  sso_region:        "us-west-2"
+  sso_role:          gen.hex(len=15, case=lower)
+  session_name:      gen.email()
+  role_principal_id: gen.regex(pattern=AROA[A-Z0-9]{17})
+  access_key_id:     gen.regex(pattern=ASIA[A-Z0-9]{16})
+  user_uid:          "arn:aws:sts::${ref.account_uid}:assumed-role/${ref.sso_role}/${ref.session_name}"
+  target_user:       gen.username()
+  mfa_device_name:   ref.target_user
+  mfa_serial:        "arn:aws:iam::${ref.account_uid}:mfa/${ref.mfa_device_name}"
+
+steps:
+  - emit:
+      event_type: aws.asl@v1
+      fields:
+        class_uid: 3001
+        class_name: "Account Change"
+        category_uid: 3
+        category_name: "Identity & Access Management"
+        metadata:
+          uid: gen.uuid()
+          version: "1.1.0"
+          event_code: "AwsApiCall"
+          profiles: ["datetime"]
+          product:
+            name: "CloudTrail"
+            vendor_name: "AWS"
+            version: "1.10"
+            feature:
+              name: "Management"
+        cloud:
+          provider: "AWS"
+          region: ref.region
+          # Security Lake's own partition key; the exported record leaves it out.
+          account:
+            uid: ref.account_uid
+        api:
+          operation: "DeactivateMFADevice"
+          version: ""
+          service:
+            name: "iam.amazonaws.com"
+          request:
+            uid: gen.uuid()
+            data: "{\"userName\":\"${ref.target_user}\",\"serialNumber\":\"${ref.mfa_serial}\"}"
+          response:
+            error: ""
+            message: ""
+            data: ""
+        actor:
+          user:
+            uid: ref.user_uid
+            name: ""
+            uid_alt: "${ref.role_principal_id}:${ref.session_name}"
+            type: "AssumedRole"
+            credential_uid: ref.access_key_id
+            account:
+              uid: ref.account_uid
+          session:
+            created_time_dt: gen.timestamp(format=millis, offset=-14m)
+            is_mfa: false
+            issuer: "arn:aws:iam::${ref.account_uid}:role/aws-reserved/sso.amazonaws.com/${ref.sso_region}/${ref.sso_role}"
+          invoked_by: ""
+          idp:
+            name: ""
+        src_endpoint:
+          ip: ref.src_ip
+          domain: ""
+          uid: ""
+        http_request:
+          user_agent: ref.user_agent
+        dst_endpoint:
+          svc_name: ""
+        policy:
+          uid: ""
+        activity_id: 99
+        activity_name: "DeactivateMFADevice"
+        type_uid: 300199
+        type_name: "Account Change: Other"
+        severity_id: 1
+        severity: "Informational"
+        status: "Success"
+        time_dt: gen.timestamp(format=millis)
+        is_mfa: false
+        observables:
+          - name: "user.name"
+            value: ref.target_user
+            type: "User Name"
+            type_id: 4
+        unmapped:
+          managementEvent: "true"
+          readOnly: "false"
+          recipientAccountId: ref.account_uid
+          sessionCredentialFromConsole: "true"
+          "tlsDetails.tlsVersion": "TLSv1.3"
+          "tlsDetails.cipherSuite": "TLS_AES_128_GCM_SHA256"
+          "tlsDetails.clientProvidedHostHeader": "iam.amazonaws.com"
+          "userIdentity.sessionContext.sessionIssuer.type": "Role"
+          "userIdentity.sessionContext.sessionIssuer.principalId": ref.role_principal_id
+          "userIdentity.sessionContext.sessionIssuer.userName": ref.sso_role
+          "userIdentity.sessionContext.sessionIssuer.accountId": ref.account_uid
