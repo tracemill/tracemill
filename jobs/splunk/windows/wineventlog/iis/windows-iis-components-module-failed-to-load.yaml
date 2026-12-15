@@ -33,7 +33,7 @@ workloads:
       event_record_id: ref.event_record_id
     expectation:
       expected: alert
-      summary: "An IIS worker process fails to load the module DLL c:\\temp\\msf.dll"
+      summary: "An IIS worker process fails to load a native module DLL (Application EID 2282)"
       mitre:
         tactics: [persistence]
         techniques: [T1505.004]
