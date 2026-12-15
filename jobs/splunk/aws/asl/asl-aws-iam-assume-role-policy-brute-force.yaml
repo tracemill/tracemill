@@ -20,7 +20,8 @@ state:
   user_name:   gen.username()
   identity:    gen.aws_identity(type=IAMUser, userName=ref.user_name, accountId=ref.account_uid)
   user_uid:    ref.identity.arn
-  role_name:   gen.regex(pattern=[a-z]{6}-[a-z]{5}-role)
+  role_uuid:   gen.uuid()
+  role_name:   "AmazonSecurityLake-${ref.role_uuid}"
 
 workloads:
   - scenario: scenarios/aws/asl/assume-role-denied

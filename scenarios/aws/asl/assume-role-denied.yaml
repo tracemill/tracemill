@@ -15,7 +15,8 @@ state:
   region:      "us-east-1"
   user_name:   gen.username()
   identity:    gen.aws_identity(type=IAMUser, userName=ref.user_name, accountId=ref.account_uid)
-  role_name:   gen.regex(pattern=[a-z]{6}-[a-z]{5}-role)
+  role_uuid:   gen.uuid()
+  role_name:   "AmazonSecurityLake-${ref.role_uuid}"
   user_agent:  "aws-cli/2.18.17 md/awscrt#0.22.0 ua/2.0 os/macos#24.1.0 md/arch#arm64 lang/python#3.12.7 md/pyimpl#CPython cfg/retry-mode#standard md/installer#source md/prompt#off md/command#sts.assume-role tracemill/1.0"
 
 steps:
