@@ -1,10 +1,11 @@
 type: scenario
 description: |
-  A principal signed in through IAM Identity Center sets the console password
-  of an IAM user. Amazon Security Lake records an OCSF Account Change event
-  (class_uid 3001) for the iam.amazonaws.com UpdateLoginProfile call made from
-  the AWS Management Console: the assumed-role caller, the target user name,
-  for example target-admin, the passwordResetRequired flag, and status Success.
+  A principal signed in through IAM Identity Center successfully updates the
+  console login profile of an IAM user with passwordResetRequired set to
+  false. Amazon Security Lake records an OCSF Account Change event (class_uid
+  3001) for the iam.amazonaws.com UpdateLoginProfile call made from the AWS
+  Management Console: the assumed-role caller, the target user name, for
+  example target-admin, the passwordResetRequired flag, and status Success.
 mitre:
   tactics: [persistence, privilege-escalation]
   techniques: [T1136.003]
