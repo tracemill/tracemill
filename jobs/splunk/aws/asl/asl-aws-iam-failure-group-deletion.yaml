@@ -8,15 +8,14 @@ description: |
   Validates detection of a failed IAM group deletion observed through Amazon
   Security Lake: an OCSF Account Change event records an IAM user's
   iam.amazonaws.com DeleteGroup call with status Failure and an error code,
-  for example AccessDenied, sent from a client user agent, for example
-  aws-cli, rather than an AWS service.
+  for example AccessDenied, sent from a client user agent,
+  for example aws-cli, rather than an AWS service.
 mitre:
   tactics: [persistence, privilege-escalation]
   techniques: [T1098]
 
 state:
-  # The rule's rename turns src_endpoint.ip into src and actor.user.uid into
-  # user; correlation refs must target job state, so the per-run values live here.
+  # Generate the source IP and actor ARN once per run so the emitted event and alert correlation use the same values.
   src_ip:      gen.ipv4()
   account_uid: gen.aws_account_id()
   identity:    gen.aws_identity(type=IAMUser, accountId=ref.account_uid)
