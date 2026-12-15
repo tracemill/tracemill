@@ -5,10 +5,9 @@ detection:
   name: "ESCU - Cisco Duo Admin Login Unusual Country - Rule"
   id: 1bf631d1-44a0-472b-98c4-2975b8b281df
 description: |
-  Validates detection of a Duo administrator signing in to the Duo Admin Panel
-  from outside the country the organization's administrators normally sign in
-  from. The Duo activity log records a successful admin_login whose source IP
-  address is geolocated, for example, to Almere Stad in the Netherlands.
+  Validates detection of a Duo Admin Panel sign-in from outside the United
+  States. The Duo activity log records a successful admin_login whose source
+  IP address is geolocated, for example, to Almere Stad in the Netherlands.
 
   A benign control models a different administrator signing in with the same
   browser and operating system from the United States.
