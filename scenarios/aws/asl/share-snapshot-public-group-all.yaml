@@ -29,7 +29,7 @@ steps:
           uid: gen.uuid()
           version: "1.1.0"
           event_code: "AwsApiCall"
-          profiles: ["datetime"]
+          profiles: ["cloud", "datetime"]
           product:
             name: "CloudTrail"
             vendor_name: "AWS"
@@ -65,7 +65,7 @@ steps:
           session:
             created_time_dt: gen.timestamp(format=millis, offset=-54m)
             is_mfa: false
-            issuer: ref.identity.sessionContext.sessionIssuer.arn
+            issuer: 'arn:aws:iam::${ref.account_uid}:role/aws-reserved/sso.amazonaws.com/us-west-2/${ref.identity.sessionContext.sessionIssuer.userName}'
           invoked_by: ""
           idp:
             name: ""
