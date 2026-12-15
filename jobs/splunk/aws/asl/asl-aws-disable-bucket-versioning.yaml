@@ -17,17 +17,20 @@ mitre:
 state:
   # The rule aggregates away metadata.uid; src and user are the per-run-unique
   # result-row columns, and correlation refs must target job state.
-  src_ip:      gen.ipv4()
-  account_uid: gen.aws_account_id()
-  identity:    gen.aws_identity(type=AssumedRole, accountId=ref.account_uid)
-  user_uid:    ref.identity.arn
+  src_ip:       gen.ipv4()
+  account_uid:  gen.aws_account_id()
+  sso_role:     gen.regex(pattern="AWSReservedSSO_AdministratorAccess_[0-9a-f]{16}")
+  session_name: gen.email()
+  user_uid:     "arn:aws:sts::${ref.account_uid}:assumed-role/${ref.sso_role}/${ref.session_name}"
 
 workloads:
   - scenario: scenarios/aws/asl/suspend-bucket-versioning
     bindings:
-      src_ip:      ref.src_ip
-      account_uid: ref.account_uid
-      identity:    ref.identity
+      src_ip:       ref.src_ip
+      account_uid:  ref.account_uid
+      sso_role:     ref.sso_role
+      session_name: ref.session_name
+      user_uid:     ref.user_uid
     expectation:
       summary: "A successful PutBucketVersioning call that suspends versioning on an S3 bucket."
       expected: alert

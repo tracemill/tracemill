@@ -10,17 +10,23 @@ mitre:
   techniques: [T1490]
 
 state:
-  src_ip:      gen.ipv4()
-  account_uid: gen.aws_account_id()
-  region:      "us-east-1"
-  user_agent:  "[Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]"
-  identity:    gen.aws_identity(type=AssumedRole, accountId=ref.account_uid)
-  bucket_name: prod-data-backups
-  bucket_arn:  "arn:aws:s3:::${ref.bucket_name}"
-  bucket_host: "s3.${ref.region}.amazonaws.com"
-  request_id:  gen.hex(len=16, case=upper)
-  amz_id2_raw: gen.hex(len=56, case=lower)
-  amz_id2:     fn.base64(ref.amz_id2_raw)
+  src_ip:            gen.ipv4()
+  account_uid:       gen.aws_account_id()
+  region:            "us-east-1"
+  user_agent:        "[Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]"
+  sso_role:          gen.regex(pattern="AWSReservedSSO_AdministratorAccess_[0-9a-f]{16}")
+  session_name:      gen.email()
+  role_principal_id: gen.regex(pattern=AROA[A-Z0-9]{17})
+  access_key_id:     gen.regex(pattern=ASIA[A-Z0-9]{16})
+  user_uid:          "arn:aws:sts::${ref.account_uid}:assumed-role/${ref.sso_role}/${ref.session_name}"
+  bucket_name:       prod-data-backups
+  bucket_arn:        "arn:aws:s3:::${ref.bucket_name}"
+  bucket_host:       "s3.${ref.region}.amazonaws.com"
+  request_id:        gen.hex(len=16, case=upper)
+  amz_id2_bytes:     gen.hex(len=112, case=lower)
+  amz_id2_suffix:    ""
+  # x-amz-id-2 is the Base64 of 56 raw bytes; prefix_hex supplies them.
+  amz_id2:           fn.base64(ref.amz_id2_suffix, prefix_hex=ref.amz_id2_bytes)
 
 steps:
   - emit:
@@ -56,17 +62,17 @@ steps:
             data: ""
         actor:
           user:
-            uid: ref.identity.arn
+            uid: ref.user_uid
             name: ""
-            uid_alt: ref.identity.principalId
+            uid_alt: "${ref.role_principal_id}:${ref.session_name}"
             type: "AssumedRole"
-            credential_uid: ref.identity.accessKeyId
+            credential_uid: ref.access_key_id
             account:
               uid: ref.account_uid
           session:
             created_time_dt: gen.timestamp(format=millis, offset=-3m)
             is_mfa: false
-            issuer: 'arn:aws:iam::${ref.account_uid}:role/aws-reserved/sso.amazonaws.com/us-west-2/${ref.identity.sessionContext.sessionIssuer.userName}'
+            issuer: 'arn:aws:iam::${ref.account_uid}:role/aws-reserved/sso.amazonaws.com/us-west-2/${ref.sso_role}'
           invoked_by: ""
           idp:
             name: ""
@@ -90,6 +96,10 @@ steps:
         time_dt: gen.timestamp(format=millis)
         is_mfa: false
         observables:
+          - name: "src_endpoint.ip"
+            value: ref.src_ip
+            type: "IP Address"
+            type_id: 2
           - name: "resources[].uid"
             value: ref.bucket_arn
             type: "Resource UID"
@@ -114,6 +124,6 @@ steps:
           "tlsDetails.clientProvidedHostHeader": ref.bucket_host
           "tlsDetails.tlsVersion": "TLSv1.3"
           "userIdentity.sessionContext.sessionIssuer.accountId": ref.account_uid
-          "userIdentity.sessionContext.sessionIssuer.principalId": ref.identity.sessionContext.sessionIssuer.principalId
+          "userIdentity.sessionContext.sessionIssuer.principalId": ref.role_principal_id
           "userIdentity.sessionContext.sessionIssuer.type": "Role"
-          "userIdentity.sessionContext.sessionIssuer.userName": ref.identity.sessionContext.sessionIssuer.userName
+          "userIdentity.sessionContext.sessionIssuer.userName": ref.sso_role
