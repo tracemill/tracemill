@@ -1,0 +1,57 @@
+type: job
+name: ASL AWS IAM AccessDenied Discovery Events
+detection:
+  source: escu
+  name: "ESCU - ASL AWS IAM AccessDenied Discovery Events - Rule"
+  id: a4f39755-b1e2-40bb-b2dc-4449c45b0bf2
+description: |
+  Validates detection of repeated refused API calls by one IAM user in
+  Amazon Security Lake OCSF logs. One IAM user access key, from one source
+  address, tries several times to delete an IAM user (iam.amazonaws.com
+  DeleteUser, error AccessDenied) and to stop an EC2 instance
+  (ec2.amazonaws.com StopInstances, error Client.UnauthorizedOperation), and
+  every call is refused.
+mitre:
+  tactics: [discovery]
+  techniques: [T1580]
+
+state:
+  src_ip:      gen.ipv4()
+  account_uid: gen.aws_account_id()
+  user_name:   gen.username()
+  identity:    gen.aws_identity(type=IAMUser, userName=ref.user_name, accountId=ref.account_uid)
+  user_uid:    ref.identity.arn
+
+workloads:
+  - scenario: scenarios/aws/asl/delete-user-denied
+    loop: 4
+    bindings:
+      src_ip:      ref.src_ip
+      account_uid: ref.account_uid
+      user_name:   ref.user_name
+      identity:    ref.identity
+    expectation:
+      summary: "Refused DeleteUser calls by one IAM user, counted toward the hourly failure threshold"
+      expected: alert
+      mitre:
+        tactics: [discovery]
+        techniques: [T1580]
+      correlation:
+        user:   ref.user_uid
+        src_ip: ref.src_ip
+  - scenario: scenarios/aws/asl/stop-instances-denied
+    loop: 3
+    bindings:
+      src_ip:      ref.src_ip
+      account_uid: ref.account_uid
+      user_name:   ref.user_name
+      identity:    ref.identity
+    expectation:
+      summary: "Refused StopInstances calls by the same IAM user, counted toward the hourly failure threshold"
+      expected: alert
+      mitre:
+        tactics: [discovery]
+        techniques: [T1580]
+      correlation:
+        user:   ref.user_uid
+        src_ip: ref.src_ip
