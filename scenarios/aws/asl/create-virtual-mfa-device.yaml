@@ -1,0 +1,116 @@
+type: scenario
+description: |
+  A principal registers a new virtual multi-factor authentication device.
+  Amazon Security Lake records the IAM CreateVirtualMFADevice API call as
+  an OCSF Account Change event (class_uid 3001, activity Create): the
+  caller, for example an IAM Identity Center session signed in to the AWS
+  console, gives the new device a name and the root path, and the response
+  returns the device's serial number. The call creates the device;
+  enabling it for a user is a separate call.
+mitre:
+  tactics: [persistence, credential-access]
+  techniques: [T1556.006]
+
+state:
+  src_ip:            gen.ipv4()
+  account_uid:       gen.aws_account_id()
+  region:            "us-east-1"
+  user_agent:        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+  sso_region:        "us-west-2"
+  sso_role:          gen.hex(len=15, case=lower)
+  session_name:      gen.email()
+  role_principal_id: gen.regex(pattern=AROA[A-Z0-9]{17})
+  access_key_id:     gen.regex(pattern=ASIA[A-Z0-9]{16})
+  user_uid:          "arn:aws:sts::${ref.account_uid}:assumed-role/${ref.sso_role}/${ref.session_name}"
+  mfa_device_name:   gen.username()
+  mfa_serial:        "arn:aws:iam::${ref.account_uid}:mfa/${ref.mfa_device_name}"
+
+steps:
+  - emit:
+      event_type: aws.asl@v1
+      fields:
+        class_uid: 3001
+        class_name: "Account Change"
+        category_uid: 3
+        category_name: "Identity & Access Management"
+        metadata:
+          uid: gen.uuid()
+          version: "1.1.0"
+          event_code: "AwsApiCall"
+          profiles: ["datetime"]
+          product:
+            name: "CloudTrail"
+            vendor_name: "AWS"
+            version: "1.10"
+            feature:
+              name: "Management"
+        cloud:
+          provider: "AWS"
+          region: ref.region
+          # Security Lake's own partition key; the exported record leaves it out.
+          account:
+            uid: ref.account_uid
+        api:
+          operation: "CreateVirtualMFADevice"
+          version: ""
+          service:
+            name: "iam.amazonaws.com"
+          request:
+            uid: gen.uuid()
+            data: "{\"path\":\"/\",\"virtualMFADeviceName\":\"${ref.mfa_device_name}\"}"
+          response:
+            error: ""
+            message: ""
+            data: "{\"virtualMFADevice\":{\"serialNumber\":\"${ref.mfa_serial}\"}}"
+        actor:
+          user:
+            uid: ref.user_uid
+            name: ""
+            uid_alt: "${ref.role_principal_id}:${ref.session_name}"
+            type: "AssumedRole"
+            credential_uid: ref.access_key_id
+            account:
+              uid: ref.account_uid
+          session:
+            created_time_dt: gen.timestamp(format=millis, offset=-12m)
+            is_mfa: false
+            issuer: "arn:aws:iam::${ref.account_uid}:role/aws-reserved/sso.amazonaws.com/${ref.sso_region}/${ref.sso_role}"
+          invoked_by: ""
+          idp:
+            name: ""
+        src_endpoint:
+          ip: ref.src_ip
+          domain: ""
+          uid: ""
+        http_request:
+          user_agent: ref.user_agent
+        dst_endpoint:
+          svc_name: ""
+        policy:
+          uid: ""
+        activity_id: 1
+        activity_name: "Create"
+        type_uid: 300101
+        type_name: "Account Change: Create"
+        severity_id: 1
+        severity: "Informational"
+        status: "Success"
+        time_dt: gen.timestamp(format=millis)
+        is_mfa: false
+        observables:
+          - name: "src_endpoint.ip"
+            value: ref.src_ip
+            type: "IP Address"
+            type_id: 2
+        unmapped:
+          managementEvent: "true"
+          readOnly: "false"
+          recipientAccountId: ref.account_uid
+          sessionCredentialFromConsole: "true"
+          "tlsDetails.tlsVersion": "TLSv1.3"
+          "tlsDetails.cipherSuite": "TLS_AES_128_GCM_SHA256"
+          "tlsDetails.clientProvidedHostHeader": "iam.amazonaws.com"
+          "userIdentity.sessionContext.sessionIssuer.type": "Role"
+          "userIdentity.sessionContext.sessionIssuer.principalId": ref.role_principal_id
+          "userIdentity.sessionContext.sessionIssuer.userName": ref.sso_role
+          "userIdentity.sessionContext.sessionIssuer.accountId": ref.account_uid
