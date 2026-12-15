@@ -1,0 +1,42 @@
+type: job
+name: ASL AWS IAM Assume Role Policy Brute Force
+detection:
+  source: escu
+  name: "ESCU - ASL AWS IAM Assume Role Policy Brute Force - Rule"
+  id: 726959fe-316d-445c-a584-fa187d64e295
+description: |
+  Validates detection of repeated refused AssumeRole calls by one IAM user in
+  Amazon Security Lake OCSF logs. One IAM user access key, from one source
+  address, calls sts.amazonaws.com AssumeRole several times against a role
+  it is not allowed to assume, for example a role in its own account, and
+  every call is refused with AccessDenied.
+mitre:
+  tactics: [discovery, credential-access]
+  techniques: [T1580, T1110]
+
+state:
+  src_ip:      gen.ipv4()
+  account_uid: gen.aws_account_id()
+  user_name:   gen.username()
+  identity:    gen.aws_identity(type=IAMUser, userName=ref.user_name, accountId=ref.account_uid)
+  user_uid:    ref.identity.arn
+  role_name:   gen.regex(pattern=[a-z]{6}-[a-z]{5}-role)
+
+workloads:
+  - scenario: scenarios/aws/asl/assume-role-denied
+    loop: 5
+    bindings:
+      src_ip:      ref.src_ip
+      account_uid: ref.account_uid
+      user_name:   ref.user_name
+      identity:    ref.identity
+      role_name:   ref.role_name
+    expectation:
+      summary: "Five refused AssumeRole calls by one IAM user against one role within the hour"
+      expected: alert
+      mitre:
+        tactics: [discovery, credential-access]
+        techniques: [T1069.003, T1110]
+      correlation:
+        user:   ref.user_uid
+        src_ip: ref.src_ip
