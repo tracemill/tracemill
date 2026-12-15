@@ -5,7 +5,7 @@ description: |
   EID 11 (File Create) records the process,
   for example System (PID 4) running as NT AUTHORITY\SYSTEM,
   creating a file with no extension, for example 0CA7778C0D1FB8AE,
-  in a directory at the root of the system drive, then creating a named
+  in a staging directory, then creating a named
   stream on that file, for example 0CA7778C0D1FB8AE:stream.
   Sysmon EID 15 (FileCreateStreamHash) records the
   same stream without reporting a hash or its contents. Sysmon EID 23 (File

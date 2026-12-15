@@ -11,7 +11,7 @@ description: |
   Create) records the process,
   for example System running as NT AUTHORITY\SYSTEM,
   creating a file with no extension, for example 0CA7778C0D1FB8AE,
-  and a named stream on it, for example 0CA7778C0D1FB8AE:stream,
+  and a named stream on it, for example 0CA7778C0D1FB8AE:stream.
   Sysmon EID 15 (FileCreateStreamHash) records the
   stream, and Sysmon EID 23 (File Delete) records the file's deletion.
   Microsoft Defender's remediation leaves this kind of file and stream; the
