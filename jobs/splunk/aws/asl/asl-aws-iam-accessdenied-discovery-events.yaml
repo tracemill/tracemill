@@ -21,6 +21,7 @@ state:
   user_name:   gen.username()
   identity:    gen.aws_identity(type=IAMUser, userName=ref.user_name, accountId=ref.account_uid)
   user_uid:    ref.identity.arn
+  instance_id: gen.regex(pattern=i-[0-9a-f]{17})
 
 workloads:
   - scenario: scenarios/aws/asl/delete-user-denied
@@ -46,6 +47,7 @@ workloads:
       account_uid: ref.account_uid
       user_name:   ref.user_name
       identity:    ref.identity
+      instance_id: ref.instance_id
     expectation:
       summary: "Refused StopInstances calls by the same IAM user, counted toward the hourly failure threshold"
       expected: alert

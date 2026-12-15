@@ -17,9 +17,11 @@ state:
   user_name:   gen.username()
   identity:    gen.aws_identity(type=IAMUser, userName=ref.user_name, accountId=ref.account_uid)
   instance_id: gen.regex(pattern=i-[0-9a-f]{17})
-  # Opaque per-call token; the recorded message is cut at 1024 characters and
-  # ends with "...".
-  encoded_message: gen.regex(pattern=[A-Za-z0-9_-]{695})
+  # Opaque per-call token; the recorded message is cut to 1021 characters
+  # plus "..." (1024 in all) whatever the caller ARN length.
+  encoded_message: gen.regex(pattern=[A-Za-z0-9_-]{1000})
+  full_message: "You are not authorized to perform this operation. User: ${ref.identity.arn} is not authorized to perform: ec2:StopInstances on resource: arn:aws:ec2:${ref.region}:${ref.account_uid}:instance/${ref.instance_id} because no identity-based policy allows the ec2:StopInstances action. Encoded authorization failure message: ${ref.encoded_message}"
+  message_head: fn.prefix(ref.full_message, n=1021)
   user_agent:  "aws-cli/2.18.17 md/awscrt#0.22.0 ua/2.0 os/macos#24.1.0 md/arch#arm64 lang/python#3.12.7 md/pyimpl#CPython cfg/retry-mode#standard md/installer#source md/prompt#off md/command#ec2.stop-instances tracemill/1.0"
 
 steps:
@@ -52,7 +54,7 @@ steps:
             data: "{\"instancesSet\":{\"items\":[{\"instanceId\":\"${ref.instance_id}\"}]},\"force\":false}"
           response:
             error: "Client.UnauthorizedOperation"
-            message: "You are not authorized to perform this operation. User: ${ref.identity.arn} is not authorized to perform: ec2:StopInstances on resource: arn:aws:ec2:${ref.region}:${ref.account_uid}:instance/${ref.instance_id} because no identity-based policy allows the ec2:StopInstances action. Encoded authorization failure message: ${ref.encoded_message}..."
+            message: "${ref.message_head}..."
             data: ""
         actor:
           user:
