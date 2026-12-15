@@ -5,7 +5,7 @@ detection:
   name: "ESCU - Windows SQL Server xp_cmdshell Config Change - Rule"
   id: 5eb76fe2-a869-4865-8c4c-8cff424b18b1
 description: |
-  Validates detection of a change to the SQL Server xp_cmdshell configuration option. Application EID 15457 (MSSQLSERVER) records the Database Engine changing the configured value of xp_cmdshell: enabling it (0 to 1), disabling it (1 to 0), or setting it to 1 when it is already 1. The event records the configured value being set, not a command being run through xp_cmdshell.
+  Validates detection of the SQL Server xp_cmdshell configuration option being set. Application EID 15457 (MSSQLSERVER) records the old and new configured values of xp_cmdshell, for example 0 to 1, 1 to 0, or 1 to 1. The event records the configured value, not a command being run through xp_cmdshell.
 
 mitre:
   tactics: [persistence]
