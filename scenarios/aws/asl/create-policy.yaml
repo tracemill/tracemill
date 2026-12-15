@@ -1,0 +1,108 @@
+type: scenario
+description: |
+  A principal creates a customer-managed IAM policy that allows every action
+  on every resource. An Amazon Security Lake OCSF API Activity record
+  (class_uid 6003, activity Create) records the iam.amazonaws.com CreatePolicy
+  call: the request carries the policy name, for example test, and a policy
+  document with one Allow statement for Action "*" on Resource "*", and the
+  response returns the new policy's ARN with default version v1 and no
+  attachments.
+mitre:
+  tactics: [privilege-escalation, persistence]
+  techniques: [T1078.004]
+
+state:
+  src_ip:      gen.ipv4()
+  account_uid: gen.aws_account_id()
+  region:      "us-east-1"
+  user_agent:  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+  identity:    gen.aws_identity(type=AssumedRole, accountId=ref.account_uid)
+  user_uid:    ref.identity.arn
+  policy_name: "test"
+  policy_id:   gen.regex(pattern=ANPA[A-Z0-9]{17})
+  created_at:  gen.timestamp(format="Jan 2, 2006 3:04:05 PM")
+
+steps:
+  - emit:
+      event_type: aws.asl@v1
+      fields:
+        metadata:
+          uid: gen.uuid()
+          version: "1.1.0"
+          event_code: "AwsApiCall"
+          profiles: ["datetime"]
+          product:
+            name: "CloudTrail"
+            vendor_name: "AWS"
+            version: "1.10"
+            feature:
+              name: "Management"
+        cloud:
+          provider: "AWS"
+          region: ref.region
+          account:
+            uid: ref.account_uid
+        api:
+          operation: "CreatePolicy"
+          version: ""
+          service:
+            name: "iam.amazonaws.com"
+          request:
+            uid: gen.uuid()
+            data: '{"policyName":"${ref.policy_name}","policyDocument":"{\n    \"Version\": \"2012-10-17\",\n    \"Statement\": [\n        {\n            \"Effect\": \"Allow\",\n            \"Action\": \"*\",\n            \"Resource\": \"*\"\n        }\n    ]\n}","description":"","tags":[]}'
+          response:
+            error: ""
+            message: ""
+            data: '{"policy":{"policyName":"${ref.policy_name}","policyId":"${ref.policy_id}","arn":"arn:aws:iam::${ref.account_uid}:policy/${ref.policy_name}","path":"/","defaultVersionId":"v1","attachmentCount":0,"permissionsBoundaryUsageCount":0,"isAttachable":true,"createDate":"${ref.created_at}","updateDate":"${ref.created_at}","tags":[]}}'
+        actor:
+          user:
+            uid: ref.user_uid
+            name: ""
+            uid_alt: ref.identity.principalId
+            type: "AssumedRole"
+            credential_uid: ref.identity.accessKeyId
+            account:
+              uid: ref.account_uid
+          session:
+            created_time_dt: gen.timestamp(format=millis, offset=-3h)
+            is_mfa: false
+            issuer: ref.identity.sessionContext.sessionIssuer.arn
+          invoked_by: ""
+          idp:
+            name: ""
+        src_endpoint:
+          ip: ref.src_ip
+          domain: ""
+          uid: ""
+        http_request:
+          user_agent: ref.user_agent
+        dst_endpoint:
+          svc_name: ""
+        policy:
+          uid: ""
+        activity_id: 1
+        activity_name: "Create"
+        type_uid: 600301
+        type_name: "API Activity: Create"
+        severity_id: 1
+        severity: "Informational"
+        status: "Success"
+        time_dt: gen.timestamp(format=millis)
+        is_mfa: false
+        observables:
+          - name: "src_endpoint.ip"
+            value: ref.src_ip
+            type: "IP Address"
+            type_id: 2
+        unmapped:
+          managementEvent: "true"
+          readOnly: "false"
+          recipientAccountId: ref.account_uid
+          sessionCredentialFromConsole: "true"
+          "tlsDetails.tlsVersion": "TLSv1.3"
+          "tlsDetails.cipherSuite": "TLS_AES_128_GCM_SHA256"
+          "tlsDetails.clientProvidedHostHeader": "iam.amazonaws.com"
+          "userIdentity.sessionContext.sessionIssuer.type": "Role"
+          "userIdentity.sessionContext.sessionIssuer.principalId": ref.identity.sessionContext.sessionIssuer.principalId
+          "userIdentity.sessionContext.sessionIssuer.userName": ref.identity.sessionContext.sessionIssuer.userName
+          "userIdentity.sessionContext.sessionIssuer.accountId": ref.account_uid
