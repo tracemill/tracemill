@@ -20,6 +20,9 @@ state:
   account_uid: gen.aws_account_id()
   identity:    gen.aws_identity(type=AssumedRole, accountId=ref.account_uid)
   user_uid:    ref.identity.arn
+  region:      "us-east-1"
+  trail_name:  test
+  user_agent:  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 
 workloads:
   - scenario: scenarios/aws/asl/stop-logging
@@ -28,6 +31,9 @@ workloads:
       account_uid: ref.account_uid
       identity:    ref.identity
       user_uid:    ref.user_uid
+      region:      ref.region
+      trail_name:  ref.trail_name
+      user_agent:  ref.user_agent
     expectation:
       summary: "A StopLogging OCSF API Activity event ingested as aws:asl triggers the detection."
       expected: alert
