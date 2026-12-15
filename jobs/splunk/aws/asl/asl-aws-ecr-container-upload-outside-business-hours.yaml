@@ -9,9 +9,8 @@ description: |
   business hours, observed through Amazon Security Lake: an ECR PutImage API
   Activity record of a deployment identity, for example the IAM user ci-deploy,
   pushing an image to a private repository. The record carries the time of the
-  run, so the upload counts as outside business hours only when the job runs
-  between 20:00 and 08:00 in the time zone Splunk evaluates the search in, or
-  on a Saturday or Sunday.
+  run, so the job must run at or after 20:00 or before 08:00 in the Splunk
+  search owner's time zone, on any day.
 mitre:
   tactics: [execution]
   techniques: [T1204.003]

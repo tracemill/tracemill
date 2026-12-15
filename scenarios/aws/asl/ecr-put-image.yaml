@@ -36,8 +36,8 @@ steps:
             version: "1.08"
             feature:
               name: "Management"
-        # The captured record carries no cloud.account; the schema requires
-        # the object, so it is emitted empty.
+        # The event type requires this object even when the cloud account UID
+        # is absent.
         cloud:
           provider: "AWS"
           region: ref.region
