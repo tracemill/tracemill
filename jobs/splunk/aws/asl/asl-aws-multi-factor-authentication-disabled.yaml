@@ -6,8 +6,8 @@ detection:
   id: 4d2df5e0-1092-4817-88a8-79c7fa054668
 description: |
   Validates detection of a virtual MFA device being removed from an AWS IAM
-  user, observed through Amazon Security Lake. A principal, for example an
-  IAM Identity Center session in the AWS console, deactivates the MFA device
+  user, observed through Amazon Security Lake. A principal,
+  for example an IAM Identity Center session in the AWS console, deactivates the MFA device
   of an IAM user (DeactivateMFADevice) and then deletes the virtual MFA device
   (DeleteVirtualMFADevice); Security Lake records each call as an OCSF Account
   Change event ingested at sourcetype aws:asl.
@@ -22,8 +22,8 @@ state:
   sso_role:          gen.regex(pattern="AWSReservedSSO_AdministratorAccess_[0-9a-f]{16}")
   session_name:      gen.email()
   user_uid:          "arn:aws:sts::${ref.account_uid}:assumed-role/${ref.sso_role}/${ref.session_name}"
-  role_principal_id: gen.regex(pattern=AROA[A-Z0-9]{17})
-  access_key_id:     gen.regex(pattern=ASIA[A-Z0-9]{16})
+  role_principal_id: gen.regex(pattern=AROA[A-Z2-7]{17})
+  access_key_id:     gen.regex(pattern=ASIA[A-Z2-7]{16})
   session_created:   gen.timestamp(format=millis, offset=-14m)
   target_user:       gen.username()
 
