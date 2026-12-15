@@ -1,0 +1,39 @@
+type: job
+name: ASL AWS Defense Evasion Delete CloudWatch Log Group
+detection:
+  source: escu
+  name: "ESCU - ASL AWS Defense Evasion Delete CloudWatch Log Group - Rule"
+  id: 0f701b38-a0fb-43fd-a83d-d12265f71f33
+description: |
+  Validates detection of a CloudWatch Logs log group being deleted, observed
+  through Amazon Security Lake. The OCSF API Activity event, ingested as
+  aws:asl, records a successful DeleteLogGroup call on a log group, for
+  example test, made by an assumed-role principal.
+mitre:
+  tactics: [defense-impairment]
+  techniques: [T1685.002]
+
+state:
+  # The rule's stats renames src_endpoint.ip -> src and actor.user.uid -> user;
+  # correlation refs must target job state, so the per-run values live here.
+  src_ip:      gen.ipv4()
+  account_uid: gen.aws_account_id()
+  identity:    gen.aws_identity(type=AssumedRole, accountId=ref.account_uid)
+  user_uid:    ref.identity.arn
+
+workloads:
+  - scenario: scenarios/aws/asl/delete-log-group
+    bindings:
+      src_ip:      ref.src_ip
+      account_uid: ref.account_uid
+      identity:    ref.identity
+      user_uid:    ref.user_uid
+    expectation:
+      summary: "A DeleteLogGroup OCSF API Activity event ingested as aws:asl triggers the detection."
+      expected: alert
+      mitre:
+        tactics: [defense-impairment]
+        techniques: [T1685.002]
+      correlation:
+        src:  ref.src_ip
+        user: ref.user_uid

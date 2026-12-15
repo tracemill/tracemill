@@ -1,0 +1,104 @@
+type: scenario
+description: |
+  A principal deletes a CloudWatch Logs log group. Amazon Security Lake
+  records the call as an OCSF API Activity event (class_uid 6003, activity
+  Delete): a successful logs.amazonaws.com DeleteLogGroup call naming the log
+  group, for example test, made by an assumed-role principal from a console
+  session. Deleting a log group permanently deletes the log events archived in
+  it.
+mitre:
+  tactics: [defense-impairment]
+  techniques: [T1685.002]
+
+state:
+  src_ip:         gen.ipv4()
+  account_uid:    gen.aws_account_id()
+  region:         "us-east-1"
+  # As captured: this console session's Logs call records "AWS Internal", not
+  # the browser user agent its CloudTrail calls carry.
+  user_agent:     "AWS Internal"
+  log_group_name: test
+  identity:       gen.aws_identity(type=AssumedRole, accountId=ref.account_uid)
+  user_uid:       ref.identity.arn
+
+steps:
+  - emit:
+      event_type: aws.asl@v1
+      fields:
+        metadata:
+          uid: gen.uuid()
+          version: "1.1.0"
+          event_code: "AwsApiCall"
+          profiles: ["datetime"]
+          product:
+            name: "CloudTrail"
+            vendor_name: "AWS"
+            version: "1.09"
+            feature:
+              name: "Management"
+        cloud:
+          provider: "AWS"
+          region: ref.region
+          account:
+            uid: ref.account_uid
+        api:
+          operation: "DeleteLogGroup"
+          version: "20140328"
+          service:
+            name: "logs.amazonaws.com"
+          request:
+            uid: gen.uuid()
+            data: "{\"logGroupName\":\"${ref.log_group_name}\"}"
+          response:
+            error: ""
+            message: ""
+            data: ""
+        actor:
+          user:
+            uid: ref.user_uid
+            name: ""
+            uid_alt: ref.identity.principalId
+            type: "AssumedRole"
+            credential_uid: ref.identity.accessKeyId
+            account:
+              uid: ref.account_uid
+          session:
+            created_time_dt: gen.timestamp(format=millis, offset=-1h)
+            is_mfa: false
+            issuer: ref.identity.sessionContext.sessionIssuer.arn
+          invoked_by: ""
+          idp:
+            name: ""
+        src_endpoint:
+          ip: ref.src_ip
+          domain: ""
+          uid: ""
+        http_request:
+          user_agent: ref.user_agent
+        dst_endpoint:
+          svc_name: ""
+        policy:
+          uid: ""
+        activity_id: 4
+        activity_name: "Delete"
+        type_uid: 600304
+        type_name: "API Activity: Delete"
+        severity_id: 1
+        severity: "Informational"
+        status: "Success"
+        time_dt: gen.timestamp(format=millis)
+        is_mfa: false
+        observables:
+          - name: "src_endpoint.ip"
+            value: ref.src_ip
+            type: "IP Address"
+            type_id: 2
+        unmapped:
+          managementEvent: "true"
+          readOnly: "false"
+          recipientAccountId: ref.account_uid
+          sessionCredentialFromConsole: "true"
+          "userIdentity.sessionContext.sessionIssuer.accountId": ref.account_uid
+          "userIdentity.sessionContext.sessionIssuer.principalId": ref.identity.sessionContext.sessionIssuer.principalId
+          "userIdentity.sessionContext.sessionIssuer.type": "Role"
+          "userIdentity.sessionContext.sessionIssuer.userName": ref.identity.sessionContext.sessionIssuer.userName
