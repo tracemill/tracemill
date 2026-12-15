@@ -1,0 +1,43 @@
+type: job
+name: Windows Defender Intermediary Artifact Was Observed
+detection:
+  source: escu
+  name: "ESCU - Windows Defender Intermediary Artifact Was Observed - Rule"
+  id: 5234fb35-da15-4e45-8e17-3b7ae0e0fc9e
+description: |
+  Validates detection of the System process writing an extensionless file
+  and a named alternate data stream on it outside the Windows temporary
+  directory, then deleting the file. Sysmon EID 11 (File Create) records the
+  System process running as SYSTEM creating a file with no extension, for
+  example 0CA7778C0D1FB8AE, and a named stream on it, for example
+  0CA7778C0D1FB8AE:stream, Sysmon EID 15 (FileCreateStreamHash) records the
+  stream, and Sysmon EID 23 (File Delete) records the file's deletion.
+  Microsoft Defender's remediation leaves this kind of file and stream; the
+  events record the writes and the deletion, not which component requested
+  them.
+
+mitre:
+  tactics: [privilege-escalation]
+  techniques: [T1068]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
+
+workloads:
+  - scenario: scenarios/windows/sysmon/file-create/remediation-artifact-stream-write-delete
+    bindings:
+      domain_short: ref.domain_short
+      domain_tld:   ref.domain_tld
+      computer:     ref.computer
+    expectation:
+      expected: alert
+      summary: "System writes 0CA7778C0D1FB8AE and its :stream alternate data stream, then deletes the file"
+      mitre:
+        tactics: [privilege-escalation]
+        techniques: [T1068]
+      correlation:
+        dest: ref.computer
