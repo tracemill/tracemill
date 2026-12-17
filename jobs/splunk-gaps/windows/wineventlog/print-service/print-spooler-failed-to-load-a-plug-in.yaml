@@ -15,8 +15,8 @@ description: |
   name field that only the classic text rendering of Windows events
   produces. When collected as XML, an event carries them as Opcode and
   Computer instead, so the rule drops the event from its results and
-  returns nothing, whatever the event holds. This event also has no
-  rendered message text, the rule's third grouping field.
+  returns nothing, whatever the event holds. This event also lacks the
+  rendered message text the rule groups by.
 
 mitre:
   tactics: [persistence, privilege-escalation]
