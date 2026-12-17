@@ -7,12 +7,12 @@ detection:
 description: |
   Validates detection of a certificate-backed Kerberos TGT request for a machine
   account: a Ticket Granting Ticket (EventID 4768) is issued to a computer
-  account (name ending in '$') and carries a client certificate thumbprint,
-  indicating PKINIT rather than password authentication. This is the Kerberos
-  tell of an authentication-coercion-to-certificate-services relay -- coerce a
-  host, relay it to an enterprise CA for a certificate, then request the
-  machine's TGT with that certificate. The source address, machine account, and
-  issuing domain controller are the grouping fields.
+  account (name ending in '$'), and the event records pre-authentication type 2
+  and a populated client certificate thumbprint. This is the Kerberos tell of an
+  authentication-coercion-to-certificate-services relay -- coerce a host, relay
+  it to an enterprise CA for a certificate, then request the machine's TGT with
+  that certificate. The source address, machine account, and issuing domain
+  controller are the grouping fields.
 
 mitre:
   tactics: [credential-access]
@@ -37,7 +37,7 @@ workloads:
       src_ipv4:     ref.src_ipv4
     expectation:
       expected: alert
-      summary: "Machine-account Kerberos TGT obtained via PKINIT (certificate) from a remote source"
+      summary: "Machine-account Kerberos TGT request with a certificate thumbprint from a remote source"
       mitre:
         tactics: [credential-access]
         techniques: ["T1003"]
