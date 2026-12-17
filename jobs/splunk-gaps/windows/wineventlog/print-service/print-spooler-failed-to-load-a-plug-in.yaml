@@ -7,15 +7,16 @@ detection:
 description: |
   Validates detection of the print spooler failing to load a plug-in DLL
   from the printer driver folder: Microsoft-Windows-PrintService/Admin
-  EID 808 records the plug-in module the spooler tried to load, for example
-  a DLL under C:\Windows\system32\spool\DRIVERS\x64\, with the error code
-  it got, for example 0x0000007e.
+  EID 808 records the plug-in module the spooler tried to load,
+  for example a DLL under C:\Windows\system32\spool\DRIVERS\x64\,
+  with the error code it got, for example 0x0000007e.
 
-  Known gap: the rule groups its results by an opcode field, a computer
-  name field and a message field that only the classic text rendering of
-  Windows events produces. When collected as XML, this event carries the
-  opcode as Opcode and the computer name as Computer, and has no message
-  text, so the rule returns no result.
+  Known gap: the rule groups its results by an opcode field and a computer
+  name field that only the classic text rendering of Windows events
+  produces. When collected as XML, an event carries them as Opcode and
+  Computer instead, so the rule drops the event from its results and
+  returns nothing, whatever the event holds. This event also has no
+  rendered message text, the rule's third grouping field.
 
 mitre:
   tactics: [persistence, privilege-escalation]
@@ -23,6 +24,9 @@ mitre:
 
 workloads:
   - scenario: scenarios/windows/wineventlog/print-service/print-spooler-plugin-load-failed
+    bindings:
+      plugin_dll_name: "C:\\Windows\\system32\\spool\\DRIVERS\\x64\\3mimispool.dll"
+      error_code:      "0x0000007e"
     expectation:
       expected: alert
       summary: "The print spooler fails to load a plug-in DLL from the printer driver folder (EID 808)"

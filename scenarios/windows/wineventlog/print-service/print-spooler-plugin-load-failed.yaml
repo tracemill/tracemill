@@ -1,11 +1,11 @@
 type: scenario
 description: |
   The print spooler fails to load a plug-in DLL from the printer driver
-  folder. Microsoft-Windows-PrintService/Admin EID 808 (Microsoft-Windows-PrintService)
-  records the plug-in module the spooler tried to load, for example a DLL
-  under C:\Windows\system32\spool\DRIVERS\x64\, with the error code it got,
-  for example 0x0000007e (the specified module could not be found). The
-  event records the failed load, not how the DLL got into the driver folder.
+  folder. Microsoft-Windows-PrintService/Admin EID 808
+  (Microsoft-Windows-PrintService) records the plug-in module the spooler
+  tried to load, for example a DLL under C:\Windows\system32\spool\DRIVERS\x64\,
+  with the error code it got, for example 0x0000007e (the specified module
+  could not be found).
 tags: [eid808, mimikatz, cve-2021-34527]
 mitre:
   tactics: [persistence, privilege-escalation]
