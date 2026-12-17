@@ -243,6 +243,7 @@ event-category level groups related events together:
 | `windows/wineventlog` | `capi2` | 70, 81 |
 | `windows/wineventlog` | `certificate-services-client` | 1007 |
 | `windows/wineventlog` | `ntlm` | 8004 |
+| `windows/wineventlog` | `print-service` | 808 |
 | `windows/wineventlog` | `rdp-client` | 1024 |
 | `windows/wineventlog` | `windows-defender` | 1116, 1117, 1121, 1122, 5007 |
 | `windows/wineventlog` | `wmi-activity` | 5861 |

@@ -67,6 +67,7 @@ xml_envelope:
                                TargetProcessId, FilePathLength, FilePath,
                                FileHashLength, FileHash, FqbnLength, Fqbn,
                                TargetLogonId, FullFilePathLength, FullFilePath]
+    UserData.LoadPluginFailed: [PluginDllName, ErrorCode, Context]
 
 timestamp: System.TimeCreated.@SystemTime
 timestamp_format: wineventlog
