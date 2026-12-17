@@ -1,15 +1,16 @@
 type: scenario
 description: |
-  One AWS console identity is signed in twice at once, from different source
-  addresses. Each time the console home page loads, it polls AWS Health for
-  open issues, scheduled changes and account notifications, and Amazon
-  Security Lake records each poll as an OCSF API Activity event (class_uid
-  6003, activity Read): a successful health.amazonaws.com
-  DescribeEventAggregates call by an assumed-role principal signed in
-  through IAM Identity Center, for example from Chrome on macOS. One session
-  loads the page, a second session of the same principal, with its own
-  temporary credentials and source address, loads it, and the first session
-  loads it again, all within a minute.
+  One AWS console identity is active in two sessions at once, from different
+  source addresses. Amazon Security Lake records each call as an OCSF API
+  Activity event (class_uid 6003, activity Read): a successful
+  health.amazonaws.com DescribeEventAggregates call made with console
+  credentials by an assumed-role principal signed in through IAM Identity
+  Center, for example from Chrome on macOS. Each burst is three calls made
+  at the same moment, asking for the last seven days of open issues,
+  scheduled changes and account notifications. One session makes a burst, a
+  second session of the same principal, with its own temporary credentials
+  and source address, makes one, and the first session makes another, all
+  within a minute.
 mitre:
   tactics: [collection]
   techniques: ["T1185"]
@@ -34,7 +35,7 @@ state:
     ip:            gen.ipv4()
     access_key_id: gen.regex(pattern=ASIA[A-Z2-7]{16})
     created:       gen.timestamp(format=millis, offset=-1m)
-  # The first session loads the page on both sides of the second one, and the
+  # The first session calls on both sides of the second one, and the
   # whole span stays under a minute, so a minute or 5-minute boundary falling
   # anywhere inside it still leaves one interval holding both addresses.
   page_loads:

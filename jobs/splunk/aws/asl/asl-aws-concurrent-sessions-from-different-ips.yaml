@@ -5,14 +5,13 @@ detection:
   name: "ESCU - ASL AWS Concurrent Sessions From Different Ips - Rule"
   id: b3424bbe-3204-4469-887b-ec144483a336
 description: |
-  Validates detection of one AWS console identity signed in twice at once
-  from different source addresses, observed through Amazon Security Lake.
-  Two console sessions of the same assumed-role principal, each with its own
-  temporary credentials and source address, load the console home page
-  within a minute, and each page load records three
-  DescribeEventAggregates API Activity events ingested as aws:asl. A benign
-  control models another principal whose single session loads the page
-  twice from one address.
+  Validates detection of one AWS console identity active in two sessions at
+  once from different source addresses, observed through Amazon Security
+  Lake. Two sessions of the same assumed-role principal, each with its own
+  temporary credentials and source address, make successful
+  DescribeEventAggregates calls within a minute, recorded as API Activity
+  events ingested as aws:asl. A benign control models another principal
+  whose single session makes the same calls twice from one address.
 mitre:
   tactics: [collection]
   techniques: [T1185]
@@ -42,7 +41,7 @@ workloads:
       session_name:      ref.session_name
       user_uid:          ref.user_uid
     expectation:
-      summary: "Two console sessions of one principal poll AWS Health from different source addresses within a minute."
+      summary: "Two sessions of one principal call DescribeEventAggregates from different source addresses within a minute."
       expected: alert
       mitre:
         tactics: [collection]
@@ -59,5 +58,5 @@ workloads:
       user_uid:          ref.control_user_uid
       page_loads:        ref.control_page_loads
     expectation:
-      summary: "One console session of another principal polls AWS Health twice from a single source address."
+      summary: "One session of another principal calls DescribeEventAggregates twice from a single source address."
       expected: none
