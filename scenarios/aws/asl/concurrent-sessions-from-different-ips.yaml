@@ -7,10 +7,10 @@ description: |
   credentials by an assumed-role principal signed in through IAM Identity
   Center, for example from Chrome on macOS. Each burst is a few calls made
   together, for example three asking for the last seven days of open
-  issues, scheduled changes and account notifications. One session makes a
-  burst, a second session of the same principal, with its own temporary
-  credentials and source address, makes one, and the first session makes
-  another, all within a minute.
+  issues, scheduled changes and account notifications. For example, one
+  session makes a burst, a second session of the same principal, with its
+  own temporary credentials and source address, makes one, and the first
+  session makes another, all within a minute.
 mitre:
   tactics: [collection]
   techniques: ["T1185"]
