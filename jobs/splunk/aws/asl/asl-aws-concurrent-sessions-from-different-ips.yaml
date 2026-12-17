@@ -11,7 +11,7 @@ description: |
   temporary credentials and source address, make successful
   DescribeEventAggregates calls within a minute, recorded as API Activity
   events ingested as aws:asl. A benign control models another principal
-  whose single session makes the same calls twice from one address.
+  whose single session makes two bursts of the same calls from one address.
 mitre:
   tactics: [collection]
   techniques: [T1185]
@@ -58,5 +58,7 @@ workloads:
       user_uid:          ref.control_user_uid
       page_loads:        ref.control_page_loads
     expectation:
-      summary: "One session of another principal calls DescribeEventAggregates twice from a single source address."
+      summary: "One session of another principal makes two bursts of three DescribeEventAggregates calls from a single source address."
       expected: none
+      correlation:
+        user: ref.control_user_uid
