@@ -242,8 +242,10 @@ event-category level groups related events together:
 | `windows/wineventlog` | `appx-deployment` | 603, 854, 855 |
 | `windows/wineventlog` | `capi2` | 70, 81 |
 | `windows/wineventlog` | `certificate-services-client` | 1007 |
+| `windows/wineventlog` | `iis` | 2282 |
 | `windows/wineventlog` | `ntlm` | 8004 |
 | `windows/wineventlog` | `rdp-client` | 1024 |
+| `windows/wineventlog` | `sql-server` | 15457, 17135 |
 | `windows/wineventlog` | `windows-defender` | 1116, 1117, 1121, 1122, 5007 |
 | `windows/wineventlog` | `wmi-activity` | 5861 |
 
