@@ -1,0 +1,23 @@
+type: job
+name: Windows SQL Server Startup Procedure
+detection:
+  source: escu
+  name: "ESCU - Windows SQL Server Startup Procedure - Rule"
+  id: 7bec7c5c-2262-4adb-ba56-c8028512bc58
+description: |
+  Validates detection of SQL Server launching a startup procedure. Application EID 17135 (MSSQLSERVER) records the Database Engine launching a stored procedure marked to run automatically at startup, for example sp_add_sysadmin. The event records the launch, not what the procedure does.
+
+mitre:
+  tactics: [persistence]
+  techniques: [T1505.001]
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/sql-server/sql-server-startup-procedure-launched
+    bindings:
+      startup_procedure: sp_add_sysadmin
+    expectation:
+      expected: alert
+      summary: "SQL Server launches the startup procedure sp_add_sysadmin"
+      mitre:
+        tactics: [persistence]
+        techniques: [T1505.001]
