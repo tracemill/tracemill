@@ -1,0 +1,39 @@
+type: job
+name: ASL AWS IAM Failure Group Deletion
+detection:
+  source: escu
+  name: "ESCU - ASL AWS IAM Failure Group Deletion - Rule"
+  id: 8d12f268-c567-4557-9813-f8389e235c06
+description: |
+  Validates detection of a failed IAM group deletion observed through Amazon
+  Security Lake: an OCSF Account Change event records an IAM user's
+  iam.amazonaws.com DeleteGroup call with status Failure and an error code,
+  for example AccessDenied, sent from a client user agent,
+  for example aws-cli, rather than an AWS service.
+mitre:
+  tactics: [persistence, privilege-escalation]
+  techniques: [T1098]
+
+state:
+  # Generate the source IP and actor ARN once per run so the emitted event and alert correlation use the same values.
+  src_ip:      gen.ipv4()
+  account_uid: gen.aws_account_id()
+  identity:    gen.aws_identity(type=IAMUser, accountId=ref.account_uid)
+  user_uid:    ref.identity.arn
+
+workloads:
+  - scenario: scenarios/aws/asl/delete-group-failed
+    bindings:
+      src_ip:      ref.src_ip
+      account_uid: ref.account_uid
+      identity:    ref.identity
+      user_uid:    ref.user_uid
+    expectation:
+      summary: "An IAM user's DeleteGroup call fails with AccessDenied, recorded by Amazon Security Lake."
+      expected: alert
+      mitre:
+        tactics: [persistence, privilege-escalation]
+        techniques: [T1098]
+      correlation:
+        src:  ref.src_ip
+        user: ref.user_uid
