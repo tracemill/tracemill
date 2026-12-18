@@ -2,11 +2,11 @@ type: scenario
 description: |
   Certificate-backed Kerberos TGT request for a machine account: a Ticket
   Granting Ticket (EventID 4768, Security channel) is issued to a computer
-  account (TargetUserName ending in '$') and carries a client certificate
-  thumbprint, meaning the ticket was obtained through PKINIT rather than a
-  password. A machine account authenticating with a certificate it should not
-  hold is the tell of an authentication-coercion-to-certificate-services relay:
-  the attacker coerces a host to authenticate, relays it to an enterprise
+  account (TargetUserName ending in '$'), and the event records
+  pre-authentication type 2 and a populated client certificate thumbprint. A
+  machine account authenticating with a certificate it should not hold is the
+  tell of an authentication-coercion-to-certificate-services relay: the
+  attacker coerces a host to authenticate, relays it to an enterprise
   certificate authority to mint a certificate for that machine, then uses the
   certificate to request the machine's TGT. The requesting source address (not
   loopback), the machine account, and the issuing domain controller are the
@@ -33,8 +33,7 @@ state:
   # SID) because the source capture recorded the resolved principal name; kept
   # verbatim for fidelity. Detections key on TargetUserName, not TargetSid.
   target_sid:         "${ref.domain_short_upper}\\${ref.target_machine}"
-  # SHA-1 certificate thumbprint carried on the PKINIT request; presence is the
-  # signal, not the value.
+  # SHA-1 client certificate thumbprint; presence is the signal, not the value.
   cert_thumbprint:    gen.hex(len=40, case=upper)
   # Requesting host address in the IPv4-mapped IPv6 form Windows records; a
   # non-loopback source is what the detection requires.
@@ -87,11 +86,8 @@ steps:
               "#text": "0x0"
             - "@Name": TicketEncryptionType
               "#text": "0x12"
-            # PreAuthType 16 (PA-PK-AS-REQ) = PKINIT / certificate-based pre-auth,
-            # consistent with the certificate thumbprint above. (The source capture
-            # recorded 2 alongside the cert -- an artifact; PKINIT pre-auth is 16.)
             - "@Name": PreAuthType
-              "#text": "16"
+              "#text": "2"
             - "@Name": IpAddress
               "#text": ref.ip_address
             - "@Name": IpPort
