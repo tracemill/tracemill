@@ -1,0 +1,46 @@
+type: job
+name: ASL AWS Network Access Control List Created with All Open Ports
+detection:
+  source: escu
+  name: "ESCU - ASL AWS Network Access Control List Created with All Open Ports - Rule"
+  id: a2625034-c2de-44fc-b45c-7bac9c4a7974
+description: |
+  Validates detection of a network ACL entry that allows all protocols from
+  any IPv4 address, observed through Amazon Security Lake. An OCSF API Activity record
+  (class_uid 6003) ingested at sourcetype aws:asl records a successful
+  CreateNetworkAclEntry call whose request adds an ingress allow entry
+  for protocol -1 (all protocols and ports) from 0.0.0.0/0 to a network ACL,
+  for example acl-08c3b482352197b00.
+mitre:
+  tactics: [defense-impairment]
+  techniques: [T1686.001]
+
+state:
+  # The alert omits the event ID, so these per-run values identify the matching row.
+  src_ip:       gen.ipv4()
+  account_uid:  gen.aws_account_id()
+  sso_role:     gen.regex(pattern="AWSReservedSSO_AdministratorAccess_[0-9a-f]{16}")
+  session_name: gen.email()
+  user_uid:     "arn:aws:sts::${ref.account_uid}:assumed-role/${ref.sso_role}/${ref.session_name}"
+  acl_hex:      gen.hex(len=17, case=lower)
+  acl_id:       "acl-${ref.acl_hex}"
+
+workloads:
+  - scenario: scenarios/aws/asl/create-network-acl-entry-all-open
+    bindings:
+      src_ip:       ref.src_ip
+      account_uid:  ref.account_uid
+      sso_role:     ref.sso_role
+      session_name: ref.session_name
+      user_uid:     ref.user_uid
+      acl_id:       ref.acl_id
+    expectation:
+      summary: "A CreateNetworkAclEntry OCSF API Activity event adding an ingress allow entry for all protocols from 0.0.0.0/0 triggers the detection."
+      expected: alert
+      mitre:
+        tactics: [defense-impairment]
+        techniques: [T1686.001]
+      correlation:
+        src:          ref.src_ip
+        user:         ref.user_uid
+        networkAclId: ref.acl_id
