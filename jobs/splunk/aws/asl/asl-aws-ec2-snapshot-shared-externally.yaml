@@ -1,0 +1,40 @@
+type: job
+name: ASL AWS EC2 Snapshot Shared Externally
+detection:
+  source: escu
+  name: "ESCU - ASL AWS EC2 Snapshot Shared Externally - Rule"
+  id: 00af8f7f-e004-446b-9bba-2732f717ae27
+description: |
+  Validates detection of an EBS snapshot being made public, observed through
+  Amazon Security Lake. The OCSF API Activity record shows a successful
+  ModifySnapshotAttribute call to ec2.amazonaws.com whose request adds a
+  createVolumePermission item for the group "all" on a snapshot.
+mitre:
+  tactics: [exfiltration]
+  techniques: [T1537]
+
+state:
+  # The source IP and caller ARN tie the alert to this run.
+  src_ip:       gen.ipv4()
+  account_uid:  gen.aws_account_id()
+  sso_role:     gen.regex(pattern="AWSReservedSSO_AdministratorAccess_[0-9a-f]{16}")
+  session_name: gen.email()
+  user_uid:     "arn:aws:sts::${ref.account_uid}:assumed-role/${ref.sso_role}/${ref.session_name}"
+
+workloads:
+  - scenario: scenarios/aws/asl/share-snapshot-public-group-all
+    bindings:
+      src_ip:       ref.src_ip
+      account_uid:  ref.account_uid
+      sso_role:     ref.sso_role
+      session_name: ref.session_name
+      user_uid:     ref.user_uid
+    expectation:
+      summary: "A successful ModifySnapshotAttribute call that grants create-volume permission on an EBS snapshot to the group all."
+      expected: alert
+      mitre:
+        tactics: [exfiltration]
+        techniques: [T1537]
+      correlation:
+        src:  ref.src_ip
+        user: ref.user_uid
