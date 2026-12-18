@@ -1,0 +1,41 @@
+type: job
+name: ASL AWS Create Policy Version to allow all resources
+detection:
+  source: escu
+  name: "ESCU - ASL AWS Create Policy Version to allow all resources - Rule"
+  id: 22cc7a62-3884-48c4-82da-592b8199b72f
+description: |
+  Validates detection of an IAM policy that allows every action on every
+  resource, observed through Amazon Security Lake. An OCSF API Activity record
+  ingested as aws:asl records an iam.amazonaws.com CreatePolicy call whose
+  policy document has one Allow statement for Action "*" on Resource "*",
+  made by an assumed-role principal from a console session.
+mitre:
+  tactics: [privilege-escalation, persistence]
+  techniques: [T1078.004]
+
+state:
+  # Share the generated IP and actor ARN between the event and alert correlation.
+  src_ip:       gen.ipv4()
+  account_uid:  gen.aws_account_id()
+  sso_role:     gen.regex(pattern="AWSReservedSSO_AdministratorAccess_[0-9a-f]{16}")
+  session_name: gen.email()
+  user_uid:     "arn:aws:sts::${ref.account_uid}:assumed-role/${ref.sso_role}/${ref.session_name}"
+
+workloads:
+  - scenario: scenarios/aws/asl/create-policy
+    bindings:
+      src_ip:       ref.src_ip
+      account_uid:  ref.account_uid
+      sso_role:     ref.sso_role
+      session_name: ref.session_name
+      user_uid:     ref.user_uid
+    expectation:
+      summary: "A CreatePolicy OCSF API Activity event whose policy allows Action * on Resource * fires the rule."
+      expected: alert
+      mitre:
+        tactics: [privilege-escalation, persistence]
+        techniques: [T1078.004]
+      correlation:
+        src:  ref.src_ip
+        user: ref.user_uid
