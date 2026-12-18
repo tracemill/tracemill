@@ -1,0 +1,51 @@
+type: scenario
+description: |
+  SQL Server sets a configuration option. Application EID 15457 (MSSQLSERVER) records the option name and its old and new configured values, for example xp_cmdshell from 0 to 1, as three unnamed Data elements, followed by a binary payload that names the server and the database the change ran in, for example master.
+tags: [eid15457]
+mitre:
+  tactics: [persistence]
+  techniques: [T1505.001]
+
+state:
+  domain_short:       CORP
+  domain_tld:         local
+  domain_short_lower: fn.lower(ref.domain_short)
+  domain_fqdn:        "${ref.domain_short_lower}.${ref.domain_tld}"
+  computer:           gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  event_record_id:    gen.int(min=10000, max=999999)
+  config_option:      xp_cmdshell
+  old_value:          "0"
+  new_value:          "1"
+  sql_binary:         "613C00000A00000009000000610072002D00770069006E002D0032000000070000006D00610073007400650072000000"
+
+steps:
+  - emit:
+      event_type: windows.wineventlog@v1
+      fields:
+        System:
+          Provider:
+            "@Name": MSSQLSERVER
+          EventID:
+            "@Qualifiers": 16384
+            "#text": 15457
+          Version: 0
+          Level: 4
+          Task: 2
+          Opcode: 0
+          Keywords: "0x80000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format=wineventlog)
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": 0
+            "@ThreadID": 0
+          Channel: Application
+          Computer: ref.computer
+          Security: {}
+        EventData:
+          Data:
+            - ref.config_option
+            - ref.old_value
+            - ref.new_value
+          Binary: ref.sql_binary
