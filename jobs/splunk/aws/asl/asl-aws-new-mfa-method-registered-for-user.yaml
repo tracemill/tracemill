@@ -1,0 +1,41 @@
+type: job
+name: ASL AWS New MFA Method Registered For User
+detection:
+  source: escu
+  name: "ESCU - ASL AWS New MFA Method Registered For User - Rule"
+  id: 33ae0931-2a03-456b-b1d7-b016c5557fbd
+description: |
+  Validates detection of virtual MFA device creation in an AWS account,
+  observed through Amazon Security Lake. A principal, for example an IAM
+  Identity Center session in the AWS console, calls CreateVirtualMFADevice;
+  Security Lake records the call as an OCSF Account Change event ingested at
+  sourcetype aws:asl.
+mitre:
+  tactics: [persistence, credential-access]
+  techniques: [T1556.006]
+
+state:
+  # The source IP and caller ARN tie the alert to this run.
+  src_ip:            gen.ipv4()
+  account_uid:       gen.aws_account_id()
+  sso_role:          gen.regex(pattern="AWSReservedSSO_AdministratorAccess_[0-9a-f]{16}")
+  session_name:      gen.email()
+  user_uid:          "arn:aws:sts::${ref.account_uid}:assumed-role/${ref.sso_role}/${ref.session_name}"
+
+workloads:
+  - scenario: scenarios/aws/asl/create-virtual-mfa-device
+    bindings:
+      src_ip:             ref.src_ip
+      account_uid:        ref.account_uid
+      sso_role:           ref.sso_role
+      session_name:       ref.session_name
+      user_uid:           ref.user_uid
+    expectation:
+      summary: "An alert identifies the creation of a virtual MFA device from an Amazon Security Lake Account Change event."
+      expected: alert
+      mitre:
+        tactics: [persistence, credential-access]
+        techniques: [T1556.006]
+      correlation:
+        src:  ref.src_ip
+        user: ref.user_uid
