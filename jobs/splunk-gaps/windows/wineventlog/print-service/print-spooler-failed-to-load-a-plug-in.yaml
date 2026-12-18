@@ -1,0 +1,35 @@
+type: job
+name: Print Spooler Failed to Load a Plug-in (known gap)
+detection:
+  source: escu
+  name: "ESCU - Print Spooler Failed to Load a Plug-in - Rule"
+  id: 1adc9548-da7c-11eb-8f13-acde48001122
+description: |
+  Validates detection of the print spooler failing to load a plug-in DLL
+  from the printer driver folder: Microsoft-Windows-PrintService/Admin
+  EID 808 records the plug-in module the spooler tried to load,
+  for example a DLL under C:\Windows\system32\spool\DRIVERS\x64\,
+  with the error code it got, for example 0x0000007e.
+
+  Known gap: the rule groups its results by an opcode field and a computer
+  name field that only the classic text rendering of Windows events
+  produces. When collected as XML, an event carries them as Opcode and
+  Computer instead, so the rule drops the event from its results and
+  returns nothing, whatever the event holds. This event also lacks the
+  rendered message text the rule groups by.
+
+mitre:
+  tactics: [persistence, privilege-escalation]
+  techniques: [T1547.012]
+
+workloads:
+  - scenario: scenarios/windows/wineventlog/print-service/print-spooler-plugin-load-failed
+    bindings:
+      plugin_dll_name: "C:\\Windows\\system32\\spool\\DRIVERS\\x64\\3mimispool.dll"
+      error_code:      "0x0000007e"
+    expectation:
+      expected: alert
+      summary: "The print spooler fails to load a plug-in DLL from the printer driver folder (EID 808)"
+      mitre:
+        tactics: [persistence, privilege-escalation]
+        techniques: [T1547.012]
