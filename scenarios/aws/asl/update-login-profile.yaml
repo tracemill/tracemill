@@ -1,0 +1,118 @@
+type: scenario
+description: |
+  A principal signed in through IAM Identity Center successfully updates the
+  console login profile of an IAM user with passwordResetRequired set to
+  false. Amazon Security Lake records an OCSF Account Change event (class_uid
+  3001) for the iam.amazonaws.com UpdateLoginProfile call made from the AWS
+  Management Console: the assumed-role caller, the target user name,
+  for example test, the passwordResetRequired flag, and status Success.
+mitre:
+  tactics: [persistence, privilege-escalation]
+  techniques: [T1136.003]
+
+state:
+  src_ip:           gen.ipv4()
+  account_uid:      gen.aws_account_id()
+  region:           "us-east-1"
+  # Identity Center omits the region segment for us-east-1; bind it to "" there.
+  sso_region_path:  "us-west-2/"
+  sso_role_name:    gen.regex(pattern="AWSReservedSSO_AdministratorAccess_[0-9a-f]{16}")
+  role_principal_id: gen.regex(pattern="AROA[A-Z2-7]{17}")
+  session_name:     gen.email()
+  user_uid:         "arn:aws:sts::${ref.account_uid}:assumed-role/${ref.sso_role_name}/${ref.session_name}"
+  access_key_id:    gen.regex(pattern="ASIA[A-Z2-7]{16}")
+  user_agent:       "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+  target_user:      test
+
+steps:
+  - emit:
+      event_type: aws.asl@v1
+      fields:
+        metadata:
+          uid: gen.uuid()
+          version: "1.1.0"
+          event_code: "AwsApiCall"
+          profiles: ["cloud", "datetime"]
+          product:
+            name: "CloudTrail"
+            vendor_name: "AWS"
+            version: "1.10"
+            feature:
+              name: "Management"
+        cloud:
+          provider: "AWS"
+          region: ref.region
+          account:
+            uid: ref.account_uid
+        api:
+          operation: "UpdateLoginProfile"
+          version: ""
+          service:
+            name: "iam.amazonaws.com"
+          request:
+            uid: gen.uuid()
+            data: "{\"userName\":\"${ref.target_user}\",\"passwordResetRequired\":false}"
+          response:
+            error: ""
+            message: ""
+            data: ""
+        actor:
+          user:
+            uid: ref.user_uid
+            name: ""
+            uid_alt: "${ref.role_principal_id}:${ref.session_name}"
+            type: "AssumedRole"
+            credential_uid: ref.access_key_id
+            account:
+              uid: ref.account_uid
+          session:
+            created_time_dt: gen.timestamp(format=millis, offset=-5m)
+            is_mfa: false
+            issuer: "arn:aws:iam::${ref.account_uid}:role/aws-reserved/sso.amazonaws.com/${ref.sso_region_path}${ref.sso_role_name}"
+          invoked_by: ""
+          idp:
+            name: ""
+        src_endpoint:
+          ip: ref.src_ip
+          domain: ""
+          uid: ""
+        http_request:
+          user_agent: ref.user_agent
+        dst_endpoint:
+          svc_name: ""
+        policy:
+          uid: ""
+        class_uid: 3001
+        class_name: "Account Change"
+        category_uid: 3
+        category_name: "Identity & Access Management"
+        activity_id: 99
+        activity_name: "UpdateLoginProfile"
+        type_uid: 300199
+        type_name: "Account Change: Other"
+        severity_id: 1
+        severity: "Informational"
+        status: "Success"
+        time_dt: gen.timestamp(format=millis)
+        is_mfa: false
+        observables:
+          - name: "src_endpoint.ip"
+            value: ref.src_ip
+            type: "IP Address"
+            type_id: 2
+          - name: "user.name"
+            value: ref.target_user
+            type: "User Name"
+            type_id: 4
+        unmapped:
+          managementEvent: "true"
+          readOnly: "false"
+          recipientAccountId: ref.account_uid
+          sessionCredentialFromConsole: "true"
+          "tlsDetails.tlsVersion": "TLSv1.3"
+          "tlsDetails.cipherSuite": "TLS_AES_128_GCM_SHA256"
+          "tlsDetails.clientProvidedHostHeader": "iam.amazonaws.com"
+          "userIdentity.sessionContext.sessionIssuer.type": "Role"
+          "userIdentity.sessionContext.sessionIssuer.principalId": ref.role_principal_id
+          "userIdentity.sessionContext.sessionIssuer.userName": ref.sso_role_name
+          "userIdentity.sessionContext.sessionIssuer.accountId": ref.account_uid
