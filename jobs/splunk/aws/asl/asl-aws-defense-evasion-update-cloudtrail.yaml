@@ -1,0 +1,41 @@
+type: job
+name: ASL AWS Defense Evasion Update Cloudtrail
+detection:
+  source: escu
+  name: "ESCU - ASL AWS Defense Evasion Update Cloudtrail - Rule"
+  id: f3eb471c-16d0-404d-897c-7653f0a78cba
+description: |
+  Validates detection of a CloudTrail trail's settings being updated, observed
+  through Amazon Security Lake. The OCSF API Activity event, ingested as
+  aws:asl, records a successful UpdateTrail call on a trail, for example test,
+  made by an assumed-role principal, with the trail's resulting configuration
+  in the response.
+mitre:
+  tactics: [defense-impairment]
+  techniques: [T1685.002]
+
+state:
+  # Per-run source and principal values tie the alert row to this workload.
+  src_ip:       gen.ipv4()
+  account_uid:  gen.aws_account_id()
+  sso_role:     gen.regex(pattern="AWSReservedSSO_AdministratorAccess_[0-9a-f]{16}")
+  session_name: gen.email()
+  user_uid:     "arn:aws:sts::${ref.account_uid}:assumed-role/${ref.sso_role}/${ref.session_name}"
+
+workloads:
+  - scenario: scenarios/aws/asl/update-trail
+    bindings:
+      src_ip:       ref.src_ip
+      account_uid:  ref.account_uid
+      sso_role:     ref.sso_role
+      session_name: ref.session_name
+      user_uid:     ref.user_uid
+    expectation:
+      summary: "An UpdateTrail OCSF API Activity event ingested as aws:asl triggers the detection."
+      expected: alert
+      mitre:
+        tactics: [defense-impairment]
+        techniques: [T1685.002]
+      correlation:
+        src:  ref.src_ip
+        user: ref.user_uid
