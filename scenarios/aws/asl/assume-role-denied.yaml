@@ -1,0 +1,108 @@
+type: scenario
+description: |
+  An IAM user tries to assume a role through STS and is refused. Amazon
+  Security Lake records the call as an OCSF Authentication record (class_uid
+  3002, activity Logon) for sts.amazonaws.com AssumeRole with error
+  AccessDenied and an error message naming the caller and the role it tried,
+  for example a role in the caller's own account.
+mitre:
+  tactics: [discovery, credential-access]
+  techniques: [T1069.003, T1110]
+
+state:
+  src_ip:      gen.ipv4()
+  account_uid: gen.aws_account_id()
+  region:      "us-east-1"
+  user_name:   gen.username()
+  identity:    gen.aws_identity(type=IAMUser, userName=ref.user_name, accountId=ref.account_uid)
+  role_uuid:   gen.uuid()
+  role_name:   "AmazonSecurityLake-${ref.role_uuid}"
+  user_agent:  "aws-cli/2.18.17 md/awscrt#0.22.0 ua/2.0 os/macos#24.1.0 md/arch#arm64 lang/python#3.12.7 md/pyimpl#CPython cfg/retry-mode#standard md/installer#source md/prompt#off md/command#sts.assume-role tracemill/1.0"
+
+steps:
+  - emit:
+      event_type: aws.asl@v1
+      fields:
+        metadata:
+          uid: gen.uuid()
+          version: "1.1.0"
+          event_code: "AwsApiCall"
+          profiles: ["cloud", "datetime"]
+          product:
+            name: "CloudTrail"
+            vendor_name: "AWS"
+            version: "1.08"
+            feature:
+              name: "Management"
+        cloud:
+          provider: "AWS"
+          region: ref.region
+          account:
+            uid: ref.account_uid
+        api:
+          operation: "AssumeRole"
+          version: ""
+          service:
+            name: "sts.amazonaws.com"
+          request:
+            uid: gen.uuid()
+            data: ""
+          response:
+            error: "AccessDenied"
+            message: "User: ${ref.identity.arn} is not authorized to perform: sts:AssumeRole on resource: arn:aws:iam::${ref.account_uid}:role/${ref.role_name}"
+            data: ""
+        actor:
+          user:
+            uid: ref.identity.arn
+            name: ref.user_name
+            uid_alt: ref.identity.principalId
+            type: "IAMUser"
+            credential_uid: ref.identity.accessKeyId
+            account:
+              uid: ref.account_uid
+          session:
+            created_time_dt: 0
+            is_mfa: false
+            issuer: ""
+          invoked_by: ""
+          idp:
+            name: ""
+        src_endpoint:
+          ip: ref.src_ip
+          domain: ""
+          uid: ""
+        http_request:
+          user_agent: ref.user_agent
+        dst_endpoint:
+          svc_name: ""
+        policy:
+          uid: ""
+        class_uid: 3002
+        class_name: "Authentication"
+        category_uid: 3
+        category_name: "Identity & Access Management"
+        activity_id: 1
+        activity_name: "Logon"
+        type_uid: 300201
+        type_name: "Authentication: Logon"
+        severity_id: 1
+        severity: "Informational"
+        status: ""
+        time_dt: gen.timestamp(format=millis)
+        is_mfa: false
+        observables:
+          - name: "actor.user.name"
+            value: ref.user_name
+            type: "User Name"
+            type_id: 4
+          - name: "src_endpoint.ip"
+            value: ref.src_ip
+            type: "IP Address"
+            type_id: 2
+        unmapped:
+          managementEvent: "true"
+          readOnly: "true"
+          recipientAccountId: ref.account_uid
+          "tlsDetails.tlsVersion": "TLSv1.3"
+          "tlsDetails.cipherSuite": "TLS_AES_128_GCM_SHA256"
+          "tlsDetails.clientProvidedHostHeader": "sts.${ref.region}.amazonaws.com"
