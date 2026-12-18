@@ -1,0 +1,64 @@
+type: job
+name: ASL AWS Concurrent Sessions From Different Ips
+detection:
+  source: escu
+  name: "ESCU - ASL AWS Concurrent Sessions From Different Ips - Rule"
+  id: b3424bbe-3204-4469-887b-ec144483a336
+description: |
+  Validates detection of one AWS console identity active in two sessions at
+  once from different source addresses, observed through Amazon Security
+  Lake. Two sessions of the same assumed-role principal, each with its own
+  temporary credentials and source address, make successful
+  DescribeEventAggregates calls within a minute, recorded as API Activity
+  events ingested as aws:asl. A benign control models another principal
+  whose single session makes two bursts of the same calls from one address.
+mitre:
+  tactics: [collection]
+  techniques: [T1185]
+
+state:
+  account_uid:          gen.aws_account_id()
+  sso_role:             gen.regex(pattern="AWSReservedSSO_AdministratorAccess_[0-9a-f]{16}")
+  role_principal_id:    gen.regex(pattern=AROA[A-Z2-7]{17})
+  session_name:         gen.email()
+  user_uid:             "arn:aws:sts::${ref.account_uid}:assumed-role/${ref.sso_role}/${ref.session_name}"
+  control_session_name: gen.email()
+  control_user_uid:     "arn:aws:sts::${ref.account_uid}:assumed-role/${ref.sso_role}/${ref.control_session_name}"
+  control_session:
+    ip:            gen.ipv4()
+    access_key_id: gen.regex(pattern=ASIA[A-Z2-7]{16})
+    created:       gen.timestamp(format=millis, offset=-25m)
+  control_page_loads:
+    - ref.control_session
+    - ref.control_session
+
+workloads:
+  - scenario: scenarios/aws/asl/concurrent-sessions-from-different-ips
+    bindings:
+      account_uid:       ref.account_uid
+      sso_role:          ref.sso_role
+      role_principal_id: ref.role_principal_id
+      session_name:      ref.session_name
+      user_uid:          ref.user_uid
+    expectation:
+      summary: "Two sessions of one principal call DescribeEventAggregates from different source addresses within a minute."
+      expected: alert
+      mitre:
+        tactics: [collection]
+        techniques: [T1185]
+      correlation:
+        user: ref.user_uid
+
+  - scenario: scenarios/aws/asl/concurrent-sessions-from-different-ips
+    bindings:
+      account_uid:       ref.account_uid
+      sso_role:          ref.sso_role
+      role_principal_id: ref.role_principal_id
+      session_name:      ref.control_session_name
+      user_uid:          ref.control_user_uid
+      page_loads:        ref.control_page_loads
+    expectation:
+      summary: "One session of another principal makes two bursts of three DescribeEventAggregates calls from a single source address."
+      expected: none
+      correlation:
+        user: ref.control_user_uid
