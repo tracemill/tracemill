@@ -1,0 +1,110 @@
+type: scenario
+description: |
+  An IAM user updates an existing SAML identity provider. An Amazon Security
+  Lake OCSF API Activity record (class_uid 6003, activity Update) records a
+  successful iam.amazonaws.com UpdateSAMLProvider call made from an AWS
+  Management Console session by an IAM user, for example test, against a
+  SAML provider, for example SSO, with the provider's ARN returned in the
+  response.
+mitre:
+  tactics: [persistence, privilege-escalation]
+  techniques: [T1078]
+
+state:
+  src_ip:             gen.ipv4()
+  account_uid:        gen.aws_account_id()
+  region:             "us-east-1"
+  user_agent:         "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+  user_name:          gen.username()
+  identity:           gen.aws_identity(type=IAMUser, userName=ref.user_name, accountId=ref.account_uid)
+  user_uid:           ref.identity.arn
+  # A console session signs calls with temporary (ASIA) credentials, not the
+  # user's long-term access key.
+  console_key:        gen.aws_access_key(type=Temporary, userName=ref.user_name, accountId=ref.account_uid)
+  saml_provider_name: "SSO"
+  saml_provider_arn:  "arn:aws:iam::${ref.account_uid}:saml-provider/${ref.saml_provider_name}"
+
+steps:
+  - emit:
+      event_type: aws.asl@v1
+      fields:
+        metadata:
+          uid: gen.uuid()
+          version: "1.1.0"
+          event_code: "AwsApiCall"
+          profiles: ["cloud", "datetime"]
+          product:
+            name: "CloudTrail"
+            vendor_name: "AWS"
+            version: "1.10"
+            feature:
+              name: "Management"
+        time_dt: gen.timestamp(format=millis)
+        cloud:
+          provider: "AWS"
+          region: ref.region
+          account:
+            uid: ref.account_uid
+        api:
+          operation: "UpdateSAMLProvider"
+          version: ""
+          service:
+            name: "iam.amazonaws.com"
+          request:
+            uid: gen.uuid()
+            data: "data"
+          response:
+            error: ""
+            message: ""
+            data: "{\"sAMLProviderArn\":\"${ref.saml_provider_arn}\"}"
+        dst_endpoint:
+          svc_name: ""
+        actor:
+          user:
+            type: "IAMUser"
+            name: ref.user_name
+            uid_alt: ref.identity.principalId
+            uid: ref.user_uid
+            account:
+              uid: ref.account_uid
+            credential_uid: ref.console_key.accessKeyId
+          session:
+            created_time_dt: gen.timestamp(format=millis, offset=-153s)
+            is_mfa: false
+            issuer: ""
+          invoked_by: ""
+          idp:
+            name: ""
+        http_request:
+          user_agent: ref.user_agent
+        src_endpoint:
+          uid: ""
+          ip: ref.src_ip
+          domain: ""
+        policy:
+          uid: ""
+        severity_id: 1
+        severity: "Informational"
+        activity_name: "Update"
+        activity_id: 3
+        type_uid: 600303
+        type_name: "API Activity: Update"
+        status: "Success"
+        is_mfa: false
+        unmapped:
+          sessionCredentialFromConsole: "true"
+          "tlsDetails.clientProvidedHostHeader": "iam.amazonaws.com"
+          recipientAccountId: ref.account_uid
+          readOnly: "false"
+          "tlsDetails.tlsVersion": "TLSv1.3"
+          managementEvent: "true"
+          "tlsDetails.cipherSuite": "TLS_AES_128_GCM_SHA256"
+        observables:
+          - name: "src_endpoint.ip"
+            value: ref.src_ip
+            type: "IP Address"
+            type_id: 2
+          - name: "actor.user.name"
+            value: ref.user_name
+            type: "User Name"
+            type_id: 4

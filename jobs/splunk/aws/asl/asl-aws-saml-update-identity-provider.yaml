@@ -1,0 +1,39 @@
+type: job
+name: ASL AWS SAML Update identity provider
+detection:
+  source: escu
+  name: "ESCU - ASL AWS SAML Update identity provider - Rule"
+  id: 635c26cc-0fd1-4098-8ec9-824bf9544b11
+description: |
+  Validates detection of a SAML identity provider update observed through
+  Amazon Security Lake OCSF logs. An API Activity record (class_uid 6003)
+  ingested at sourcetype aws:asl records a successful UpdateSAMLProvider
+  call by an IAM user, for example test, from a console session.
+mitre:
+  tactics: [persistence, privilege-escalation]
+  techniques: [T1078]
+
+state:
+  # The job shares the source IP and user ARN with the workload so it can
+  # attribute the alert to this run.
+  src_ip:      gen.ipv4()
+  account_uid: gen.aws_account_id()
+  user_name:   gen.username()
+  user_uid:    "arn:aws:iam::${ref.account_uid}:user/${ref.user_name}"
+
+workloads:
+  - scenario: scenarios/aws/asl/update-saml-provider
+    bindings:
+      src_ip:      ref.src_ip
+      account_uid: ref.account_uid
+      user_name:   ref.user_name
+      user_uid:    ref.user_uid
+    expectation:
+      summary: "An IAM user successfully updates a SAML identity provider from an AWS Management Console session."
+      expected: alert
+      mitre:
+        tactics: [persistence, privilege-escalation]
+        techniques: [T1078]
+      correlation:
+        src:  ref.src_ip
+        user: ref.user_uid
