@@ -1,0 +1,117 @@
+type: scenario
+description: |
+  A principal uploads a container image to a private Amazon ECR repository.
+  Amazon Security Lake records the ECR PutImage API call as an OCSF API
+  Activity record (class_uid 6003, activity Update): the calling IAM user, the
+  repository, for example devsecops/payment-service, the image tag,
+  for example latest, the image manifest in the request, and the image digest
+  the registry returned.
+mitre:
+  tactics: [execution]
+  techniques: [T1204.003]
+
+state:
+  src_ip:          gen.ipv4()
+  account_uid:     gen.aws_account_id()
+  region:          "us-east-1"
+  user_name:       gen.username()
+  identity:        gen.aws_identity(type=IAMUser, userName=ref.user_name, accountId=ref.account_uid)
+  user_uid:        ref.identity.arn
+  session_key:     gen.aws_access_key(type=Temporary, userName=ref.user_name, accountId=ref.account_uid)
+  repository_name: "test"
+  image_tag:       "latest"
+  repository_arn:  "arn:aws:ecr:${ref.region}:${ref.account_uid}:repository/${ref.repository_name}"
+
+steps:
+  - emit:
+      event_type: aws.asl@v1
+      fields:
+        metadata:
+          uid: gen.uuid()
+          version: "1.1.0"
+          event_code: "AwsApiCall"
+          profiles: ["cloud", "datetime"]
+          product:
+            name: "CloudTrail"
+            vendor_name: "AWS"
+            version: "1.08"
+            feature:
+              name: "Management"
+        # The event type requires this object even when the cloud account UID
+        # is absent.
+        cloud:
+          provider: "AWS"
+          region: ref.region
+          account: {}
+        api:
+          operation: "PutImage"
+          version: ""
+          service:
+            name: "ecr.amazonaws.com"
+          request:
+            uid: gen.uuid()
+            data: |-
+              {"registryId":"${ref.account_uid}","repositoryName":"${ref.repository_name}","imageManifest":"{\n   \"schemaVersion\": 2,\n   \"mediaType\": \"application/vnd.docker.distribution.manifest.v2+json\",\n   \"config\": {\n      \"mediaType\": \"application/vnd.docker.container.image.v1+json\",\n      \"size\": 5430,\n      \"digest\": \"sha256:8e4acbfbcf6eeb842a9ddd69629d4a344fce97d7e6c5527f150a41bab50d1530\"\n   },\n   \"layers\": [\n      {\n         \"mediaType\": \"application/vnd.docker.image.rootfs.diff.tar.gzip\",\n         \"size\": 28397107,\n         \"digest\": \"sha256:4be1db8bbbebdd00e047c599d9aa2ee2ac533600bee2ac25a86573e42598d326\"\n      },\n      {\n         \"mediaType\": \"application/vnd.docker.image.rootfs.diff.tar.gzip\",\n         \"size\": 36796559,\n         \"digest\": \"sha256:b79a09858b42e34e66446c2eea1003932517237a42aa05c68812380c32ba93b6\"\n      },\n      {\n         \"mediaType\": \"application/vnd.docker.image.rootfs.diff.tar.gzip\",\n         \"size\": 45950899,\n         \"digest\": \"sha256:a1d81f4fa3e33d37ea46d6452ae65c1f29eeaa00d848c00b11391ae38bc254d1\"\n      },\n      {\n         \"mediaType\": \"application/vnd.docker.image.rootfs.diff.tar.gzip\",\n         \"size\": 183411,\n         \"digest\": \"sha256:841e448bc111568ad0ee2c80afacae34a69efb613ecb100f8f27ef556bbf56c2\"\n      },\n      {\n         \"mediaType\": \"application/vnd.docker.image.rootfs.diff.tar.gzip\",\n         \"size\": 448596,\n         \"digest\": \"sha256:7bc31b6a6c7427be959aa62bab33f6841d4b77e3d0e1d88784096ba4cca0c6eb\"\n      },\n      {\n         \"mediaType\": \"application/vnd.docker.image.rootfs.diff.tar.gzip\",\n         \"size\": 188531,\n         \"digest\": \"sha256:a682817475d8100eb3c2724ce7653ea7c432cb5a1c20d41fe22ef26ca68f2472\"\n      },\n      {\n         \"mediaType\": \"application/vnd.docker.image.rootfs.diff.tar.gzip\",\n         \"size\": 24301058,\n         \"digest\": \"sha256:cb325d0148a22edeacf014611ccc1eda69e3fb12c232159cae8f4e17c044641b\"\n      },\n      {\n         \"mediaType\": \"application/vnd.docker.image.rootfs.diff.tar.gzip\",\n         \"size\": 118311004,\n         \"digest\": \"sha256:3b585873b65b5aa8f997badf95d45922c7933080141ac429609f61ab76bae7d0\"\n      },\n      {\n         \"mediaType\": \"application/vnd.docker.image.rootfs.diff.tar.gzip\",\n         \"size\": 26783843,\n         \"digest\": \"sha256:5dec1b52271ce508c8432f03b4f776fafde12494327c6f4f4080793d7b5a2c7b\"\n      },\n      {\n         \"mediaType\": \"application/vnd.docker.image.rootfs.diff.tar.gzip\",\n         \"size\": 1575,\n         \"digest\": \"sha256:ba2a4a26e6c54dff5827a8cc1293cc6b0fdfcd303641cfc086239632d8817080\"\n      },\n      {\n         \"mediaType\": \"application/vnd.docker.image.rootfs.diff.tar.gzip\",\n         \"size\": 5705433,\n         \"digest\": \"sha256:b6a9e78044250015a4fb6a80d6ba0625df2f63dcea4477bdb8821b48ece55ae3\"\n      },\n      {\n         \"mediaType\": \"application/vnd.docker.image.rootfs.diff.tar.gzip\",\n         \"size\": 4475083,\n         \"digest\": \"sha256:367deb9b63853bdd9a96a23391cd73e7db4e039d32d4f2f4719c58ca7264b1f8\"\n      },\n      {\n         \"mediaType\": \"application/vnd.docker.image.rootfs.diff.tar.gzip\",\n         \"size\": 1374,\n         \"digest\": \"sha256:7ad4300a073eeccebabd293bb47f367c27b8e5f37376ca0d859c04a18d106231\"\n      },\n      {\n         \"mediaType\": \"application/vnd.docker.image.rootfs.diff.tar.gzip\",\n         \"size\": 290123497,\n         \"digest\": \"sha256:c28933c4c3cc96eeac0fe14f1b0e6c93e936272874f5e0ca291d4db20f861f30\"\n      },\n      {\n         \"mediaType\": \"application/vnd.docker.image.rootfs.diff.tar.gzip\",\n         \"size\": 80616264,\n         \"digest\": \"sha256:5eefac394a166ea85e71bef07d4f4de2cbc9980f7be5975e4bad0650d1f5373f\"\n      },\n      {\n         \"mediaType\": \"application/vnd.docker.image.rootfs.diff.tar.gzip\",\n         \"size\": 32,\n         \"digest\": \"sha256:4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1\"\n      },\n      {\n         \"mediaType\": \"application/vnd.docker.image.rootfs.diff.tar.gzip\",\n         \"size\": 164236966,\n         \"digest\": \"sha256:84c810d50c21048443fa1dc1234cbc578d5afd36712d1cc244569d9ee26234bb\"\n      }\n   ]\n}","imageManifestMediaType":"application/vnd.docker.distribution.manifest.v2+json","imageTag":"${ref.image_tag}"}
+          response:
+            error: ""
+            message: ""
+            data: |-
+              {"image":{"registryId":"${ref.account_uid}","repositoryName":"${ref.repository_name}","imageId":{"imageDigest":"sha256:2a25a78d5eafaed89c5e13c6ea3c30c614553725148d88862bb2ff1a529ba56f","imageTag":"${ref.image_tag}"},"imageManifest":"{\n   \"schemaVersion\": 2,\n   \"mediaType\": \"application/vnd.docker.distribution.manifest.v2+json\",\n   \"config\": {\n      \"mediaType\": \"application/vnd.docker.container.image.v1+json\",\n      \"size\": 5430,\n      \"digest\": \"sha256:8e4acbfbcf6eeb842a9ddd69629d4a344fce97d7e6c5527f150a41bab50d1530\"\n   },\n   \"layers\": [\n      {\n         \"mediaType\": \"application/vnd.docker.image.rootfs.diff.tar.gzip\",\n         \"size\": 28397107,\n         \"digest\": \"sha256:4be1db8bbbebdd00e047c599d9aa2ee2ac533600bee2ac25a86573e42598d326\"\n      },\n      {\n         \"mediaType\": \"application/vnd.docker.image.rootfs.diff.tar.gzip\",\n         \"size\": 36796559,\n         \"digest\": \"sha256:b79a09858b42e34e66446c2eea1003932517237a42aa05c68812380c32ba93b6\"\n      },\n      {\n         \"mediaType\": \"application/vnd.docker.image.rootfs.diff.tar.gzip\",\n         \"size\": 45950899,\n         \"digest\": \"sha256:a1d81f4fa3e33d37ea46d6452ae65c1f29eeaa00d848c00b11391ae38bc254d1\"\n      },\n      {\n         \"mediaType\": \"application/vnd.docker.image.rootfs.diff.tar.gzip\",\n         \"size\": 183411,\n         \"digest\": \"sha256:841e448bc111568ad0ee2c80afacae34a69efb613ecb100f8f27ef556bbf56c2\"\n      },\n      {\n         \"mediaType\": \"application/vnd.docker.image.rootfs.diff.tar.gzip\",\n         \"size\": 448596,\n         \"digest\": \"sha256:7bc31b6a6c7427be959aa62bab33f6841d4b77e3d0e1d88784096ba4cca0c6eb\"\n      },\n      {\n         \"mediaType\": \"application/vnd.docker.image.rootfs.diff.tar.gzip\",\n         \"size\": 188531,\n         \"digest\": \"sha256:a682817475d8100eb3c2724ce7653ea7c432cb5a1c20d41fe22ef26ca68f2472\"\n      },\n      {\n         \"mediaType\": \"application/vnd.docker.image.rootfs.diff.tar.gzip\",\n         \"size\": 24301058,\n         \"digest\": \"sha256:cb325d0148a22edeacf014611ccc1eda69e3fb12c232159cae8f4e17c044641b\"\n      },\n      {\n         \"mediaType\": \"application/vnd.docker.image.rootfs.diff.tar.gzip\",\n         \"size\": 118311004,\n         \"digest\": \"sha256:3b585873b65b5aa8f997badf95d45922c7933080141ac429609f61ab76bae7d0\"\n      },\n      {\n         \"mediaType\": \"application/vnd.docker.image.rootfs.diff.tar.gzip\",\n         \"size\": 26783843,\n         \"digest\": \"sha256:5dec1b52271ce508c8432f03b4f776fafde12494327c6f4f4080793d7b5a2c7b\"\n      },\n      {\n         \"mediaType\": \"application/vnd.docker.image.rootfs.diff.tar.gzip\",\n         \"size\": 1575,\n         \"digest\": \"sha256:ba2a4a26e6c54dff5827a8cc1293cc6b0fdfcd303641cfc086239632d8817080\"\n      },\n      {\n         \"mediaType\": \"application/vnd.docker.image.rootfs.diff.tar.gzip\",\n         \"size\": 5705433,\n         \"digest\": \"sha256:b6a9e78044250015a4fb6a80d6ba0625df2f63dcea4477bdb8821b48ece55ae3\"\n      },\n      {\n         \"mediaType\": \"application/vnd.docker.image.rootfs.diff.tar.gzip\",\n         \"size\": 4475083,\n         \"digest\": \"sha256:367deb9b63853bdd9a96a23391cd73e7db4e039d32d4f2f4719c58ca7264b1f8\"\n      },\n      {\n         \"mediaType\": \"application/vnd.docker.image.rootfs.diff.tar.gzip\",\n         \"size\": 1374,\n         \"digest\": \"sha256:7ad4300a073eeccebabd293bb47f367c27b8e5f37376ca0d859c04a18d106231\"\n      },\n      {\n         \"mediaType\": \"application/vnd.docker.image.rootfs.diff.tar.gzip\",\n         \"size\": 290123497,\n         \"digest\": \"sha256:c28933c4c3cc96eeac0fe14f1b0e6c93e936272874f5e0ca291d4db20f861f30\"\n      },\n      {\n         \"mediaType\": \"application/vnd.docker.image.rootfs.diff.tar.gzip\",\n         \"size\": 80616264,\n         \"digest\": \"sha256:5eefac394a166ea85e71bef07d4f4de2cbc9980f7be5975e4bad0650d1f5373f\"\n      },\n      {\n         \"mediaType\": \"application/vnd.docker.image.rootfs.diff.tar.gzip\",\n         \"size\": 32,\n         \"digest\": \"sha256:4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1\"\n      },\n      {\n         \"mediaType\": \"application/vnd.docker.image.rootfs.diff.tar.gzip\",\n         \"size\": 164236966,\n         \"digest\": \"sha256:84c810d50c21048443fa1dc1234cbc578d5afd36712d1cc244569d9ee26234bb\"\n      }\n   ]\n}","imageManifestMediaType":"application/vnd.docker.distribution.manifest.v2+json"}}
+        actor:
+          user:
+            uid: ref.user_uid
+            name: ref.user_name
+            uid_alt: ref.identity.principalId
+            type: "IAMUser"
+            credential_uid: ref.session_key.accessKeyId
+            account:
+              uid: ref.account_uid
+          session:
+            created_time_dt: gen.timestamp(format=millis, offset=-8m)
+            is_mfa: false
+            issuer: ""
+          invoked_by: "ecr.amazonaws.com"
+          idp:
+            name: ""
+        src_endpoint:
+          ip: ref.src_ip
+          domain: "ecr.amazonaws.com"
+          uid: ""
+        http_request:
+          user_agent: "ecr.amazonaws.com"
+        dst_endpoint:
+          svc_name: ""
+        policy:
+          uid: ""
+        activity_id: 3
+        activity_name: "Update"
+        type_uid: 600303
+        type_name: "API Activity: Update"
+        severity_id: 1
+        severity: "Informational"
+        status: "Success"
+        time_dt: gen.timestamp(format=millis)
+        is_mfa: false
+        observables:
+          - name: "src_endpoint.domain"
+            value: "ecr.amazonaws.com"
+            type: "Hostname"
+            type_id: 1
+          - name: "actor.user.name"
+            value: ref.user_name
+            type: "User Name"
+            type_id: 4
+          - name: "resources[].uid"
+            value: ref.repository_arn
+            type: "Resource UID"
+            type_id: 10
+        resources:
+          - uid: ref.repository_arn
+            type: ""
+            owner:
+              account:
+                uid: ref.account_uid
+        unmapped:
+          recipientAccountId: ref.account_uid
+          readOnly: "false"
+          managementEvent: "true"
