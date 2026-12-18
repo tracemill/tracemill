@@ -1,0 +1,41 @@
+type: job
+name: ASL AWS Disable Bucket Versioning
+detection:
+  source: escu
+  name: "ESCU - ASL AWS Disable Bucket Versioning - Rule"
+  id: f32598bb-fa5f-4afd-8ab3-0263cc28efbc
+description: |
+  Validates detection of S3 bucket versioning being suspended, observed through
+  Amazon Security Lake. The OCSF API Activity record shows a successful
+  PutBucketVersioning call to s3.amazonaws.com whose request sets
+  VersioningConfiguration.Status to Suspended on a bucket,
+  for example testagasfasfa.
+mitre:
+  tactics: [impact]
+  techniques: [T1490]
+
+state:
+  # The source IP and caller ARN tie the alert to this run.
+  src_ip:       gen.ipv4()
+  account_uid:  gen.aws_account_id()
+  sso_role:     gen.regex(pattern="AWSReservedSSO_AdministratorAccess_[0-9a-f]{16}")
+  session_name: gen.email()
+  user_uid:     "arn:aws:sts::${ref.account_uid}:assumed-role/${ref.sso_role}/${ref.session_name}"
+
+workloads:
+  - scenario: scenarios/aws/asl/suspend-bucket-versioning
+    bindings:
+      src_ip:       ref.src_ip
+      account_uid:  ref.account_uid
+      sso_role:     ref.sso_role
+      session_name: ref.session_name
+      user_uid:     ref.user_uid
+    expectation:
+      summary: "A successful PutBucketVersioning call that suspends versioning on an S3 bucket."
+      expected: alert
+      mitre:
+        tactics: [impact]
+        techniques: [T1490]
+      correlation:
+        src:  ref.src_ip
+        user: ref.user_uid

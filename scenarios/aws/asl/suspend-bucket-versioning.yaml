@@ -1,0 +1,129 @@
+type: scenario
+description: |
+  A principal suspends versioning on an S3 bucket. Amazon Security Lake records
+  the call as an OCSF API Activity record (class_uid 6003, activity Update): a
+  PutBucketVersioning call to s3.amazonaws.com whose request sets
+  VersioningConfiguration.Status to Suspended on a bucket,
+  for example testagasfasfa, and which succeeds.
+mitre:
+  tactics: [impact]
+  techniques: [T1490]
+
+state:
+  src_ip:            gen.ipv4()
+  account_uid:       gen.aws_account_id()
+  region:            "us-east-1"
+  user_agent:        "[Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]"
+  sso_role:          gen.regex(pattern="AWSReservedSSO_AdministratorAccess_[0-9a-f]{16}")
+  session_name:      gen.email()
+  role_principal_id: gen.regex(pattern=AROA[A-Z2-7]{17})
+  access_key_id:     gen.regex(pattern=ASIA[A-Z2-7]{16})
+  user_uid:          "arn:aws:sts::${ref.account_uid}:assumed-role/${ref.sso_role}/${ref.session_name}"
+  bucket_name:       testagasfasfa
+  bucket_arn:        "arn:aws:s3:::${ref.bucket_name}"
+  bucket_host:       "s3.${ref.region}.amazonaws.com"
+  request_id:        gen.regex(pattern=[A-Z0-9]{16})
+  amz_id2_bytes:     gen.hex(len=112, case=lower)
+  amz_id2_suffix:    ""
+  # x-amz-id-2 is the Base64 of 56 raw bytes; prefix_hex supplies them.
+  amz_id2:           fn.base64(ref.amz_id2_suffix, prefix_hex=ref.amz_id2_bytes)
+
+steps:
+  - emit:
+      event_type: aws.asl@v1
+      fields:
+        metadata:
+          uid: gen.uuid()
+          version: "1.1.0"
+          event_code: "AwsApiCall"
+          profiles: ["cloud", "datetime"]
+          product:
+            name: "CloudTrail"
+            vendor_name: "AWS"
+            version: "1.11"
+            feature:
+              name: "Management"
+        cloud:
+          provider: "AWS"
+          region: ref.region
+          account:
+            uid: ref.account_uid
+        api:
+          operation: "PutBucketVersioning"
+          version: ""
+          service:
+            name: "s3.amazonaws.com"
+          request:
+            uid: ref.request_id
+            data: "{\"bucketName\":\"${ref.bucket_name}\",\"Host\":\"${ref.bucket_host}\",\"versioning\":\"\",\"VersioningConfiguration\":{\"Status\":\"Suspended\",\"xmlns\":\"http://s3.amazonaws.com/doc/2006-03-01/\"}}"
+          response:
+            error: ""
+            message: ""
+            data: ""
+        actor:
+          user:
+            uid: ref.user_uid
+            name: ""
+            uid_alt: "${ref.role_principal_id}:${ref.session_name}"
+            type: "AssumedRole"
+            credential_uid: ref.access_key_id
+            account:
+              uid: ref.account_uid
+          session:
+            created_time_dt: gen.timestamp(format=millis, offset=-3m)
+            is_mfa: false
+            issuer: 'arn:aws:iam::${ref.account_uid}:role/aws-reserved/sso.amazonaws.com/us-west-2/${ref.sso_role}'
+          invoked_by: ""
+          idp:
+            name: ""
+        src_endpoint:
+          ip: ref.src_ip
+          domain: ""
+          uid: ""
+        http_request:
+          user_agent: ref.user_agent
+        dst_endpoint:
+          svc_name: ""
+        policy:
+          uid: ""
+        activity_id: 3
+        activity_name: "Update"
+        type_uid: 600303
+        type_name: "API Activity: Update"
+        severity_id: 1
+        severity: "Informational"
+        status: "Success"
+        time_dt: gen.timestamp(format=millis)
+        is_mfa: false
+        observables:
+          - name: "src_endpoint.ip"
+            value: ref.src_ip
+            type: "IP Address"
+            type_id: 2
+          - name: "resources[].uid"
+            value: ref.bucket_arn
+            type: "Resource UID"
+            type_id: 10
+        resources:
+          - uid: ref.bucket_arn
+            type: "AWS::S3::Bucket"
+            owner:
+              account:
+                uid: ref.account_uid
+        unmapped:
+          "additionalEventData.AuthenticationMethod": "AuthHeader"
+          "additionalEventData.CipherSuite": "TLS_CHACHA20_POLY1305_SHA256"
+          "additionalEventData.SignatureVersion": "SigV4"
+          "additionalEventData.bytesTransferredIn": "125"
+          "additionalEventData.bytesTransferredOut": "0"
+          "additionalEventData.x-amz-id-2": ref.amz_id2
+          managementEvent: "true"
+          readOnly: "false"
+          recipientAccountId: ref.account_uid
+          "tlsDetails.cipherSuite": "TLS_CHACHA20_POLY1305_SHA256"
+          "tlsDetails.clientProvidedHostHeader": ref.bucket_host
+          "tlsDetails.tlsVersion": "TLSv1.3"
+          "userIdentity.sessionContext.sessionIssuer.accountId": ref.account_uid
+          "userIdentity.sessionContext.sessionIssuer.principalId": ref.role_principal_id
+          "userIdentity.sessionContext.sessionIssuer.type": "Role"
+          "userIdentity.sessionContext.sessionIssuer.userName": ref.sso_role
