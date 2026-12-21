@@ -1,0 +1,135 @@
+type: scenario
+description: |
+  A user denies an Okta Verify push notification sent for a sign-in. The Okta
+  System Log records a user.authentication.auth_via_mfa entry with outcome
+  FAILURE and reason INVALID_CREDENTIALS, with OKTA_VERIFY_PUSH as the factor,
+  OV_RESPONSE_DENY as the push response and the user's Okta Verify
+  authenticator enrollment as a target. The client is the Okta Verify app on
+  the user's phone, for example on iOS, answering the factor verification
+  request for the user, for example targetUser@example.com, from an IP
+  address with its geolocation, for example New York, United States.
+mitre:
+  tactics: [credential-access]
+  techniques: [T1621]
+state:
+  user_id: gen.regex(pattern="00u[0-9A-Za-z]{17}")
+  user_login: "targetUser@example.com"
+  user_display_name: "Target User"
+  factor_id: gen.regex(pattern="opf[0-9A-Za-z]{17}")
+  enrollment_id: gen.regex(pattern="pfd[0-9A-Za-z]{17}")
+  src_ip: gen.ipv4(cidr=68.173.20.0/24)
+  user_agent: "B7F62B65BN.com.okta.mobile/9.10.0 OktaDeviceSDK/0.0.1 iOS/16.3.1 Apple/iPhone15,2 91E89F7A-6598-4D4E-BAEC-2C1F902600BF"
+  user_agent_os: iOS
+  user_agent_browser: UNKNOWN
+  city: "New York"
+  region_state: "New York"
+  country: "United States"
+  postal_code: "10022"
+  geo_lat: 40.75856
+  geo_lon: -73.96787
+  as_number: 12271
+  as_org: "twc internal spectrum"
+  isp: "charter communications inc"
+  as_domain: "rr.com"
+  session_id: gen.regex(pattern="idx[0-9A-Za-z_-]{22}")
+  request_id: gen.hex(len=32, case=lower)
+  transaction_ref: gen.regex(pattern="ft[0-9A-Za-z_-]{32}")
+  verify_uri: "/api/v1/authn/factors/${ref.factor_id}/transactions/${ref.transaction_ref}/verify"
+  challenge_time: gen.timestamp(offset=-2s, format="2006-01-02T15:04:05.000Z")
+  step_delay: "2s"
+  step_jitter: 0.25
+steps:
+  - emit:
+      event_type: okta.system.log@v1
+      fields:
+        actor:
+          id: ref.user_id
+          type: User
+          alternateId: ref.user_login
+          displayName: ref.user_display_name
+          detailEntry: null
+        client:
+          userAgent:
+            rawUserAgent: ref.user_agent
+            os: ref.user_agent_os
+            browser: ref.user_agent_browser
+          zone: "null"
+          device: Mobile
+          id: null
+          ipAddress: ref.src_ip
+          geographicalContext:
+            city: ref.city
+            state: ref.region_state
+            country: ref.country
+            postalCode: ref.postal_code
+            geolocation:
+              lat: ref.geo_lat
+              lon: ref.geo_lon
+        device: null
+        authenticationContext:
+          authenticationProvider: FACTOR_PROVIDER
+          credentialProvider: OKTA_CREDENTIAL_PROVIDER
+          credentialType: null
+          issuer: null
+          interface: null
+          authenticationStep: 0
+          externalSessionId: ref.session_id
+        displayMessage: "Authentication of user via MFA"
+        eventType: user.authentication.auth_via_mfa
+        outcome:
+          result: FAILURE
+          reason: INVALID_CREDENTIALS
+        securityContext:
+          asNumber: ref.as_number
+          asOrg: ref.as_org
+          isp: ref.isp
+          domain: ref.as_domain
+          isProxy: false
+        severity: INFO
+        debugContext:
+          debugData:
+            authnRequestId: gen.hex(len=32, case=lower)
+            pushOnlyResponseType: OV_RESPONSE_DENY
+            requestId: ref.request_id
+            authenticatorMethodChallengeTime: ref.challenge_time
+            requestUri: ref.verify_uri
+            threatSuspected: "false"
+            factor: OKTA_VERIFY_PUSH
+            factorIntent: AUTHENTICATION
+            pushWithNumberChallengeResponseType: OV_WITH_CHALLENGE_RESPONSE_NOT_APPLICABLE
+            url: "${ref.verify_uri}?"
+        legacyEventType: core.user.factor.attempt_fail
+        transaction:
+          type: WEB
+          id: ref.request_id
+          detail: {}
+        uuid: gen.regex(pattern="[0-9a-f]{8}-[0-9a-f]{4}-11f[0-9a-f]-[89ab][0-9a-f]{3}-[0-9a-f]{12}")
+        version: "0"
+        request:
+          ipChain:
+            - ip: ref.src_ip
+              geographicalContext:
+                city: ref.city
+                state: ref.region_state
+                country: ref.country
+                postalCode: ref.postal_code
+                geolocation:
+                  lat: ref.geo_lat
+                  lon: ref.geo_lon
+              version: V4
+              source: null
+        target:
+          - id: ref.user_id
+            type: User
+            alternateId: ref.user_login
+            displayName: ref.user_display_name
+            detailEntry: null
+          - id: ref.enrollment_id
+            type: AuthenticatorEnrollment
+            alternateId: unknown
+            displayName: "Okta Verify"
+            detailEntry:
+              methodTypeUsed: "Get a push notification"
+  - wait:
+      duration: ref.step_delay
+      jitter_pct: ref.step_jitter
