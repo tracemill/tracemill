@@ -1,0 +1,55 @@
+type: job
+name: Cisco Duo Policy Deny Access
+detection:
+  source: escu
+  name: "ESCU - Cisco Duo Policy Deny Access - Rule"
+  id: abf39464-ed43-4d69-a56c-02750032a3fb
+description: |
+  Validates detection of a Duo policy that denies access to the users it
+  applies to. The Duo administrator log records a policy_create entry for a
+  new policy, or a policy_update entry for an existing one, for example
+  Finance Users, whose settings set auth_status to Deny access.
+mitre:
+  tactics: [credential-access, defense-evasion, persistence]
+  techniques: ["T1556"]
+state:
+  api_host_id: gen.hex(len=8, case=lower)
+  api_host: "api-${ref.api_host_id}.duosecurity.com"
+  admin_name: "Admin User"
+  admin_handle: fn.lower(gen.username())
+  admin_email: "${ref.admin_handle}@example.com"
+  created_policy_name: gen.regex(pattern="Finance Users [0-9]{6}")
+  updated_policy_name: gen.regex(pattern="Sales Team [0-9]{6}")
+workloads:
+  - scenario: scenarios/cisco/duo-administrator/policy/policy-created-denying-access
+    bindings:
+      api_host: ref.api_host
+      admin_name: ref.admin_name
+      admin_email: ref.admin_email
+      policy_name: ref.created_policy_name
+    expectation:
+      expected: alert
+      summary: "An administrator creates a Duo policy that denies access"
+      mitre:
+        tactics: [credential-access, defense-evasion, persistence]
+        techniques: ["T1556"]
+      correlation:
+        action: policy_create
+        user: ref.created_policy_name
+        admin_email: ref.admin_email
+  - scenario: scenarios/cisco/duo-administrator/policy/policy-updated-to-deny-access
+    bindings:
+      api_host: ref.api_host
+      admin_name: ref.admin_name
+      admin_email: ref.admin_email
+      policy_name: ref.updated_policy_name
+    expectation:
+      expected: alert
+      summary: "An administrator changes an existing Duo policy to deny access"
+      mitre:
+        tactics: [credential-access, defense-evasion, persistence]
+        techniques: ["T1556"]
+      correlation:
+        action: policy_update
+        user: ref.updated_policy_name
+        admin_email: ref.admin_email
