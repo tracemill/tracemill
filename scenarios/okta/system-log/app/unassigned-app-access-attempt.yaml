@@ -1,0 +1,116 @@
+type: scenario
+description: |
+  A user tries to open an Okta application that is not assigned to them.
+  The Okta System Log records a failed app.generic.unauth_app_access_attempt
+  at WARN severity, "User attempted unauthorized access to app", naming the
+  user, for example user@example.com, the application instance, for example
+  the Okta Dashboard, and the source IP address with its geolocation, for
+  example Oakland, California. The request it records comes from a browser,
+  for example Chrome on macOS, for Okta's end-user error page with the error
+  description "The resource owner or authorization server denied the
+  request."
+mitre:
+  tactics: [discovery]
+  techniques: [T1087.004]
+state:
+  user_id: gen.regex(pattern=00u[0-9A-Za-z]{17})
+  user_login: "user@example.com"
+  user_display: "Example User"
+  app_id: gen.regex(pattern=0oa[0-9A-Za-z]{17})
+  app_name: "Okta Dashboard"
+  request_id: gen.hex(len=32, case=lower)
+  dt_hash: gen.hex(len=64, case=lower)
+  src_ip: gen.ipv4(cidr=23.93.170.0/24)
+  user_agent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  user_agent_os: "Mac OS 13.4.0 (Ventura)"
+  user_agent_browser: "CHROME"
+  city: "Oakland"
+  region_state: "California"
+  country: "United States"
+  postal_code: "94602"
+  lat: 37.8043
+  lon: -122.2156
+  as_number: 46375
+  as_org: "sonic.net  llc"
+  isp: "sonic telecom llc"
+  network_domain: "sonic.net"
+steps:
+  - emit:
+      event_type: okta.system.log@v1
+      fields:
+        actor:
+          id: ref.user_id
+          type: User
+          alternateId: ref.user_login
+          displayName: ref.user_display
+          detailEntry: null
+        client:
+          userAgent:
+            rawUserAgent: ref.user_agent
+            os: ref.user_agent_os
+            browser: ref.user_agent_browser
+          zone: "null"
+          device: Computer
+          id: null
+          ipAddress: ref.src_ip
+          geographicalContext:
+            city: ref.city
+            state: ref.region_state
+            country: ref.country
+            postalCode: ref.postal_code
+            geolocation:
+              lat: ref.lat
+              lon: ref.lon
+        device: null
+        authenticationContext:
+          authenticationProvider: null
+          credentialProvider: null
+          credentialType: null
+          issuer: null
+          interface: null
+          authenticationStep: 0
+          externalSessionId: null
+        displayMessage: "User attempted unauthorized access to app"
+        eventType: app.generic.unauth_app_access_attempt
+        outcome:
+          result: FAILURE
+          reason: null
+        securityContext:
+          asNumber: ref.as_number
+          asOrg: ref.as_org
+          isp: ref.isp
+          domain: ref.network_domain
+          isProxy: false
+        severity: WARN
+        debugContext:
+          debugData:
+            requestId: ref.request_id
+            dtHash: ref.dt_hash
+            requestUri: "/error/enduser-error-page"
+            url: "/error/enduser-error-page?error_description=The+resource+owner+or+authorization+server+denied+the+request."
+        legacyEventType: app.generic.unauth_app_access_attempt
+        transaction:
+          type: WEB
+          id: ref.request_id
+          detail: {}
+        uuid: gen.uuid()
+        version: "0"
+        request:
+          ipChain:
+            - ip: ref.src_ip
+              geographicalContext:
+                city: ref.city
+                state: ref.region_state
+                country: ref.country
+                postalCode: ref.postal_code
+                geolocation:
+                  lat: ref.lat
+                  lon: ref.lon
+              version: V4
+              source: null
+        target:
+          - id: ref.app_id
+            type: AppInstance
+            alternateId: ref.app_name
+            displayName: ref.app_name
+            detailEntry: null
