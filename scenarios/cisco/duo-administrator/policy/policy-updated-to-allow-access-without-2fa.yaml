@@ -1,0 +1,29 @@
+type: scenario
+description: |
+  A Duo administrator changes an existing policy so that the users it applies
+  to sign in without two-factor authentication. The administrator log records
+  a policy_update entry, labelled Modified policy, for a policy named, for
+  example, Legacy Applications, whose changed settings set auth_status to
+  Allow access without 2FA. The entry names the administrator who made the
+  change, with their display name and email address, for example Admin User
+  and adminUser@example.com.
+mitre:
+  tactics: [credential-access, defense-evasion, persistence]
+  techniques: ["T1556"]
+state:
+  api_host_id: gen.hex(len=8, case=lower)
+  api_host: "api-${ref.api_host_id}.duosecurity.com"
+  admin_name: "Admin User"
+  admin_email: "adminUser@example.com"
+  policy_name: "Legacy Applications"
+  policy_details: '{"admin_email": "${ref.admin_email}", "auth_status": "Allow access without 2FA"}'
+steps:
+  - emit:
+      event_type: cisco.duo.administrator@v1
+      fields:
+        action: policy_update
+        description: ref.policy_details
+        object: ref.policy_name
+        username: ref.admin_name
+        host: ref.api_host
+        actionlabel: "Modified policy"
