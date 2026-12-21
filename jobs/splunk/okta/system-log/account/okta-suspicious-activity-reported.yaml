@@ -1,0 +1,36 @@
+type: job
+name: Okta Suspicious Activity Reported
+detection:
+  source: escu
+  name: "ESCU - Okta Suspicious Activity Reported - Rule"
+  id: bfc840f5-c9c6-454c-aa13-b46fd0bf1e79
+description: |
+  Validates detection of a user reporting Okta account activity as
+  suspicious. The Okta System Log records a
+  user.account.report_suspicious_activity_by_enduser event in which the user
+  reports the activity named in an Okta notification email, for example an
+  MFA reset notification, with the reporting client's IP address and
+  location. The user submits the report from a browser, for example Chrome on
+  macOS.
+mitre:
+  tactics: [defense-evasion, persistence, privilege-escalation, initial-access]
+  techniques: [T1078.001]
+state:
+  user_name: fn.lower(gen.username())
+  user_login: "${ref.user_name}@example.com"
+  src_ip: gen.ipv4(cidr=72.229.28.0/24)
+workloads:
+  - scenario: scenarios/okta/system-log/account/user-reports-suspicious-activity
+    bindings:
+      user_login: ref.user_login
+      src_ip: ref.src_ip
+    expectation:
+      expected: alert
+      summary: "A user reports an Okta MFA reset notification as suspicious activity"
+      mitre:
+        tactics: [defense-evasion, persistence, privilege-escalation, initial-access]
+        techniques: [T1078]
+      correlation:
+        # The add-on's CIM evals: user <- actor.alternateId, src <- client.ipAddress.
+        user: ref.user_login
+        src: ref.src_ip
