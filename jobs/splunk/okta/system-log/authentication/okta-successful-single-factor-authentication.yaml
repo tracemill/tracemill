@@ -1,0 +1,75 @@
+type: job
+name: Okta Successful Single Factor Authentication
+detection:
+  source: escu
+  name: "ESCU - Okta Successful Single Factor Authentication - Rule"
+  id: 98f6ad4f-4325-4096-9d69-45dc8e638e82
+description: |
+  Validates detection of a successful Okta sign-in that verifies a password
+  and no other authenticator. The Okta System Log records a successful
+  user.authentication.verify whose only verified authenticator is the
+  password, within a browser sign-in to the Okta Dashboard allowed by a 1FA
+  sign-on policy rule, and a successful user.authentication.auth_via_mfa
+  whose factor is PASSWORD_AS_FACTOR, for a user, for example
+  user@example.com.
+
+  A benign control models a different user approving an Okta Verify push
+  notification, recorded as a successful user.authentication.auth_via_mfa
+  whose authenticator enrollment is Okta Verify.
+mitre:
+  tactics: [defense-evasion, persistence, privilege-escalation, initial-access, resource-development, credential-access]
+  techniques: [T1078.004, T1586.003, T1621]
+state:
+  attack_user_name: gen.regex(pattern=[a-z]{7}[0-9]{3})
+  attack_user_login: "${ref.attack_user_name}@example.com"
+  attack_user_id: gen.regex(pattern=00u[0-9A-Za-z]{17})
+  attack_password_enrollment_id: gen.regex(pattern=lae[0-9A-Za-z]{17})
+  attack_device_fingerprint: gen.hex(len=32, case=lower)
+  signin_src_ip: gen.ipv4(cidr=23.93.16.0/24)
+  password_factor_src_ip: gen.ipv4(cidr=23.93.168.0/24)
+  control_user_name: gen.regex(pattern=[a-z]{7}[0-9]{3})
+  control_user_login: "${ref.control_user_name}@example.com"
+  control_src_ip: gen.ipv4(cidr=23.93.210.0/24)
+workloads:
+  - scenario: scenarios/okta/system-log/authentication/password-only-sign-in
+    bindings:
+      user_login: ref.attack_user_login
+      user_id: ref.attack_user_id
+      password_enrollment_id: ref.attack_password_enrollment_id
+      device_fingerprint: ref.attack_device_fingerprint
+      src_ip: ref.signin_src_ip
+    expectation:
+      expected: alert
+      summary: "A user signs in to the Okta Dashboard with a password and no second factor"
+      mitre:
+        tactics: [initial-access, persistence, privilege-escalation, defense-evasion]
+        techniques: [T1078.004]
+      correlation:
+        user: ref.attack_user_login
+        src_ip: ref.signin_src_ip
+  - scenario: scenarios/okta/system-log/authentication/password-as-factor-authentication
+    bindings:
+      user_login: ref.attack_user_login
+      user_id: ref.attack_user_id
+      password_enrollment_id: ref.attack_password_enrollment_id
+      device_fingerprint: ref.attack_device_fingerprint
+      src_ip: ref.password_factor_src_ip
+    expectation:
+      expected: alert
+      summary: "A user authenticates with a password as the authentication factor"
+      mitre:
+        tactics: [initial-access, persistence, privilege-escalation, defense-evasion]
+        techniques: [T1078.004]
+      correlation:
+        user: ref.attack_user_login
+        src_ip: ref.password_factor_src_ip
+  - scenario: scenarios/okta/system-log/authentication/okta-verify-push-approved
+    bindings:
+      user_login: ref.control_user_login
+      src_ip: ref.control_src_ip
+    expectation:
+      expected: none
+      summary: "A different user approves an Okta Verify push notification"
+      correlation:
+        user: ref.control_user_login
+        src_ip: ref.control_src_ip
