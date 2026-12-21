@@ -1,0 +1,29 @@
+type: scenario
+description: |
+  A Duo administrator changes a policy so that users signing in from
+  countries the policy does not list are allowed in without two-factor
+  authentication. The administrator log records a policy_update ("Modified
+  policy") of a policy, for example policy-1a2b3c4d, whose changed settings set
+  user_locations_default_action, the action for countries not listed in the
+  policy, to "Allow access without 2FA". The entry names the administrator and
+  their email address.
+mitre:
+  tactics: [credential-access, defense-evasion, persistence]
+  techniques: ["T1556"]
+state:
+  api_host_id: gen.hex(len=8, case=lower)
+  api_host: "api-${ref.api_host_id}.duosecurity.com"
+  admin_name: "Test Test"
+  admin_email: "test@test.com"
+  policy_name: gen.regex(pattern="policy-[0-9a-f]{8}")
+  update_details: '{"user_locations_default_action": "Allow access without 2FA", "admin_email": "${ref.admin_email}"}'
+steps:
+  - emit:
+      event_type: cisco.duo.administrator@v1
+      fields:
+        action: policy_update
+        description: ref.update_details
+        object: ref.policy_name
+        username: ref.admin_name
+        host: ref.api_host
+        actionlabel: "Modified policy"

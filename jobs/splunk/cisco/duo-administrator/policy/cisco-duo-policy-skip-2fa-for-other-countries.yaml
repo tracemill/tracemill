@@ -1,0 +1,35 @@
+type: job
+name: Cisco Duo Policy Skip 2FA for Other Countries
+detection:
+  source: escu
+  name: "ESCU - Cisco Duo Policy Skip 2FA for Other Countries - Rule"
+  id: ab59d5ee-8694-4832-a332-cefcf66a9057
+description: |
+  Validates detection of a Duo policy change that lets users in countries the
+  policy does not list sign in without two-factor authentication. The Duo
+  administrator log records a policy_update of a policy, for example
+  policy-1a2b3c4d, that sets user_locations_default_action to "Allow access
+  without 2FA".
+mitre:
+  tactics: [credential-access, defense-evasion, persistence]
+  techniques: ["T1556"]
+state:
+  api_host_id: gen.hex(len=8, case=lower)
+  api_host: "api-${ref.api_host_id}.duosecurity.com"
+  policy_name: gen.regex(pattern="policy-[0-9a-f]{8}")
+  admin_handle: fn.lower(gen.username())
+  admin_email: "${ref.admin_handle}@example.com"
+workloads:
+  - scenario: scenarios/cisco/duo-administrator/policy/other-countries-allowed-without-2fa
+    bindings:
+      api_host: ref.api_host
+      policy_name: ref.policy_name
+      admin_email: ref.admin_email
+    expectation:
+      expected: alert
+      summary: "An administrator changes a Duo policy to allow users in unlisted countries to sign in without 2FA"
+      mitre:
+        tactics: [credential-access, defense-evasion, persistence]
+        techniques: ["T1556"]
+      correlation:
+        user: ref.policy_name
