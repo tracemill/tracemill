@@ -1,0 +1,71 @@
+type: job
+name: Okta New Device Enrolled on Account
+detection:
+  source: escu
+  name: "ESCU - Okta New Device Enrolled on Account - Rule"
+  id: bb27cbce-d4de-432c-932f-2e206e9130fb
+description: |
+  Validates detection of a new device being enrolled on an Okta user's
+  account. The Okta System Log records a successful device.enrollment.create
+  event, "Enroll new device", with the enrolling user, the client app, for
+  example Okta Verify on an Android phone or the Okta Mobile app on an
+  iPhone, and the new device as the target.
+mitre:
+  tactics: [persistence, privilege-escalation]
+  techniques: [T1098.005]
+
+state:
+  android_user:  fn.lower(gen.username())
+  android_login: "${ref.android_user}@example.com"
+  android_ip:    gen.ipv4(cidr=23.93.210.0/24)
+  ios_user:      fn.lower(gen.username())
+  ios_login:     "${ref.ios_user}@example.com"
+  ios_ip:        gen.ipv4(cidr=72.229.28.0/24)
+  ios_lat:       40.763
+  ios_lon:       -73.9926
+  ios_as_number: 12271
+
+workloads:
+  - scenario: scenarios/okta/system-log/device/device-enrolled
+    bindings:
+      actor_user:  ref.android_user
+      actor_login: ref.android_login
+      src_ip:      ref.android_ip
+    expectation:
+      expected: alert
+      summary: "A user enrolls an Android phone with the Okta Verify app"
+      mitre:
+        tactics: [persistence, privilege-escalation]
+        techniques: [T1098.005]
+      correlation:
+        user: ref.android_login
+        src:  ref.android_ip
+  - scenario: scenarios/okta/system-log/device/device-enrolled
+    start_after: 5s
+    bindings:
+      actor_user:         ref.ios_user
+      actor_login:        ref.ios_login
+      src_ip:             ref.ios_ip
+      user_agent:         "B7F62B65BN.com.okta.mobile/9.8.0 OktaDeviceSDK/0.0.1 iOS/16.3.1 Apple/iPhone15,2 91E89F7A-6598-4D4E-BAEC-2C1F902600BF"
+      client_os:          iOS
+      city:               "New York"
+      region_state:       "New York"
+      postal_code:        "10036"
+      lat:                ref.ios_lat
+      lon:                ref.ios_lon
+      as_number:          ref.ios_as_number
+      as_org:             "twc internal spectrum"
+      isp:                "charter communications inc"
+      as_domain:          "rr.com"
+      device_name:        myIphone
+      device_os_version:  "16.3.1"
+      device_os_platform: IOS
+    expectation:
+      expected: alert
+      summary: "A user enrolls an iPhone with the Okta Mobile app"
+      mitre:
+        tactics: [persistence, privilege-escalation]
+        techniques: [T1098.005]
+      correlation:
+        user: ref.ios_login
+        src:  ref.ios_ip
