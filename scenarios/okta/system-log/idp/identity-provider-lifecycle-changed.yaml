@@ -1,0 +1,127 @@
+type: scenario
+description: |
+  An Okta administrator changes the lifecycle of an identity provider in the
+  org. The Okta System Log records a system.idp.lifecycle event for the
+  operation, for example system.idp.lifecycle.create, "Create an Identity
+  Provider", with the administrator as the actor, the identity provider as
+  the target, by its ID and name, for example Google IDP, the identity
+  provider's protocol, OpenID Connect, the API request that made the change,
+  and the client's IP address, user agent and location. Once active and
+  selected by a routing rule, an identity provider can sign users in to the
+  org on the strength of its own authentication.
+mitre:
+  tactics: [credential-access, defense-evasion, persistence]
+  techniques: [T1556]
+
+state:
+  org_domain:          example.com
+  actor_id:            gen.regex(pattern="00u[0-9A-Za-z]{17}")
+  actor_user:          fn.lower(gen.username())
+  actor_login:         "${ref.actor_user}@${ref.org_domain}"
+  actor_name:          "Admin User"
+  idp_id:              gen.regex(pattern="0oa[0-9A-Za-z]{17}")
+  idp_name:            "Google IDP"
+  lifecycle_action:    create
+  display_message:     "Create an Identity Provider"
+  request_uri:         /api/v1/idps
+  request_url:         "/api/v1/idps?"
+  src_ip:              gen.ipv4(cidr=23.93.213.0/24)
+  user_agent:          "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36"
+  client_os:           "Mac OS X"
+  client_browser:      CHROME
+  city:                Oakland
+  region_state:        California
+  country:             "United States"
+  postal_code:         "94619"
+  lat:                 37.7833
+  lon:                 -122.1864
+  as_number:           46375
+  as_org:              "sonic.net  llc"
+  isp:                 "sonic telecom llc"
+  as_domain:           "sonic.net"
+  session_id:          gen.regex(pattern="102[0-9A-Za-z]{22}")
+  request_id:          gen.hex(len=32, case=lower)
+  dt_hash:             gen.hex(len=64, case=lower)
+  event_uuid:          gen.regex(pattern="[0-9a-f]{8}-[0-9a-f]{4}-1[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}")
+
+steps:
+  - emit:
+      event_type: okta.system.log@v1
+      fields:
+        actor:
+          id: ref.actor_id
+          type: User
+          alternateId: ref.actor_login
+          displayName: ref.actor_name
+          detailEntry: null
+        client:
+          userAgent:
+            rawUserAgent: ref.user_agent
+            os: ref.client_os
+            browser: ref.client_browser
+          zone: "null"
+          device: Computer
+          id: null
+          ipAddress: ref.src_ip
+          geographicalContext:
+            city: ref.city
+            state: ref.region_state
+            country: ref.country
+            postalCode: ref.postal_code
+            geolocation:
+              lat: ref.lat
+              lon: ref.lon
+        device: null
+        authenticationContext:
+          authenticationProvider: null
+          credentialProvider: null
+          credentialType: null
+          issuer: null
+          interface: null
+          authenticationStep: 0
+          externalSessionId: ref.session_id
+        displayMessage: ref.display_message
+        eventType: "system.idp.lifecycle.${ref.lifecycle_action}"
+        outcome:
+          result: SUCCESS
+          reason: null
+        securityContext:
+          asNumber: ref.as_number
+          asOrg: ref.as_org
+          isp: ref.isp
+          domain: ref.as_domain
+          isProxy: false
+        severity: INFO
+        debugContext:
+          debugData:
+            protocol: OIDC
+            requestId: ref.request_id
+            dtHash: ref.dt_hash
+            requestUri: ref.request_uri
+            url: ref.request_url
+        legacyEventType: null
+        transaction:
+          type: WEB
+          id: ref.request_id
+          detail: {}
+        uuid: ref.event_uuid
+        version: "0"
+        request:
+          ipChain:
+            - ip: ref.src_ip
+              geographicalContext:
+                city: ref.city
+                state: ref.region_state
+                country: ref.country
+                postalCode: ref.postal_code
+                geolocation:
+                  lat: ref.lat
+                  lon: ref.lon
+              version: V4
+              source: null
+        target:
+          - id: ref.idp_id
+            type: IdentityProvider
+            alternateId: google_idp
+            displayName: ref.idp_name
+            detailEntry: null
