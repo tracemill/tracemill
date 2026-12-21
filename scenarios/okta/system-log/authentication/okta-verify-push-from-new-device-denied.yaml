@@ -1,0 +1,329 @@
+type: scenario
+description: |
+  A request from an unfamiliar browser sends an Okta Verify push, and the
+  user denies it on their phone. The Okta System Log records two
+  system.push.send_factor_verify_push entries, one for each of the user's
+  Okta Verify devices, for example an iPhone and an Android phone, sent for a
+  browser-initiated request, for example from Chrome on Windows, from an IP
+  address with its geolocation, for example Bengaluru, India, whose behavior
+  evaluation is New Device=POSITIVE and New IP=POSITIVE. A few seconds later
+  in the same Okta session it records a user.authentication.auth_via_mfa
+  entry with outcome FAILURE and reason INVALID_CREDENTIALS, with
+  OKTA_VERIFY_PUSH as the factor and OV_RESPONSE_DENY as the push response,
+  sent by the Okta Verify app on the user's phone from a different IP
+  address, for example in Hyderabad, India. The user is, for example,
+  user@example.com, and the factor intent names the flow the push belongs
+  to, for example UNLOCK_ACCOUNT for an account unlock.
+mitre:
+  tactics: [credential-access]
+  techniques: [T1621]
+state:
+  user_id: gen.regex(pattern="00u[0-9A-Za-z]{17}")
+  user_login: "user@example.com"
+  user_display_name: "Example User"
+  session_id: gen.regex(pattern="[0-9A-Za-z_-]{25}")
+  authn_request_id: gen.hex(len=32, case=lower)
+  push_request_id: gen.hex(len=32, case=lower)
+  response_request_id: gen.hex(len=32, case=lower)
+  trace_id: gen.uuid()
+  dt_hash: gen.hex(len=64, case=lower)
+  okta_verify_authenticator_id: gen.regex(pattern="aut[0-9A-Za-z]{17}")
+  okta_verify_enrollment_id: gen.regex(pattern="pfd[0-9A-Za-z]{17}")
+  push_transaction_id: gen.regex(pattern="ft[0-9A-Za-z]{32}")
+  factor_intent: UNLOCK_ACCOUNT
+  challenge_time: gen.timestamp(offset=60ms, format="2006-01-02T15:04:05.000Z")
+  response_delay: "3300ms"
+  source_ip: gen.ipv4(cidr=106.51.150.0/24)
+  source_user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
+  source_os: "Windows 10"
+  source_browser: CHROME
+  source_city: Bengaluru
+  source_state: Karnataka
+  source_country: India
+  source_postal_code: "562130"
+  source_geo_lat: 12.9634
+  source_geo_lon: 77.5855
+  source_as_number: 24309
+  source_as_org: actfibernet
+  source_isp: "atria convergence technologies"
+  source_as_domain: actcorp.in
+  responder_ip: gen.ipv4(cidr=106.200.164.0/24)
+  responder_user_agent: "useragent.com.okta.mobile/9.8.0 OktaDeviceSDK/0.0.1 iOS/18.0 Apple/XX,5 9AFB6476-A87A-486E-BCE7-6447EC46CFE0"
+  responder_os: iOS
+  responder_browser: UNKNOWN
+  responder_city: Hyderabad
+  responder_state: Telangana
+  responder_country: India
+  responder_postal_code: "500055"
+  responder_geo_lat: 17.3724
+  responder_geo_lon: 78.4378
+  responder_as_number: 45609
+  responder_as_org: "bharti airtel ltd."
+  responder_isp: "bharti airtel ltd"
+steps:
+  - emit:
+      event_type: okta.system.log@v1
+      fields:
+        actor:
+          id: ref.user_id
+          type: User
+          alternateId: ref.user_login
+          displayName: ref.user_display_name
+          detailEntry: null
+        client:
+          userAgent:
+            rawUserAgent: ref.source_user_agent
+            os: ref.source_os
+            browser: ref.source_browser
+          zone: "null"
+          device: Computer
+          id: null
+          ipAddress: ref.source_ip
+          geographicalContext:
+            city: ref.source_city
+            state: ref.source_state
+            country: ref.source_country
+            postalCode: ref.source_postal_code
+            geolocation:
+              lat: ref.source_geo_lat
+              lon: ref.source_geo_lon
+        device: null
+        authenticationContext:
+          authenticationProvider: null
+          credentialProvider: null
+          credentialType: null
+          issuer: null
+          interface: null
+          authenticationStep: 0
+          rootSessionId: ref.session_id
+          externalSessionId: ref.session_id
+        displayMessage: "A push was sent to a user for verification"
+        eventType: system.push.send_factor_verify_push
+        outcome:
+          result: SUCCESS
+          reason: null
+        securityContext:
+          asNumber: ref.source_as_number
+          asOrg: ref.source_as_org
+          isp: ref.source_isp
+          domain: ref.source_as_domain
+          isProxy: false
+        severity: INFO
+        debugContext:
+          debugData:
+            deviceCategory: SmartPhone_Android
+            authnRequestId: ref.authn_request_id
+            behaviors: "{New Geo-Location=POSITIVE, New Device=POSITIVE, New IP=POSITIVE, New State=POSITIVE, New Country=NEGATIVE, Velocity=NEGATIVE, New City=NEGATIVE}"
+            requestId: ref.push_request_id
+            dtHash: ref.dt_hash
+            risk: "{reasons=Anomalous Device, level=MEDIUM}"
+            devicePlatform: ANDROID
+            requestUri: /idp/idx/challenge
+            threatSuspected: "false"
+            url: "/idp/idx/challenge?"
+        legacyEventType: null
+        transaction:
+          type: WEB
+          id: ref.push_request_id
+          detail: {}
+        uuid: gen.regex(pattern="[0-9a-f]{8}-[0-9a-f]{4}-11f[0-9a-f]-[89ab][0-9a-f]{3}-[0-9a-f]{12}")
+        version: "0"
+        request:
+          ipChain:
+            - ip: ref.source_ip
+              geographicalContext:
+                city: ref.source_city
+                state: ref.source_state
+                country: ref.source_country
+                postalCode: ref.source_postal_code
+                geolocation:
+                  lat: ref.source_geo_lat
+                  lon: ref.source_geo_lon
+              version: V4
+              source: null
+        target:
+          - id: ref.user_id
+            type: User
+            alternateId: ref.user_login
+            displayName: ref.user_display_name
+            detailEntry: null
+  - emit:
+      event_type: okta.system.log@v1
+      fields:
+        actor:
+          id: ref.user_id
+          type: User
+          alternateId: ref.user_login
+          displayName: ref.user_display_name
+          detailEntry: null
+        client:
+          userAgent:
+            rawUserAgent: ref.source_user_agent
+            os: ref.source_os
+            browser: ref.source_browser
+          zone: "null"
+          device: Computer
+          id: null
+          ipAddress: ref.source_ip
+          geographicalContext:
+            city: ref.source_city
+            state: ref.source_state
+            country: ref.source_country
+            postalCode: ref.source_postal_code
+            geolocation:
+              lat: ref.source_geo_lat
+              lon: ref.source_geo_lon
+        device: null
+        authenticationContext:
+          authenticationProvider: null
+          credentialProvider: null
+          credentialType: null
+          issuer: null
+          interface: null
+          authenticationStep: 0
+          rootSessionId: ref.session_id
+          externalSessionId: ref.session_id
+        displayMessage: "A push was sent to a user for verification"
+        eventType: system.push.send_factor_verify_push
+        outcome:
+          result: SUCCESS
+          reason: null
+        securityContext:
+          asNumber: ref.source_as_number
+          asOrg: ref.source_as_org
+          isp: ref.source_isp
+          domain: ref.source_as_domain
+          isProxy: false
+        severity: INFO
+        debugContext:
+          debugData:
+            deviceCategory: SmartPhone_IPhone
+            authnRequestId: ref.authn_request_id
+            behaviors: "{New Geo-Location=POSITIVE, New Device=POSITIVE, New IP=POSITIVE, New State=POSITIVE, New Country=NEGATIVE, Velocity=NEGATIVE, New City=NEGATIVE}"
+            requestId: ref.push_request_id
+            dtHash: ref.dt_hash
+            risk: "{reasons=Anomalous Device, level=MEDIUM}"
+            devicePlatform: IOS
+            requestUri: /idp/idx/challenge
+            threatSuspected: "false"
+            url: "/idp/idx/challenge?"
+        legacyEventType: null
+        transaction:
+          type: WEB
+          id: ref.push_request_id
+          detail: {}
+        uuid: gen.regex(pattern="[0-9a-f]{8}-[0-9a-f]{4}-11f[0-9a-f]-[89ab][0-9a-f]{3}-[0-9a-f]{12}")
+        version: "0"
+        request:
+          ipChain:
+            - ip: ref.source_ip
+              geographicalContext:
+                city: ref.source_city
+                state: ref.source_state
+                country: ref.source_country
+                postalCode: ref.source_postal_code
+                geolocation:
+                  lat: ref.source_geo_lat
+                  lon: ref.source_geo_lon
+              version: V4
+              source: null
+        target:
+          - id: ref.user_id
+            type: User
+            alternateId: ref.user_login
+            displayName: ref.user_display_name
+            detailEntry: null
+  - wait:
+      duration: ref.response_delay
+  - emit:
+      event_type: okta.system.log@v1
+      fields:
+        actor:
+          id: ref.user_id
+          type: User
+          alternateId: ref.user_login
+          displayName: ref.user_display_name
+          detailEntry: null
+        client:
+          userAgent:
+            rawUserAgent: ref.responder_user_agent
+            os: ref.responder_os
+            browser: ref.responder_browser
+          zone: "null"
+          device: Mobile
+          id: null
+          ipAddress: ref.responder_ip
+          geographicalContext:
+            city: ref.responder_city
+            state: ref.responder_state
+            country: ref.responder_country
+            postalCode: ref.responder_postal_code
+            geolocation:
+              lat: ref.responder_geo_lat
+              lon: ref.responder_geo_lon
+        device: null
+        authenticationContext:
+          authenticationProvider: FACTOR_PROVIDER
+          credentialProvider: OKTA_CREDENTIAL_PROVIDER
+          credentialType: null
+          issuer: null
+          interface: null
+          authenticationStep: 0
+          rootSessionId: ref.session_id
+          externalSessionId: ref.session_id
+        displayMessage: "Authentication of user via MFA"
+        eventType: user.authentication.auth_via_mfa
+        outcome:
+          result: FAILURE
+          reason: INVALID_CREDENTIALS
+        securityContext:
+          asNumber: ref.responder_as_number
+          asOrg: ref.responder_as_org
+          isp: ref.responder_isp
+          domain: null
+          isProxy: false
+        severity: INFO
+        debugContext:
+          debugData:
+            traceId: ref.trace_id
+            authnRequestId: ref.authn_request_id
+            pushOnlyResponseType: OV_RESPONSE_DENY
+            requestId: ref.response_request_id
+            authenticatorMethodChallengeTime: ref.challenge_time
+            requestUri: "/idp/authenticators/${ref.okta_verify_authenticator_id}/transactions/${ref.push_transaction_id}/verify"
+            factor: OKTA_VERIFY_PUSH
+            factorIntent: ref.factor_intent
+            pushWithNumberChallengeResponseType: OV_WITH_CHALLENGE_RESPONSE_NOT_APPLICABLE
+            url: "/idp/authenticators/${ref.okta_verify_authenticator_id}/transactions/${ref.push_transaction_id}/verify?"
+        legacyEventType: core.user.factor.attempt_fail
+        transaction:
+          type: WEB
+          id: ref.response_request_id
+          detail: {}
+        uuid: gen.regex(pattern="[0-9a-f]{8}-[0-9a-f]{4}-11f[0-9a-f]-[89ab][0-9a-f]{3}-[0-9a-f]{12}")
+        version: "0"
+        request:
+          ipChain:
+            - ip: ref.responder_ip
+              geographicalContext:
+                city: ref.responder_city
+                state: ref.responder_state
+                country: ref.responder_country
+                postalCode: ref.responder_postal_code
+                geolocation:
+                  lat: ref.responder_geo_lat
+                  lon: ref.responder_geo_lon
+              version: V4
+              source: null
+        target:
+          - id: ref.user_id
+            type: User
+            alternateId: ref.user_login
+            displayName: ref.user_display_name
+            detailEntry: null
+          - id: ref.okta_verify_enrollment_id
+            type: AuthenticatorEnrollment
+            alternateId: unknown
+            displayName: "Okta Verify"
+            detailEntry:
+              methodTypeUsed: "Get a push notification"
