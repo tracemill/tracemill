@@ -1,0 +1,37 @@
+type: job
+name: Cisco Duo Bulk Policy Deletion
+detection:
+  source: escu
+  name: "ESCU - Cisco Duo Bulk Policy Deletion - Rule"
+  id: 983be012-e408-4cb0-b87f-6756bb5f7047
+description: |
+  Validates detection of a Duo administrator deleting more than three
+  policies in a single bulk action. The Duo administrator log records a
+  policy_bulk_delete entry whose description lists four deleted policies, for
+  example test2 through test5, together with the administrator's email
+  address.
+mitre:
+  tactics: [credential-access, defense-evasion, persistence]
+  techniques: ["T1556"]
+state:
+  api_host_id: gen.hex(len=8, case=lower)
+  api_host: "api-${ref.api_host_id}.duosecurity.com"
+  admin_name: "Test Test"
+  admin_email: gen.email()
+workloads:
+  - scenario: scenarios/cisco/duo-administrator/policy/policies-bulk-deleted
+    bindings:
+      api_host: ref.api_host
+      admin_name: ref.admin_name
+      admin_email: ref.admin_email
+    expectation:
+      expected: alert
+      # The rule's stats drops the entry's timestamp; the per-run email
+      # survives it as admin_email.
+      correlation:
+        user: ref.admin_name
+        admin_email: ref.admin_email
+      summary: "An administrator deletes four Duo policies in one bulk action"
+      mitre:
+        tactics: [credential-access, defense-evasion, persistence]
+        techniques: ["T1556"]
