@@ -1,0 +1,47 @@
+type: scenario
+description: |
+  A Duo administrator creates a policy that lets listed networks sign in
+  without two-factor authentication, then edits that network list. The
+  administrator log records a policy_create ("Added policy") for a policy, for
+  example policy-1a2b3c4d, whose settings set networks_allow, the networks
+  allowed access without 2FA, to two addresses, for example 1.2.3.4 and
+  2.3.4.5, leave the require-2FA and block lists empty and set the default for
+  other networks to "No action". A few seconds later it records a
+  policy_update ("Modified policy") of the same policy that sets networks_allow
+  to one of those addresses. Each entry names the administrator and their
+  email address.
+mitre:
+  tactics: [credential-access, defense-evasion, persistence]
+  techniques: ["T1556"]
+state:
+  api_host_id: gen.hex(len=8, case=lower)
+  api_host: "api-${ref.api_host_id}.duosecurity.com"
+  admin_name: "Test Test"
+  admin_email: "test@test.com"
+  policy_name: gen.regex(pattern="policy-[0-9a-f]{8}")
+  create_networks_allow: "1.2.3.4,2.3.4.5"
+  update_networks_allow: "1.2.3.4"
+  update_delay: 8s
+  create_details: '{"networks_allow": "${ref.create_networks_allow}", "networks_2fa": "", "networks_block": "", "networks_default_action": "No action", "networks_enroll_policy": "allow", "name": "${ref.policy_name}", "pretty_trusted_devices": "", "admin_email": "${ref.admin_email}"}'
+  update_details: '{"networks_allow": "${ref.update_networks_allow}", "admin_email": "${ref.admin_email}"}'
+steps:
+  - emit:
+      event_type: cisco.duo.administrator@v1
+      fields:
+        action: policy_create
+        description: ref.create_details
+        object: ref.policy_name
+        username: ref.admin_name
+        host: ref.api_host
+        actionlabel: "Added policy"
+  - wait:
+      duration: ref.update_delay
+  - emit:
+      event_type: cisco.duo.administrator@v1
+      fields:
+        action: policy_update
+        description: ref.update_details
+        object: ref.policy_name
+        username: ref.admin_name
+        host: ref.api_host
+        actionlabel: "Modified policy"

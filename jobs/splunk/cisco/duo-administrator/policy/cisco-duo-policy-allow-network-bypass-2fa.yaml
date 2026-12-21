@@ -1,0 +1,35 @@
+type: job
+name: Cisco Duo Policy Allow Network Bypass 2FA
+detection:
+  source: escu
+  name: "ESCU - Cisco Duo Policy Allow Network Bypass 2FA - Rule"
+  id: 2593f641-6192-4f3d-b96c-2bd1c706215f
+description: |
+  Validates detection of a Duo policy that lets listed networks sign in
+  without two-factor authentication. The Duo administrator log records a
+  policy_create that sets networks_allow to two addresses, for example 1.2.3.4
+  and 2.3.4.5, and then a policy_update of the same policy that sets
+  networks_allow to one of them.
+mitre:
+  tactics: [credential-access, defense-evasion, persistence]
+  techniques: ["T1556"]
+state:
+  api_host_id: gen.hex(len=8, case=lower)
+  api_host: "api-${ref.api_host_id}.duosecurity.com"
+  policy_name: gen.regex(pattern="policy-[0-9a-f]{8}")
+  admin_handle: fn.lower(gen.username())
+  admin_email: "${ref.admin_handle}@example.com"
+workloads:
+  - scenario: scenarios/cisco/duo-administrator/policy/network-allowed-without-2fa
+    bindings:
+      api_host: ref.api_host
+      policy_name: ref.policy_name
+      admin_email: ref.admin_email
+    expectation:
+      expected: alert
+      summary: "An administrator creates and then edits a Duo policy that allows listed networks to sign in without 2FA"
+      mitre:
+        tactics: [credential-access, defense-evasion, persistence]
+        techniques: ["T1556"]
+      correlation:
+        user: ref.policy_name
