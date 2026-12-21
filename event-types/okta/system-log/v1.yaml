@@ -1,0 +1,246 @@
+type: event-type
+id: okta.system.log
+version: v1
+full_name: Okta System Log Event
+
+timestamp: published
+timestamp_format: "2006-01-02T15:04:05.000Z"
+correlation: [uuid]
+
+splunk:
+  source: "Okta"
+  sourcetype: "OktaIM2:log"
+
+# One Okta System Log LogEvent per record, as returned by GET /api/v1/logs and
+# written by the Splunk Add-on for Okta Identity Cloud's `logs` input:
+#   https://developer.okta.com/docs/reference/api/system-log/#logevent-object
+#
+# --- Collector ----------------------------------------------------------------
+# The add-on serializes each API item unchanged (`json.dumps(item)`: no wrapper,
+# no added keys, API key order) and sets `_time` from `published`. The input's
+# own source is `okta_identity_cloud://<input name>`; nothing at search time is
+# keyed on source, so this event type uses `Okta`, the source the ESCU test
+# datasets are indexed with. Field extraction (`KV_MODE = json`), the CIM
+# evals and the tags that place events in the Authentication and Change data
+# models are all keyed on the sourcetype.
+#
+# --- Null, not absence --------------------------------------------------------
+# The API returns inapplicable members as JSON null rather than omitting them:
+# `device`, `actor.detailEntry`, `client.id`, `authenticationContext.issuer`,
+# `outcome.reason` on success, `request.ipChain[].source`, and `target` itself
+# on events without a target (e.g. security.threat.detected). Scenarios
+# reproduce those nulls. `client.zone` is commonly the string "null", not JSON
+# null.
+schema:
+  $schema: https://json-schema.org/draft/2020-12/schema
+  type: object
+  required:
+    - uuid
+    - published
+    - eventType
+    - version
+    - severity
+    - actor
+    - outcome
+  properties:
+    actor:
+      type: object
+      description: The entity that performed the action.
+      properties:
+        id:
+          type: string
+          description: "Okta ID of the actor (e.g. 00uffks4r9kkYNxpj5d7)."
+        type:
+          type: string
+          description: "Kind of actor (e.g. User, PublicClientApp, SystemPrincipal, IP address)."
+        alternateId:
+          type: [string, "null"]
+          description: "Alternate identifier, usually the login (e.g. user15@example.com)."
+        displayName:
+          type: [string, "null"]
+        detailEntry:
+          type: [object, "null"]
+          additionalProperties: true
+      additionalProperties: true
+    client:
+      type: [object, "null"]
+      description: The client that requested the action.
+      properties:
+        userAgent:
+          type: [object, "null"]
+          properties:
+            rawUserAgent:
+              type: [string, "null"]
+            os:
+              type: [string, "null"]
+              description: "Operating system parsed from the user agent (e.g. Mac OS X)."
+            browser:
+              type: [string, "null"]
+              description: "Browser parsed from the user agent (e.g. CHROME, UNKNOWN)."
+          additionalProperties: true
+        zone:
+          type: [string, "null"]
+          description: Network zone name; the string "null" when no zone matched.
+        device:
+          type: [string, "null"]
+          description: "Device class (e.g. Computer, Mobile, Unknown)."
+        id:
+          type: [string, "null"]
+          description: Client application ID, for OAuth clients.
+        ipAddress:
+          type: [string, "null"]
+          description: IP address the request came from.
+        geographicalContext:
+          type: [object, "null"]
+          properties:
+            city:
+              type: [string, "null"]
+            state:
+              type: [string, "null"]
+            country:
+              type: [string, "null"]
+            postalCode:
+              type: [string, "null"]
+            geolocation:
+              type: [object, "null"]
+              properties:
+                lat:
+                  type: [number, "null"]
+                lon:
+                  type: [number, "null"]
+              additionalProperties: true
+          additionalProperties: true
+      additionalProperties: true
+    device:
+      type: [object, "null"]
+      description: Okta-registered device the action came from; null when none.
+      additionalProperties: true
+    authenticationContext:
+      type: [object, "null"]
+      properties:
+        authenticationProvider:
+          type: [string, "null"]
+          description: "e.g. OKTA_AUTHENTICATION_PROVIDER, FACTOR_PROVIDER."
+        credentialProvider:
+          type: [string, "null"]
+        credentialType:
+          type: [string, "null"]
+        issuer:
+          type: [object, "null"]
+          additionalProperties: true
+        interface:
+          type: [string, "null"]
+        authenticationStep:
+          type: [integer, "null"]
+        externalSessionId:
+          type: [string, "null"]
+          description: Okta session ID the event belongs to.
+        rootSessionId:
+          type: [string, "null"]
+      additionalProperties: true
+    displayMessage:
+      type: [string, "null"]
+      description: "Human-readable description of the event (e.g. User login to Okta)."
+    eventType:
+      type: string
+      description: "Event type discriminator (e.g. user.session.start, system.api_token.create)."
+    outcome:
+      type: object
+      properties:
+        result:
+          type: string
+          description: "SUCCESS, FAILURE, SKIPPED, ALLOW, DENY, CHALLENGE or UNKNOWN."
+        reason:
+          type: [string, "null"]
+          description: "Reason for the result (e.g. INVALID_CREDENTIALS); null on success."
+      additionalProperties: true
+    published:
+      type: string
+      description: "UTC event time with milliseconds (e.g. 2024-03-11T16:28:40.048Z)."
+    securityContext:
+      type: [object, "null"]
+      properties:
+        asNumber:
+          type: [integer, "null"]
+        asOrg:
+          type: [string, "null"]
+        isp:
+          type: [string, "null"]
+        domain:
+          type: [string, "null"]
+        isProxy:
+          type: [boolean, "null"]
+      additionalProperties: true
+    severity:
+      type: string
+      description: "DEBUG, INFO, WARN or ERROR."
+    debugContext:
+      type: [object, "null"]
+      properties:
+        debugData:
+          type: [object, "null"]
+          description: "Free-form string-valued details that vary by eventType (e.g. requestId, requestUri, threatSuspected, behaviors)."
+          additionalProperties: true
+      additionalProperties: true
+    legacyEventType:
+      type: [string, "null"]
+      description: "Pre-System Log event type (e.g. core.user_auth.login_failed); null for newer events."
+    transaction:
+      type: [object, "null"]
+      properties:
+        type:
+          type: [string, "null"]
+          description: "WEB or JOB."
+        id:
+          type: [string, "null"]
+        detail:
+          type: [object, "null"]
+          additionalProperties: true
+      additionalProperties: true
+    uuid:
+      type: string
+      description: Unique ID of the event.
+    version:
+      type: string
+      description: "LogEvent schema version (0)."
+    request:
+      type: [object, "null"]
+      properties:
+        ipChain:
+          type: [array, "null"]
+          description: The IP addresses the request passed through, client first.
+          items:
+            type: object
+            properties:
+              ip:
+                type: [string, "null"]
+              geographicalContext:
+                type: [object, "null"]
+                additionalProperties: true
+              version:
+                type: [string, "null"]
+                description: "V4 or V6."
+              source:
+                type: [string, "null"]
+            additionalProperties: true
+      additionalProperties: true
+    target:
+      type: [array, "null"]
+      description: The entities the action acted on; null when the event has none.
+      items:
+        type: object
+        properties:
+          id:
+            type: string
+          type:
+            type: string
+            description: "e.g. User, AppInstance, PolicyRule, Token, AuthenticatorEnrollment."
+          alternateId:
+            type: [string, "null"]
+          displayName:
+            type: [string, "null"]
+          detailEntry:
+            type: [object, "null"]
+            additionalProperties: true
+        additionalProperties: true
+  additionalProperties: true
