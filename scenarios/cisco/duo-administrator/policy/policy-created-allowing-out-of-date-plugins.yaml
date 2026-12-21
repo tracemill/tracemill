@@ -1,0 +1,30 @@
+type: scenario
+description: |
+  A Duo administrator creates an authentication policy that does not act on
+  out-of-date Flash or Java browser plugins. The Duo administrator log records
+  a policy_create entry ("Added policy") for the new policy, whose details set
+  both flash_remediation and java_remediation to "no remediation", so the
+  policy neither blocks nor warns about out-of-date versions of either plugin.
+  The details also carry the out-of-date thresholds of 30 days, the policy
+  name, an empty trusted-devices setting and the email address of the
+  administrator who made the change.
+mitre:
+  tactics: [credential-access, defense-evasion, persistence]
+  techniques: ["T1556"]
+state:
+  api_host_id: gen.hex(len=8, case=lower)
+  api_host: "api-${ref.api_host_id}.duosecurity.com"
+  admin_name: "Test Test"
+  admin_email: "test@test.com"
+  policy_name: test1
+  policy_details: '{"flash_remediation": "no remediation", "java_remediation": "no remediation", "flash_max_ood_days": 30, "java_max_ood_days": 30, "name": "${ref.policy_name}", "pretty_trusted_devices": "", "admin_email": "${ref.admin_email}"}'
+steps:
+  - emit:
+      event_type: cisco.duo.administrator@v1
+      fields:
+        action: policy_create
+        description: ref.policy_details
+        object: ref.policy_name
+        username: ref.admin_name
+        host: ref.api_host
+        actionlabel: "Added policy"
