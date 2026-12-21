@@ -1,0 +1,36 @@
+type: job
+name: Okta Authentication Failed During MFA Challenge
+detection:
+  source: escu
+  name: "ESCU - Okta Authentication Failed During MFA Challenge - Rule"
+  id: e2b99e7d-d956-411a-a120-2b14adfdde93
+description: |
+  Validates detection of a failed authentication factor verification in Okta.
+  The Okta System Log records a user.authentication.auth_via_mfa entry with
+  outcome FAILURE and reason INVALID_CREDENTIALS for a user, for example
+  00u7ORZvKoZyPGX3Yo2N@example.com, whose password was rejected at the password
+  authenticator from a client IP address.
+mitre:
+  tactics: [credential-access, defense-evasion, initial-access, persistence, privilege-escalation, resource-development]
+  techniques: [T1078.004, T1586.003, T1621]
+state:
+  user_id: gen.regex(pattern="00u[0-9A-Za-z]{17}")
+  user_login: "${ref.user_id}@example.com"
+  src_ip: gen.ipv4(cidr=18.185.207.0/24)
+workloads:
+  - scenario: scenarios/okta/system-log/authentication/password-verification-failed
+    bindings:
+      user_id: ref.user_id
+      user_login: ref.user_login
+      src_ip: ref.src_ip
+    expectation:
+      expected: alert
+      summary: "An Okta factor verification fails with INVALID_CREDENTIALS for one user from one client IP address"
+      mitre:
+        tactics: [credential-access]
+        techniques: [T1621]
+      correlation:
+        # The add-on derives user from actor.alternateId and src from
+        # client.ipAddress; the generated login is the per-run key.
+        user: ref.user_login
+        src: ref.src_ip
