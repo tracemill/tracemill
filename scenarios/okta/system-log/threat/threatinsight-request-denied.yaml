@@ -1,0 +1,111 @@
+type: scenario
+description: |
+  Okta ThreatInsight denies a request from an IP address it has flagged as a
+  suspicious actor. The Okta System Log records a security.threat.detected
+  entry with severity WARN, the message "Request from suspicious actor", an
+  outcome of DENY with the reason "Login Failures", and the ThreatInsight
+  verdict {"Login Failures":"HIGH"} in its debug data. The actor is the
+  source IP address itself rather than a user, and the entry has no target.
+  The entry records the source IP address, the browser and device,
+  for example Chrome on an Android phone, the requested Okta URL, and the
+  geolocation and network owner of the address.
+mitre:
+  tactics: [defense-evasion, initial-access, persistence, privilege-escalation]
+  techniques: [T1078.004]
+state:
+  src_ip: gen.ipv4(cidr=65.24.112.0/21)
+  raw_user_agent: "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Mobile Safari/537.36"
+  os: Android
+  browser: CHROME
+  device: Mobile
+  city: Columbus
+  region_state: Ohio
+  country: US
+  postal_code: "43215"
+  lat: 39.9612
+  lon: -82.9988
+  as_number: 10796
+  as_org: "charter communications inc"
+  isp: "charter communications inc"
+  as_domain: rr.com
+  request_id: gen.hex(len=32, case=lower)
+  dt_hash: gen.hex(len=64, case=lower)
+  request_uri: /api/internal/brand/theme/style-sheet
+  request_url: "/api/internal/brand/theme/style-sheet?touch-point=ERROR_PAGE&v=43dff4eb61a65f4f97dfc180776e02d13b3acb259b69662414091c035c781ffaecf3a59d10c67150a2909055ec9b7b40"
+steps:
+  - emit:
+      event_type: okta.system.log@v1
+      fields:
+        actor:
+          id: ref.src_ip
+          type: IP address
+          alternateId: unknown
+          displayName: ref.src_ip
+          detailEntry: null
+        client:
+          userAgent:
+            rawUserAgent: ref.raw_user_agent
+            os: ref.os
+            browser: ref.browser
+          zone: "null"
+          device: ref.device
+          id: null
+          ipAddress: ref.src_ip
+          geographicalContext:
+            city: ref.city
+            state: ref.region_state
+            country: ref.country
+            postalCode: ref.postal_code
+            geolocation:
+              lat: ref.lat
+              lon: ref.lon
+        device: null
+        authenticationContext:
+          authenticationProvider: null
+          credentialProvider: null
+          credentialType: null
+          issuer: null
+          interface: null
+          authenticationStep: 0
+          externalSessionId: null
+        displayMessage: Request from suspicious actor
+        eventType: security.threat.detected
+        outcome:
+          result: DENY
+          reason: Login Failures
+        securityContext:
+          asNumber: ref.as_number
+          asOrg: ref.as_org
+          isp: ref.isp
+          domain: ref.as_domain
+          isProxy: false
+        severity: WARN
+        debugContext:
+          debugData:
+            requestId: ref.request_id
+            dtHash: ref.dt_hash
+            requestUri: ref.request_uri
+            threatSuspected: "true"
+            threatDetections: '{"Login Failures":"HIGH"}'
+            url: ref.request_url
+        legacyEventType: security.threat.detected
+        transaction:
+          type: WEB
+          id: ref.request_id
+          detail: {}
+        uuid: gen.uuid()
+        version: "0"
+        request:
+          ipChain:
+            - ip: ref.src_ip
+              geographicalContext:
+                city: ref.city
+                state: ref.region_state
+                country: ref.country
+                postalCode: ref.postal_code
+                geolocation:
+                  lat: ref.lat
+                  lon: ref.lon
+              version: V4
+              source: null
+        target: null
