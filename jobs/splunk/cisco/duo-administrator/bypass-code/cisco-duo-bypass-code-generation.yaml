@@ -1,0 +1,30 @@
+type: job
+name: Cisco Duo Bypass Code Generation
+detection:
+  source: escu
+  name: "ESCU - Cisco Duo Bypass Code Generation - Rule"
+  id: 446e81ff-ce06-4925-9c7d-4073f9b5abf5
+description: |
+  Validates detection of a Duo administrator generating a bypass code for a
+  user. The Duo administrator log records a bypass_create action on a user,
+  for example jsmith, with the ID of the generated single-use code, valid for
+  3600 seconds.
+mitre:
+  tactics: [credential-access, defense-evasion, persistence]
+  techniques: ["T1556"]
+state:
+  target_user: gen.username()
+workloads:
+  - scenario: scenarios/cisco/duo-administrator/bypass-code/bypass-code-generated
+    bindings:
+      target_user: ref.target_user
+    expectation:
+      expected: alert
+      summary: "An administrator generates a single-use bypass code for a user"
+      # The rule aggregates per user and names no stored record; the generated
+      # user name ties the alert row to this run.
+      correlation:
+        user: ref.target_user
+      mitre:
+        tactics: [credential-access, defense-evasion, persistence]
+        techniques: ["T1556"]
