@@ -1,0 +1,130 @@
+type: scenario
+description: |
+  A user signs in to Okta with a password. The System Log records a
+  successful user.session.start ("User login to Okta") by the user, for
+  example user@example.com, from a source IP address with Okta's
+  geolocation of it, for example 18.185.207.118 in Frankfurt am Main,
+  Germany, and the network it belongs to. The entry names the browser and
+  operating system parsed from the user agent, for example Firefox on
+  Windows 10, and targets the user's password enrollment and the Okta
+  Dashboard app.
+mitre:
+  tactics: [resource-development]
+  techniques: ["T1586.003"]
+state:
+  okta_org: gen.regex(pattern="dev-[0-9]{8}")
+  user_id: gen.regex(pattern="00u[0-9a-zA-Z]{17}")
+  user_login: "user@example.com"
+  user_display_name: "Example User"
+  okta_user_agent_extended: "okta-auth-js/7.0.1 okta-signin-widget-7.15.1"
+  raw_user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:123.0) Gecko/20100101 Firefox/123.0"
+  user_agent_os: "Windows 10"
+  user_agent_browser: FIREFOX
+  src_ip: "18.185.207.118"
+  geo_city: "Frankfurt am Main"
+  geo_state: Hesse
+  geo_country: Germany
+  geo_postal_code: "60313"
+  geo_lat: 50.1188
+  geo_lon: 8.6843
+  as_number: 16509
+  as_org: "a100 row gmbh"
+  isp: "amazon.com inc"
+  network_domain: "amazonaws.com"
+  session_id: gen.regex(pattern="idx[0-9a-zA-Z_-]{22}")
+  request_id: gen.hex(len=32, case=lower)
+  authn_request_id: gen.hex(len=32, case=lower)
+  device_fingerprint: gen.hex(len=32, case=lower)
+  dt_hash: gen.hex(len=64, case=lower)
+  password_enrollment_id: gen.regex(pattern="lae[0-9a-zA-Z]{17}")
+  dashboard_app_id: gen.regex(pattern="0oa[0-9a-zA-Z]{17}")
+steps:
+  - emit:
+      event_type: okta.system.log@v1
+      fields:
+        actor:
+          id: ref.user_id
+          type: User
+          alternateId: ref.user_login
+          displayName: ref.user_display_name
+          detailEntry: null
+        client:
+          userAgent:
+            rawUserAgent: ref.raw_user_agent
+            os: ref.user_agent_os
+            browser: ref.user_agent_browser
+          zone: "null"
+          device: Computer
+          id: null
+          ipAddress: ref.src_ip
+          geographicalContext:
+            city: ref.geo_city
+            state: ref.geo_state
+            country: ref.geo_country
+            postalCode: ref.geo_postal_code
+            geolocation:
+              lat: ref.geo_lat
+              lon: ref.geo_lon
+        device: null
+        authenticationContext:
+          authenticationProvider: null
+          credentialProvider: null
+          credentialType: null
+          issuer: null
+          interface: null
+          authenticationStep: 0
+          externalSessionId: ref.session_id
+        displayMessage: "User login to Okta"
+        eventType: user.session.start
+        outcome:
+          result: SUCCESS
+          reason: null
+        securityContext:
+          asNumber: ref.as_number
+          asOrg: ref.as_org
+          isp: ref.isp
+          domain: ref.network_domain
+          isProxy: false
+        severity: INFO
+        debugContext:
+          debugData:
+            authnRequestId: ref.authn_request_id
+            deviceFingerprint: ref.device_fingerprint
+            oktaUserAgentExtended: ref.okta_user_agent_extended
+            requestId: ref.request_id
+            dtHash: ref.dt_hash
+            origin: "https://${ref.okta_org}.okta.com"
+            requestUri: /idp/idx/identify
+            threatSuspected: "false"
+            url: "/idp/idx/identify?"
+        legacyEventType: core.user_auth.login_success
+        transaction:
+          type: WEB
+          id: ref.request_id
+          detail: {}
+        uuid: gen.uuid()
+        version: "0"
+        request:
+          ipChain:
+            - ip: ref.src_ip
+              geographicalContext:
+                city: ref.geo_city
+                state: ref.geo_state
+                country: ref.geo_country
+                postalCode: ref.geo_postal_code
+                geolocation:
+                  lat: ref.geo_lat
+                  lon: ref.geo_lon
+              version: V4
+              source: null
+        target:
+          - id: ref.password_enrollment_id
+            type: AuthenticatorEnrollment
+            alternateId: unknown
+            displayName: Password
+            detailEntry: null
+          - id: ref.dashboard_app_id
+            type: AppInstance
+            alternateId: "Okta Dashboard"
+            displayName: "Okta Dashboard"
+            detailEntry: null
