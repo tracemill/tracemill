@@ -1,0 +1,81 @@
+type: job
+name: Okta Multi-Factor Authentication Disabled
+detection:
+  source: escu
+  name: "ESCU - Okta Multi-Factor Authentication Disabled - Rule"
+  id: 7c0348ce-bdf9-45f6-8a57-c18b5976f00a
+description: |
+  Validates detection of an Okta administrator removing another user's
+  multi-factor authentication factors. The administrator deactivates the
+  user's enrolled Okta Verify device, and the Okta System Log records one
+  user.mfa.factor.deactivate event, "Reset factor for user", for each factor
+  the device carried, for example SIGNED_NONCE, OKTA_SOFT_TOKEN and
+  OKTA_VERIFY_PUSH, all from the same request, administrator and client IP
+  address.
+mitre:
+  tactics: [credential-access, defense-evasion, persistence]
+  techniques: [T1556.006]
+
+state:
+  actor_user:     fn.lower(gen.username())
+  target_user:    fn.lower(gen.username())
+  actor_id:       gen.regex(pattern="00u[0-9A-Za-z]{17}")
+  actor_login:    "${ref.actor_user}@example.com"
+  target_user_id: gen.regex(pattern="00u[0-9A-Za-z]{17}")
+  target_login:   "${ref.target_user}@example.com"
+  target_alias:   "${ref.target_user}o@example.com"
+  device_id:      gen.regex(pattern="guo[0-9A-Za-z]{17}")
+  src_ip:         gen.ipv4(cidr=72.229.28.0/24)
+  session_id:     gen.regex(pattern="102[0-9A-Za-z]{22}")
+  request_id:     gen.hex(len=32, case=lower)
+  dt_hash:        gen.hex(len=64, case=lower)
+
+workloads:
+  - scenario: scenarios/okta/system-log/mfa/user-mfa-factor-deactivated
+    matrix:
+      factor: [SIGNED_NONCE, OKTA_VERIFY_PUSH]
+    bindings:
+      actor_id:       ref.actor_id
+      actor_login:    ref.actor_login
+      target_user_id: ref.target_user_id
+      target_login:   ref.target_alias
+      device_id:      ref.device_id
+      src_ip:         ref.src_ip
+      session_id:     ref.session_id
+      request_id:     ref.request_id
+      dt_hash:        ref.dt_hash
+      factor:         ref.factor
+      post_emit_wait: 23ms
+    expectation:
+      expected: alert
+      summary: "An administrator's device deactivation removes the SIGNED_NONCE and OKTA_VERIFY_PUSH factors from another Okta user"
+      mitre:
+        tactics: [credential-access, defense-evasion, persistence]
+        techniques: [T1556.006]
+      correlation:
+        user:  ref.target_alias
+        src:   ref.src_ip
+        # Both resets must reach this row, not just one of them.
+        count: "2"
+  - scenario: scenarios/okta/system-log/mfa/user-mfa-factor-deactivated
+    start_after: 11ms
+    bindings:
+      actor_id:       ref.actor_id
+      actor_login:    ref.actor_login
+      target_user_id: ref.target_user_id
+      target_login:   ref.target_login
+      device_id:      ref.device_id
+      src_ip:         ref.src_ip
+      session_id:     ref.session_id
+      request_id:     ref.request_id
+      dt_hash:        ref.dt_hash
+      factor:         OKTA_SOFT_TOKEN
+    expectation:
+      expected: alert
+      summary: "An administrator's device deactivation removes the OKTA_SOFT_TOKEN factor from another Okta user"
+      mitre:
+        tactics: [credential-access, defense-evasion, persistence]
+        techniques: [T1556.006]
+      correlation:
+        user: ref.target_login
+        src:  ref.src_ip
