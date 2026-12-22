@@ -1,0 +1,46 @@
+type: job
+name: Protocols passing authentication in cleartext
+detection:
+  source: escu
+  name: "ESCU - Protocols passing authentication in cleartext - Rule"
+  id: 6923cd64-17a0-453c-b945-81ac2d8c6db9
+description: |
+  Validates detection of an allowed TCP connection to a port associated
+  with cleartext authentication.
+
+  An internal host opens a TCP connection to such a port on another host,
+  for example TCP port 21 for FTP, and the firewall records the flow at
+  connection end with an Allow verdict under a permit rule, for example
+  AR-Allow-Inspect. The record shows the connection and the policy
+  decision; it carries no application or user attribution and does not
+  show whether credentials were exchanged.
+
+state:
+  device_uuid:  gen.uuid()
+  # Per-run anchor; together with dest_octet it makes the alert row
+  # per-run unique.
+  host_octet:   gen.int(min=11, max=250)
+  initiator_ip: "10.0.5.${ref.host_octet}"
+  # A block the port-scan jobs never emit to, so their rows cannot match
+  # this job's alert row.
+  dest_octet:   gen.int(min=1, max=254)
+  responder_ip: "198.18.120.${ref.dest_octet}"
+  responder_port: 21
+
+workloads:
+  - scenario: scenarios/cisco/sfw-estreamer/connection/allowed-tcp-port-probe
+    bindings:
+      device_uuid:    ref.device_uuid
+      initiator_ip:   ref.initiator_ip
+      responder_ip:   ref.responder_ip
+      responder_port: ref.responder_port
+    expectation:
+      expected: alert
+      summary: "Allowed TCP connection to a cleartext-authentication port"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1046]
+      correlation:
+        src_ip:    ref.initiator_ip
+        dest:      ref.responder_ip
+        dest_port: ref.responder_port
