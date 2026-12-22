@@ -1,0 +1,75 @@
+type: scenario
+description: |
+  A Duo administrator changes an enrolled user's status from Active to
+  Bypass, which lets that user sign in to Duo-protected applications without
+  completing two-factor authentication. The activity log records a
+  user_update by an admin actor on a user target, with the user's details
+  before the change showing status Active and after the change showing status
+  Bypass. The entry also records the browser
+  and operating system of the access device, for example Chrome 137.0.0.0 on
+  Mac OS X 10.15.7, and the source IP address and its geolocation, for
+  example Germany.
+mitre:
+  tactics: [credential-access, defense-evasion, persistence]
+  techniques: ["T1556"]
+state:
+  api_host_id: gen.hex(len=8, case=lower)
+  api_host: "api-${ref.api_host_id}.duosecurity.com"
+  account_key: gen.regex(pattern="DA[0-9A-Z]{18}")
+  actor_key: gen.regex(pattern="DE[0-9A-Z]{18}")
+  actor_name: "Test Test"
+  actor_email: "test@test.com"
+  actor_created: gen.timestamp(offset=-144h, truncate=1s, format="2006-01-02T15:04:05.000000-07:00")
+  actor_last_login: gen.timestamp(offset=-15m, truncate=1s, format="2006-01-02T15:04:05.000000-07:00")
+  user_key: gen.regex(pattern="DU[0-9A-Z]{18}")
+  user_name: test2
+  user_email: "test@test.com"
+  src_ip: gen.ipv4()
+  browser: Chrome
+  browser_version: "137.0.0.0"
+  os: "Mac OS X"
+  os_version: "10.15.7"
+  city: Unknown
+  country: Germany
+  region_state: "Baden-Wurttemberg"
+  actor_details: '{"created": "${ref.actor_created}", "last_login": "${ref.actor_last_login}", "email": "${ref.actor_email}", "status": null, "groups": null}'
+  old_user_details: '{"uname": "${ref.user_name}", "realname": "", "status": "Active", "notes": "", "email": "${ref.user_email}", "enable_auto_prompt": true}'
+  new_user_details: '{"uname": "${ref.user_name}", "realname": "", "status": "Bypass", "notes": "", "email": "${ref.user_email}", "enable_auto_prompt": true, "firstname": "", "lastname": "", "date_of_birth": ""}'
+steps:
+  - emit:
+      event_type: cisco.duo.activity@v1
+      fields:
+        access_device:
+          browser: ref.browser
+          browser_version: ref.browser_version
+          ip:
+            address: ref.src_ip
+          location:
+            city: ref.city
+            country: ref.country
+            state: ref.region_state
+          os: ref.os
+          os_version: ref.os_version
+        action:
+          details: null
+          name: user_update
+        activity_id: gen.uuid()
+        actor:
+          details: ref.actor_details
+          key: ref.actor_key
+          name: ref.actor_name
+          type: admin
+        akey: ref.account_key
+        application: null
+        old_target:
+          details: ref.old_user_details
+          key: ref.user_key
+          name: ref.user_name
+          type: user
+        outcome: null
+        target:
+          details: ref.new_user_details
+          key: ref.user_key
+          name: ref.user_name
+          type: user
+        host: ref.api_host

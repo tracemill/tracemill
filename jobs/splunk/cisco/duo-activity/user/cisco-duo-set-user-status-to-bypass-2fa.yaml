@@ -1,0 +1,36 @@
+type: job
+name: Cisco Duo Set User Status to Bypass 2FA
+detection:
+  source: escu
+  name: "ESCU - Cisco Duo Set User Status to Bypass 2FA - Rule"
+  id: 8728d224-9cd5-4aa7-b75f-f8520a569979
+description: |
+  Validates detection of a Duo user's status being changed from Active to
+  Bypass. The Duo activity log records an administrator changing a target
+  user's status from Active to Bypass, for example for jsmith.
+mitre:
+  tactics: [credential-access, defense-evasion, persistence]
+  techniques: ["T1556"]
+state:
+  api_host_id: gen.hex(len=8, case=lower)
+  api_host: "api-${ref.api_host_id}.duosecurity.com"
+  account_key: gen.regex(pattern="DA[0-9A-Z]{18}")
+  admin_name: "Admin User"
+  admin_email: "adminUser@example.com"
+  user_name: fn.lower(gen.username())
+  user_email: "${ref.user_name}@example.com"
+workloads:
+  - scenario: scenarios/cisco/duo-activity/user/user-status-set-to-bypass
+    bindings:
+      api_host: ref.api_host
+      account_key: ref.account_key
+      actor_name: ref.admin_name
+      actor_email: ref.admin_email
+      user_name: ref.user_name
+      user_email: ref.user_email
+    expectation:
+      expected: alert
+      summary: "An administrator changes a Duo user's status from Active to Bypass"
+      mitre:
+        tactics: [credential-access, defense-evasion, persistence]
+        techniques: ["T1556"]
