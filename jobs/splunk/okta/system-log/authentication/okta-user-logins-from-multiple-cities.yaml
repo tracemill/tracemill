@@ -1,0 +1,105 @@
+type: job
+name: Okta User Logins from Multiple Cities
+detection:
+  source: escu
+  name: "ESCU - Okta User Logins from Multiple Cities - Rule"
+  id: a3d1df37-c2a9-41d0-aa8f-59f82d6192a8
+description: |
+  Validates detection of one Okta account signing in from more than one city.
+  The System Log records two successful user.session.start entries for the
+  same user, for example one from 18.185.207.118 in Frankfurt am Main, Germany,
+  and one from 23.93.1.1 in Oakland, United States, each source IP address
+  geolocating to a different city. A benign control models another user
+  signing in twice from two IP addresses in the same city, for example
+  Oakland.
+mitre:
+  tactics: [resource-development]
+  techniques: ["T1586.003"]
+state:
+  okta_org: gen.regex(pattern="dev-[0-9]{8}")
+  user_id: gen.regex(pattern="00u[0-9a-zA-Z]{17}")
+  user_name: gen.regex(pattern="[a-z]{6}\.[a-z]{8}")
+  user_login: "${ref.user_name}@example.com"
+  password_enrollment_id: gen.regex(pattern="lae[0-9a-zA-Z]{17}")
+  dashboard_app_id: gen.regex(pattern="0oa[0-9a-zA-Z]{17}")
+  control_user_id: gen.regex(pattern="00u[0-9a-zA-Z]{17}")
+  control_user_name: gen.regex(pattern="[a-z]{6}\.[a-z]{8}")
+  control_user_login: "${ref.control_user_name}@example.com"
+  control_password_enrollment_id: gen.regex(pattern="lae[0-9a-zA-Z]{17}")
+pools:
+  - id: attack-sites
+    sampling:
+      mode: round_robin
+    csv:
+      data: |
+        src_ip,geo_city,geo_state,geo_country,geo_postal_code,geo_lat,geo_lon,as_number,as_org,isp,network_domain
+        18.185.207.118,Frankfurt am Main,Hesse,Germany,60313,50.1188,8.6843,16509,a100 row gmbh,amazon.com inc,amazonaws.com
+        23.93.1.1,Oakland,California,United States,94666,37.7906,-122.2412,46375,sonic.net  llc,sonic telecom llc,sonic.net
+  - id: control-sites
+    sampling:
+      mode: round_robin
+    csv:
+      data: |
+        src_ip,geo_city,geo_state,geo_country,geo_postal_code,geo_lat,geo_lon,as_number,as_org,isp,network_domain
+        23.93.1.1,Oakland,California,United States,94666,37.7906,-122.2412,46375,sonic.net  llc,sonic telecom llc,sonic.net
+        23.93.2.1,Oakland,California,United States,94602,37.8043,-122.2156,46375,sonic.net  llc,sonic telecom llc,sonic.net
+workloads:
+  # Pool fields are strings; a gen.float/gen.int with min equal to max turns
+  # the coordinates and AS number back into the numbers the schema requires.
+  - scenario: scenarios/okta/system-log/authentication/sign-in-succeeded
+    matrix:
+      site: pool.attack-sites
+    bindings:
+      okta_org: ref.okta_org
+      user_id: ref.user_id
+      user_login: ref.user_login
+      password_enrollment_id: ref.password_enrollment_id
+      dashboard_app_id: ref.dashboard_app_id
+      src_ip: ref.site.src_ip
+      geo_city: ref.site.geo_city
+      geo_state: ref.site.geo_state
+      geo_country: ref.site.geo_country
+      geo_postal_code: ref.site.geo_postal_code
+      geo_lat: gen.float(min=ref.site.geo_lat, max=ref.site.geo_lat)
+      geo_lon: gen.float(min=ref.site.geo_lon, max=ref.site.geo_lon)
+      as_number: gen.int(min=ref.site.as_number, max=ref.site.as_number)
+      as_org: ref.site.as_org
+      isp: ref.site.isp
+      network_domain: ref.site.network_domain
+    expectation:
+      expected: alert
+      summary: "The account signs in to Okta from IP addresses in Frankfurt am Main and in Oakland"
+      mitre:
+        tactics: [resource-development]
+        techniques: ["T1586.003"]
+      correlation:
+        user: ref.user_login
+  - scenario: scenarios/okta/system-log/authentication/sign-in-succeeded
+    matrix:
+      site: pool.control-sites
+    bindings:
+      okta_org: ref.okta_org
+      user_id: ref.control_user_id
+      user_login: ref.control_user_login
+      password_enrollment_id: ref.control_password_enrollment_id
+      dashboard_app_id: ref.dashboard_app_id
+      okta_user_agent_extended: "okta-auth-js/7.0.1 okta-signin-widget-7.16.2"
+      raw_user_agent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36"
+      user_agent_os: "Mac OS 13.6.6 (Ventura)"
+      user_agent_browser: CHROME
+      src_ip: ref.site.src_ip
+      geo_city: ref.site.geo_city
+      geo_state: ref.site.geo_state
+      geo_country: ref.site.geo_country
+      geo_postal_code: ref.site.geo_postal_code
+      geo_lat: gen.float(min=ref.site.geo_lat, max=ref.site.geo_lat)
+      geo_lon: gen.float(min=ref.site.geo_lon, max=ref.site.geo_lon)
+      as_number: gen.int(min=ref.site.as_number, max=ref.site.as_number)
+      as_org: ref.site.as_org
+      isp: ref.site.isp
+      network_domain: ref.site.network_domain
+    expectation:
+      expected: none
+      summary: "A benign control: another account signs in to Okta from two IP addresses in Oakland"
+      correlation:
+        user: ref.control_user_login
