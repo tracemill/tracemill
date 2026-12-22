@@ -1,0 +1,132 @@
+type: scenario
+description: |
+  A user approves an Okta Verify push notification sent for a sign-in. The
+  Okta System Log records a successful user.authentication.auth_via_mfa with
+  OKTA_VERIFY_PUSH as the factor, OV_RESPONSE_APPROVE as the push response
+  and the user's Okta Verify authenticator enrollment as a target. The client
+  is the Okta Verify app on the user's phone, for example on Android,
+  answering the factor verification request for the user, for example
+  user@example.com, from an IP address with its geolocation, for example
+  Oakland, California.
+mitre:
+  tactics: [credential-access]
+  techniques: [T1621]
+state:
+  user_id: gen.regex(pattern=00u[0-9A-Za-z]{17})
+  user_login: "user@example.com"
+  user_display: "Example User"
+  factor_id: gen.regex(pattern=opf[0-9A-Za-z]{17})
+  okta_verify_enrollment_id: gen.regex(pattern=pfd[0-9A-Za-z]{17})
+  push_transaction_id: gen.regex(pattern=ft[0-9A-Za-z_-]{32})
+  verify_uri: "/api/v1/authn/factors/${ref.factor_id}/transactions/${ref.push_transaction_id}/verify"
+  session_id: gen.regex(pattern=idx[0-9A-Za-z_-]{22})
+  request_id: gen.hex(len=32, case=lower)
+  authn_request_id: gen.hex(len=32, case=lower)
+  challenge_time: gen.timestamp(offset=-17412ms, format="2006-01-02T15:04:05.000Z")
+  src_ip: gen.ipv4(cidr=23.93.210.0/24)
+  user_agent: "Dalvik/2.1.0 (Linux; U; Android 12; HD1901 Build/SKQ1.211113.001)OktaVerify OWMjPbFxRhm/xj15vL3ogg/7.29.0"
+  user_agent_os: "Android"
+  user_agent_browser: "UNKNOWN"
+  city: "Oakland"
+  region_state: "California"
+  country: "United States"
+  postal_code: "94606"
+  geo_lat: 37.7906
+  geo_lon: -122.2412
+  as_number: 46375
+  as_org: "sonic.net  llc"
+  isp: "sonic telecom llc"
+  network_domain: "sonic.net"
+steps:
+  - emit:
+      event_type: okta.system.log@v1
+      fields:
+        actor:
+          id: ref.user_id
+          type: User
+          alternateId: ref.user_login
+          displayName: ref.user_display
+          detailEntry: null
+        client:
+          userAgent:
+            rawUserAgent: ref.user_agent
+            os: ref.user_agent_os
+            browser: ref.user_agent_browser
+          zone: "null"
+          device: Mobile
+          id: null
+          ipAddress: ref.src_ip
+          geographicalContext:
+            city: ref.city
+            state: ref.region_state
+            country: ref.country
+            postalCode: ref.postal_code
+            geolocation:
+              lat: ref.geo_lat
+              lon: ref.geo_lon
+        device: null
+        authenticationContext:
+          authenticationProvider: FACTOR_PROVIDER
+          credentialProvider: OKTA_CREDENTIAL_PROVIDER
+          credentialType: null
+          issuer: null
+          interface: null
+          authenticationStep: 0
+          externalSessionId: ref.session_id
+        displayMessage: "Authentication of user via MFA"
+        eventType: user.authentication.auth_via_mfa
+        outcome:
+          result: SUCCESS
+          reason: null
+        securityContext:
+          asNumber: ref.as_number
+          asOrg: ref.as_org
+          isp: ref.isp
+          domain: ref.network_domain
+          isProxy: false
+        severity: INFO
+        debugContext:
+          debugData:
+            authnRequestId: ref.authn_request_id
+            pushOnlyResponseType: OV_RESPONSE_APPROVE
+            requestId: ref.request_id
+            authenticatorMethodChallengeTime: ref.challenge_time
+            requestUri: ref.verify_uri
+            threatSuspected: "false"
+            factor: OKTA_VERIFY_PUSH
+            factorIntent: AUTHENTICATION
+            pushWithNumberChallengeResponseType: OV_WITH_CHALLENGE_RESPONSE_NOT_APPLICABLE
+            url: "${ref.verify_uri}?"
+        legacyEventType: core.user.factor.attempt_success
+        transaction:
+          type: WEB
+          id: ref.request_id
+          detail: {}
+        uuid: gen.uuid()
+        version: "0"
+        request:
+          ipChain:
+            - ip: ref.src_ip
+              geographicalContext:
+                city: ref.city
+                state: ref.region_state
+                country: ref.country
+                postalCode: ref.postal_code
+                geolocation:
+                  lat: ref.geo_lat
+                  lon: ref.geo_lon
+              version: V4
+              source: null
+        target:
+          - id: ref.user_id
+            type: User
+            alternateId: ref.user_login
+            displayName: ref.user_display
+            detailEntry: null
+          - id: ref.okta_verify_enrollment_id
+            type: AuthenticatorEnrollment
+            alternateId: unknown
+            displayName: "Okta Verify"
+            detailEntry:
+              methodTypeUsed: "Get a push notification"
+              methodUsedVerifiedProperties: "[USER_PRESENCE, DEVICE_BOUND, HARDWARE_PROTECTED]"
