@@ -1,0 +1,43 @@
+type: job
+name: Okta Multiple Failed MFA Requests For User
+detection:
+  source: escu
+  name: "ESCU - Okta Multiple Failed MFA Requests For User - Rule"
+  id: 826dbaae-a1e6-4c8c-b384-d16898956e73
+description: |
+  Validates detection of ten or more failed MFA requests for one Okta user in
+  the same five-minute bucket. The Okta System Log records
+  user.authentication.auth_via_mfa entries with outcome FAILURE for the same
+  user, for example 00u7ORZvKoZyPGX3Yo2N@example.com, each an Okta Verify push
+  notification that the user denied from the Okta Verify app on their phone.
+mitre:
+  tactics: [credential-access]
+  techniques: [T1621]
+state:
+  user_id: gen.regex(pattern="00u[0-9A-Za-z]{17}")
+  user_login: "${ref.user_id}@example.com"
+  factor_id: gen.regex(pattern="opf[0-9A-Za-z]{17}")
+  enrollment_id: gen.regex(pattern="pfd[0-9A-Za-z]{17}")
+  src_ip: gen.ipv4(cidr=68.173.20.0/24)
+workloads:
+  - scenario: scenarios/okta/system-log/authentication/okta-verify-push-denied
+    # 20 denials 2 s apart stay under a minute, so whichever minute boundary
+    # the burst crosses, one side holds at least the rule's 10 failures.
+    loop: 20
+    bindings:
+      user_id: ref.user_id
+      user_login: ref.user_login
+      factor_id: ref.factor_id
+      enrollment_id: ref.enrollment_id
+      src_ip: ref.src_ip
+    expectation:
+      expected: alert
+      summary: "Twenty denied Okta Verify pushes for one user within a minute reach the rule's ten-failure threshold"
+      mitre:
+        tactics: [credential-access]
+        techniques: [T1621]
+      correlation:
+        # The add-on aliases src_user from actor.alternateId and src_ip from
+        # client.ipAddress; the generated login is the per-run key.
+        src_user: ref.user_login
+        src_ip: ref.src_ip
