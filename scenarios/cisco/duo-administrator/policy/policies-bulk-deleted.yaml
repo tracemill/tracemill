@@ -1,0 +1,36 @@
+type: scenario
+description: |
+  A Duo administrator deletes four policies in a single bulk action. The
+  administrator log records a policy_bulk_delete entry
+  with the administrator's display name and a description that carries the
+  administrator's email address and the deleted policies as a list of name
+  and policy key pairs, for example test2 through test5. A bulk deletion has
+  no single target object, so the entry's object is null.
+mitre:
+  tactics: [credential-access, defense-evasion, persistence]
+  techniques: ["T1556"]
+state:
+  api_host_id: gen.hex(len=8, case=lower)
+  api_host: "api-${ref.api_host_id}.duosecurity.com"
+  admin_name: "Test Test"
+  admin_email: "test@test.com"
+  policy_1_name: test2
+  policy_1_key: gen.regex(pattern="PO[0-9A-Z]{18}")
+  policy_2_name: test3
+  policy_2_key: gen.regex(pattern="PO[0-9A-Z]{18}")
+  policy_3_name: test4
+  policy_3_key: gen.regex(pattern="PO[0-9A-Z]{18}")
+  policy_4_name: test5
+  policy_4_key: gen.regex(pattern="PO[0-9A-Z]{18}")
+  policies: "${ref.policy_1_name}: ${ref.policy_1_key}, ${ref.policy_2_name}: ${ref.policy_2_key}, ${ref.policy_3_name}: ${ref.policy_3_key}, ${ref.policy_4_name}: ${ref.policy_4_key}"
+  action_description: '{"admin_email": "${ref.admin_email}", "policies": "${ref.policies}"}'
+steps:
+  - emit:
+      event_type: cisco.duo.administrator@v1
+      fields:
+        action: policy_bulk_delete
+        description: ref.action_description
+        object: null
+        username: ref.admin_name
+        host: ref.api_host
+        actionlabel: policy_bulk_delete
