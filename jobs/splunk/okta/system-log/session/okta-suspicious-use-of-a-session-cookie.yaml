@@ -1,0 +1,121 @@
+type: job
+name: Okta Suspicious Use of a Session Cookie
+detection:
+  source: escu
+  name: "ESCU - Okta Suspicious Use of a Session Cookie - Rule"
+  id: 71ad47d1-d6bd-4e0a-b35c-020ad9a6959e
+description: |
+  Validates detection of one Okta session used from a second browser at
+  another network location. The System Log records two policy.evaluate_sign_on
+  entries with outcome ALLOW for the same user, Okta session and device token
+  hash, from two different browsers and IP addresses: one, for example Chrome on macOS at
+  23.93.1.1 in Oakland, United States, and one from a different browser and
+  operating system, for example Firefox on Windows 10 at 18.185.207.118 in
+  Frankfurt am Main, Germany. A benign control models another user's session
+  evaluated twice from the same browser and IP address.
+mitre:
+  tactics: [credential-access]
+  techniques: [T1539]
+state:
+  user_id: gen.regex(pattern="00u[0-9a-zA-Z]{17}")
+  user_name: gen.regex(pattern="[a-z]{6}\.[a-z]{8}")
+  user_login: "${ref.user_name}@example.com"
+  session_id: gen.regex(pattern="idx[0-9a-zA-Z_-]{22}")
+  dt_hash: gen.hex(len=64, case=lower)
+  oidc_app_id: gen.regex(pattern="0oa[0-9a-zA-Z]{17}")
+  sign_on_rule_id: gen.regex(pattern="rul[0-9a-zA-Z]{17}")
+  password_enrollment_id: gen.regex(pattern="lae[0-9a-zA-Z]{17}")
+  password_authenticator_id: gen.regex(pattern="aut[0-9a-zA-Z]{17}")
+  push_enrollment_id: gen.regex(pattern="pfd[0-9a-zA-Z]{17}")
+  push_authenticator_id: gen.regex(pattern="aut[0-9a-zA-Z]{17}")
+  password_verified_at: gen.timestamp(offset=-1584631ms, format="2006-01-02T15:04:05.000Z")
+  push_verified_at: gen.timestamp(offset=-1566245ms, format="2006-01-02T15:04:05.000Z")
+  frankfurt_lat: 50.1188
+  frankfurt_lon: 8.6843
+  frankfurt_as_number: 16509
+  control_user_id: gen.regex(pattern="00u[0-9a-zA-Z]{17}")
+  control_user_name: gen.regex(pattern="[a-z]{6}\.[a-z]{8}")
+  control_user_login: "${ref.control_user_name}@example.com"
+  control_session_id: gen.regex(pattern="idx[0-9a-zA-Z_-]{22}")
+  control_dt_hash: gen.hex(len=64, case=lower)
+  control_password_enrollment_id: gen.regex(pattern="lae[0-9a-zA-Z]{17}")
+  control_push_enrollment_id: gen.regex(pattern="pfd[0-9a-zA-Z]{17}")
+workloads:
+  - scenario: scenarios/okta/system-log/session/sign-on-policy-evaluated
+    bindings:
+      user_id: ref.user_id
+      user_login: ref.user_login
+      session_id: ref.session_id
+      dt_hash: ref.dt_hash
+      oidc_app_id: ref.oidc_app_id
+      sign_on_rule_id: ref.sign_on_rule_id
+      password_enrollment_id: ref.password_enrollment_id
+      password_authenticator_id: ref.password_authenticator_id
+      push_enrollment_id: ref.push_enrollment_id
+      push_authenticator_id: ref.push_authenticator_id
+      password_verified_at: ref.password_verified_at
+      push_verified_at: ref.push_verified_at
+    expectation:
+      expected: alert
+      summary: "The session passes the sign-on policy from Chrome on macOS in Oakland"
+      mitre:
+        tactics: [credential-access]
+        techniques: [T1539]
+      correlation:
+        user: ref.user_login
+  - scenario: scenarios/okta/system-log/session/sign-on-policy-evaluated
+    bindings:
+      user_id: ref.user_id
+      user_login: ref.user_login
+      session_id: ref.session_id
+      dt_hash: ref.dt_hash
+      oidc_app_id: ref.oidc_app_id
+      sign_on_rule_id: ref.sign_on_rule_id
+      password_enrollment_id: ref.password_enrollment_id
+      password_authenticator_id: ref.password_authenticator_id
+      push_enrollment_id: ref.push_enrollment_id
+      push_authenticator_id: ref.push_authenticator_id
+      password_verified_at: ref.password_verified_at
+      push_verified_at: ref.push_verified_at
+      raw_user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:123.0) Gecko/20100101 Firefox/123.0"
+      user_agent_os: "Windows 10"
+      user_agent_browser: FIREFOX
+      src_ip: "18.185.207.118"
+      geo_city: "Frankfurt am Main"
+      geo_state: Hesse
+      geo_country: Germany
+      geo_postal_code: "60313"
+      geo_lat: ref.frankfurt_lat
+      geo_lon: ref.frankfurt_lon
+      as_number: ref.frankfurt_as_number
+      as_org: "a100 row gmbh"
+      isp: "amazon.com inc"
+      network_domain: "amazonaws.com"
+    expectation:
+      expected: alert
+      summary: "The same session passes the sign-on policy from Firefox on Windows 10 in Frankfurt am Main"
+      mitre:
+        tactics: [credential-access]
+        techniques: [T1539]
+      correlation:
+        user: ref.user_login
+  - scenario: scenarios/okta/system-log/session/sign-on-policy-evaluated
+    loop: 2
+    bindings:
+      user_id: ref.control_user_id
+      user_login: ref.control_user_login
+      session_id: ref.control_session_id
+      dt_hash: ref.control_dt_hash
+      oidc_app_id: ref.oidc_app_id
+      sign_on_rule_id: ref.sign_on_rule_id
+      password_enrollment_id: ref.control_password_enrollment_id
+      password_authenticator_id: ref.password_authenticator_id
+      push_enrollment_id: ref.control_push_enrollment_id
+      push_authenticator_id: ref.push_authenticator_id
+      password_verified_at: ref.password_verified_at
+      push_verified_at: ref.push_verified_at
+    expectation:
+      expected: none
+      summary: "A benign control: another user's session passes the sign-on policy twice from the same browser and IP address"
+      correlation:
+        user: ref.control_user_login

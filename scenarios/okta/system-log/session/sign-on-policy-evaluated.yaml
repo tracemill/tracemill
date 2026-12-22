@@ -1,0 +1,144 @@
+type: scenario
+description: |
+  A browser that holds an existing Okta session opens an OpenID Connect app,
+  and Okta evaluates its sign-on policy for the request. The Okta System Log
+  records a policy.evaluate_sign_on entry with outcome ALLOW for the user,
+  for example user@example.com, naming the Okta session and the device token
+  hash of the browser, and the password and Okta Verify push factors that
+  authenticated the session earlier. The entry carries the source IP address
+  with Okta's geolocation of it and the network it belongs to, for example
+  23.93.1.1 in Oakland, California, and the browser and operating system
+  parsed from the user agent, for example Chrome on macOS Ventura. It
+  targets the app and the sign-on policy's catch-all rule.
+mitre:
+  tactics: [credential-access]
+  techniques: [T1539]
+state:
+  user_id: gen.regex(pattern="00u[0-9a-zA-Z]{17}")
+  user_login: "user@example.com"
+  user_display_name: "Example User"
+  raw_user_agent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
+  user_agent_os: "Mac OS 13.4.0 (Ventura)"
+  user_agent_browser: CHROME
+  src_ip: "23.93.1.1"
+  geo_city: Oakland
+  geo_state: California
+  geo_country: "United States"
+  geo_postal_code: "94666"
+  geo_lat: 37.7906
+  geo_lon: -122.2412
+  as_number: 46375
+  as_org: "sonic.net  llc"
+  isp: "sonic telecom llc"
+  network_domain: "sonic.net"
+  session_id: gen.regex(pattern="idx[0-9a-zA-Z_-]{22}")
+  dt_hash: gen.hex(len=64, case=lower)
+  request_id: gen.hex(len=32, case=lower)
+  oauth_state: gen.hex(len=32, case=lower)
+  oidc_app_id: gen.regex(pattern="0oa[0-9a-zA-Z]{17}")
+  oidc_app_name: "example_oidc_app"
+  redirect_host: "splunk.example.com"
+  sign_on_rule_id: gen.regex(pattern="rul[0-9a-zA-Z]{17}")
+  password_enrollment_id: gen.regex(pattern="lae[0-9a-zA-Z]{17}")
+  password_authenticator_id: gen.regex(pattern="aut[0-9a-zA-Z]{17}")
+  push_enrollment_id: gen.regex(pattern="pfd[0-9a-zA-Z]{17}")
+  push_authenticator_id: gen.regex(pattern="aut[0-9a-zA-Z]{17}")
+  password_verified_at: gen.timestamp(offset=-1584631ms, format="2006-01-02T15:04:05.000Z")
+  push_verified_at: gen.timestamp(offset=-1566245ms, format="2006-01-02T15:04:05.000Z")
+steps:
+  - emit:
+      event_type: okta.system.log@v1
+      fields:
+        actor:
+          id: ref.user_id
+          type: User
+          alternateId: ref.user_login
+          displayName: ref.user_display_name
+          detailEntry: null
+        client:
+          userAgent:
+            rawUserAgent: ref.raw_user_agent
+            os: ref.user_agent_os
+            browser: ref.user_agent_browser
+          zone: "null"
+          device: Computer
+          id: ref.oidc_app_id
+          ipAddress: ref.src_ip
+          geographicalContext:
+            city: ref.geo_city
+            state: ref.geo_state
+            country: ref.geo_country
+            postalCode: ref.geo_postal_code
+            geolocation:
+              lat: ref.geo_lat
+              lon: ref.geo_lon
+        device: null
+        authenticationContext:
+          authenticationProvider: null
+          credentialProvider: null
+          credentialType: null
+          issuer: null
+          interface: null
+          authenticationStep: 0
+          externalSessionId: ref.session_id
+        displayMessage: "Evaluation of sign-on policy"
+        eventType: policy.evaluate_sign_on
+        outcome:
+          result: ALLOW
+          reason: "Sign-on policy evaluation resulted in AUTHENTICATED"
+        securityContext:
+          asNumber: ref.as_number
+          asOrg: ref.as_org
+          isp: ref.isp
+          domain: ref.network_domain
+          isProxy: false
+        severity: INFO
+        debugContext:
+          debugData:
+            redirectUri: "https://${ref.redirect_host}:8000/en-US/app/Splunk_TA_okta_identity_cloud/splunk_ta_okta_identity_cloud_redirect"
+            authMethodSecondVerificationTime: ref.push_verified_at
+            authMethodFirstVerificationTime: ref.password_verified_at
+            authMethodFirstEnrollment: ref.password_enrollment_id
+            requestUri: /oauth2/v1/authorize
+            url: "/oauth2/v1/authorize?response_type=code&client_id=${ref.oidc_app_id}&redirect_uri=https%3A%2F%2F${ref.redirect_host}%3A8000%2Fen-US%2Fapp%2FSplunk_TA_okta_identity_cloud%2Fsplunk_ta_okta_identity_cloud_redirect&state=${ref.oauth_state}&scope=offline_access+okta.users.read+okta.groups.read+okta.logs.read+okta.apps.read"
+            authnRequestId: ref.request_id
+            requestId: ref.request_id
+            dtHash: ref.dt_hash
+            authMethodFirstType: "okta_password:password:${ref.password_authenticator_id}"
+            authMethodSecondEnrollment: ref.push_enrollment_id
+            threatSuspected: "false"
+            authMethodSecondType: "okta_verify:push:${ref.push_authenticator_id}"
+        legacyEventType: null
+        transaction:
+          type: WEB
+          id: ref.request_id
+          detail: {}
+        uuid: gen.uuid()
+        version: "0"
+        request:
+          ipChain:
+            - ip: ref.src_ip
+              geographicalContext:
+                city: ref.geo_city
+                state: ref.geo_state
+                country: ref.geo_country
+                postalCode: ref.geo_postal_code
+                geolocation:
+                  lat: ref.geo_lat
+                  lon: ref.geo_lon
+              version: V4
+              source: null
+        target:
+          - id: ref.oidc_app_id
+            type: AppInstance
+            alternateId: ref.oidc_app_name
+            displayName: "OpenID Connect Client"
+            detailEntry:
+              signOnModeType: OPENID_CONNECT
+              signOnModeEvaluationResult: AUTHENTICATED
+          - id: ref.sign_on_rule_id
+            type: Rule
+            alternateId: unknown
+            displayName: "Catch-all Rule"
+            detailEntry:
+              policyRuleFactorMode: 1FA
