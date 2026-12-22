@@ -1,0 +1,38 @@
+type: job
+name: Cisco Duo Policy Allow Tampered Devices
+detection:
+  source: escu
+  name: "ESCU - Cisco Duo Policy Allow Tampered Devices - Rule"
+  id: 6b813efd-8859-406f-b677-719458387fac
+description: |
+  Validates detection of a Duo policy that allows tampered devices, such as
+  rooted or jailbroken phones. The Duo administrator log records a
+  policy_create entry for a new policy, for example Contractor Devices, whose
+  settings set allow_rooted_devices to true.
+mitre:
+  tactics: [credential-access, defense-evasion, persistence]
+  techniques: ["T1556"]
+state:
+  api_host_id: gen.hex(len=8, case=lower)
+  api_host: "api-${ref.api_host_id}.duosecurity.com"
+  admin_name: "Admin User"
+  admin_handle: fn.lower(gen.username())
+  admin_email: "${ref.admin_handle}@example.com"
+  policy_name: gen.regex(pattern="Contractor Devices [0-9]{6}")
+workloads:
+  - scenario: scenarios/cisco/duo-administrator/policy/policy-created-allowing-tampered-devices
+    bindings:
+      api_host: ref.api_host
+      admin_name: ref.admin_name
+      admin_email: ref.admin_email
+      policy_name: ref.policy_name
+    expectation:
+      expected: alert
+      summary: "An administrator creates a Duo policy that allows tampered devices"
+      mitre:
+        tactics: [credential-access, defense-evasion, persistence]
+        techniques: ["T1556"]
+      correlation:
+        action: policy_create
+        user: ref.policy_name
+        admin_email: ref.admin_email
