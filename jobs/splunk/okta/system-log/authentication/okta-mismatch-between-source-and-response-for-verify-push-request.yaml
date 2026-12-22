@@ -1,0 +1,62 @@
+type: job
+name: Okta Mismatch Between Source and Response for Verify Push Request
+detection:
+  source: escu
+  name: "ESCU - Okta Mismatch Between Source and Response for Verify Push Request - Rule"
+  id: 8085b79b-9b85-4e67-ad63-351c9e9a5e9a
+description: |
+  Validates detection of an Okta Verify push sent for an account-unlock
+  request from a new device and IP address and answered from a different IP
+  address. In one Okta session the Okta System Log records
+  system.push.send_factor_verify_push entries for a browser-initiated account
+  unlock whose behavior evaluation is New Device=POSITIVE and New IP=POSITIVE,
+  then a user.authentication.auth_via_mfa entry with outcome FAILURE and
+  factor intent UNLOCK_ACCOUNT in which the user, for example
+  user@example.com, denies the push from the Okta Verify app on their phone.
+
+  A benign control models a different user signing in from their usual
+  browser, whose push behavior evaluation is NEGATIVE for New Device and New
+  IP, and approving the push from their phone at a different IP address.
+mitre:
+  tactics: [credential-access]
+  techniques: [T1621]
+state:
+  user_name: fn.lower(gen.username())
+  user_login: "${ref.user_name}@example.com"
+  session_id: gen.regex(pattern="[0-9A-Za-z_-]{25}")
+  source_ip: gen.ipv4(cidr=106.51.150.0/24)
+  responder_ip: gen.ipv4(cidr=106.200.164.0/24)
+  control_user_name: fn.lower(gen.username())
+  control_user_login: "${ref.control_user_name}@example.com"
+  control_session_id: gen.regex(pattern="idx[0-9A-Za-z_-]{22}")
+  control_source_ip: gen.ipv4(cidr=72.43.121.0/24)
+  control_responder_ip: gen.ipv4(cidr=72.229.30.0/24)
+workloads:
+  - scenario: scenarios/okta/system-log/authentication/okta-verify-push-from-new-device-denied
+    bindings:
+      user_login: ref.user_login
+      session_id: ref.session_id
+      source_ip: ref.source_ip
+      responder_ip: ref.responder_ip
+    expectation:
+      expected: alert
+      summary: "An Okta Verify push sent for a new-device account-unlock request is denied from a different IP address in the same session"
+      mitre:
+        tactics: [credential-access]
+        techniques: [T1621]
+      correlation:
+        # The rule's final row is one per Okta session, renamed actor.alternateId to user.
+        authenticationContext.externalSessionId: ref.session_id
+        user: ref.user_login
+  - scenario: scenarios/okta/system-log/authentication/okta-verify-push-sent-and-approved
+    bindings:
+      user_login: ref.control_user_login
+      session_id: ref.control_session_id
+      source_ip: ref.control_source_ip
+      responder_ip: ref.control_responder_ip
+    expectation:
+      expected: none
+      summary: "A push for a sign-in from a known device and IP address is approved from the phone at a different IP address"
+      correlation:
+        authenticationContext.externalSessionId: ref.control_session_id
+        user: ref.control_user_login
