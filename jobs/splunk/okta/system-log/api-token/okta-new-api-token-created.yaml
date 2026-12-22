@@ -1,0 +1,35 @@
+type: job
+name: Okta New API Token Created
+detection:
+  source: escu
+  name: "ESCU - Okta New API Token Created - Rule"
+  id: c3d22720-35d3-4da4-bd0a-740d37192bd4
+description: |
+  Validates detection of a new API token being created in an Okta org. The
+  Okta System Log records a successful system.api_token.create event, "Create
+  API token", naming the user who created the token, for example an
+  administrator signed in from a browser, and the new token as the target.
+mitre:
+  tactics: [defense-evasion, initial-access, persistence, privilege-escalation]
+  techniques: [T1078.001]
+
+state:
+  actor_user:  fn.lower(gen.username())
+  actor_login: "${ref.actor_user}@example.com"
+  src_ip:      gen.ipv4(cidr=72.229.28.0/24)
+
+workloads:
+  - scenario: scenarios/okta/system-log/api-token/api-token-created
+    bindings:
+      actor_user:  ref.actor_user
+      actor_login: ref.actor_login
+      src_ip:      ref.src_ip
+    expectation:
+      expected: alert
+      summary: "An Okta user creates a new API token"
+      mitre:
+        tactics: [persistence, privilege-escalation]
+        techniques: [T1098.001]
+      correlation:
+        user: ref.actor_login
+        src:  ref.src_ip

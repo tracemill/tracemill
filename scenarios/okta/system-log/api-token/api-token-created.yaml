@@ -1,0 +1,119 @@
+type: scenario
+description: |
+  An Okta user creates a new API token. The Okta System Log records a
+  system.api_token.create event, "Create API token", with the user who
+  created it, the token as the target, by its ID and name, for example
+  testing, and the client's IP address, user agent and location.
+mitre:
+  tactics: [persistence, privilege-escalation]
+  techniques: [T1098.001]
+
+state:
+  org_domain:          example.com
+  actor_id:            gen.regex(pattern="00u[0-9A-Za-z]{17}")
+  actor_user:          fn.lower(gen.username())
+  actor_login:         "${ref.actor_user}@${ref.org_domain}"
+  actor_name:          "Admin User"
+  token_id:            gen.regex(pattern="00T[0-9A-Za-z]{17}")
+  token_name:          testing
+  src_ip:              gen.ipv4(cidr=72.229.28.0/24)
+  user_agent:          "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
+  client_os:           "Mac OS 14.3.1 (Sonoma)"
+  client_browser:      CHROME
+  city:                "New York"
+  region_state:        "New York"
+  country:             "United States"
+  postal_code:         "10065"
+  lat:                 40.7652
+  lon:                 -73.9588
+  as_number:           12271
+  as_org:              "twc internal spectrum"
+  isp:                 "charter communications inc"
+  as_domain:           "rr.com"
+  session_id:          gen.regex(pattern="102[0-9A-Za-z]{22}")
+  request_id:          gen.hex(len=32, case=lower)
+  dt_hash:             gen.hex(len=64, case=lower)
+  event_uuid:          gen.regex(pattern="[0-9a-f]{8}-[0-9a-f]{4}-1[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}")
+
+steps:
+  - emit:
+      event_type: okta.system.log@v1
+      fields:
+        actor:
+          id: ref.actor_id
+          type: User
+          alternateId: ref.actor_login
+          displayName: ref.actor_name
+          detailEntry: null
+        client:
+          userAgent:
+            rawUserAgent: ref.user_agent
+            os: ref.client_os
+            browser: ref.client_browser
+          zone: "null"
+          device: Computer
+          id: null
+          ipAddress: ref.src_ip
+          geographicalContext:
+            city: ref.city
+            state: ref.region_state
+            country: ref.country
+            postalCode: ref.postal_code
+            geolocation:
+              lat: ref.lat
+              lon: ref.lon
+        device: null
+        authenticationContext:
+          authenticationProvider: null
+          credentialProvider: null
+          credentialType: null
+          issuer: null
+          interface: null
+          authenticationStep: 0
+          externalSessionId: ref.session_id
+        displayMessage: "Create API token"
+        eventType: system.api_token.create
+        outcome:
+          result: SUCCESS
+          reason: null
+        securityContext:
+          asNumber: ref.as_number
+          asOrg: ref.as_org
+          isp: ref.isp
+          domain: ref.as_domain
+          isProxy: false
+        severity: INFO
+        debugContext:
+          debugData:
+            concurrencyPercentage: "50"
+            requestId: ref.request_id
+            dtHash: ref.dt_hash
+            rateLimitPercentage: "50"
+            requestUri: /api/internal/tokens
+            url: "/api/internal/tokens?expand=user"
+        legacyEventType: api.token.create
+        transaction:
+          type: WEB
+          id: ref.request_id
+          detail: {}
+        uuid: ref.event_uuid
+        version: "0"
+        request:
+          ipChain:
+            - ip: ref.src_ip
+              geographicalContext:
+                city: ref.city
+                state: ref.region_state
+                country: ref.country
+                postalCode: ref.postal_code
+                geolocation:
+                  lat: ref.lat
+                  lon: ref.lon
+              version: V4
+              source: null
+        target:
+          - id: ref.token_id
+            type: Token
+            alternateId: unknown
+            displayName: ref.token_name
+            detailEntry: null
