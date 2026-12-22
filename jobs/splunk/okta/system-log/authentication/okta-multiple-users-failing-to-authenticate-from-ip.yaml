@@ -1,0 +1,65 @@
+type: job
+name: Okta Multiple Users Failing To Authenticate From Ip
+detection:
+  source: escu
+  name: "ESCU - Okta Multiple Users Failing To Authenticate From Ip - Rule"
+  id: de365ffa-42f5-46b5-b43f-fa72290b8218
+description: |
+  Validates detection of one source IP address failing to sign in to Okta
+  as ten or more distinct users in one five-minute bucket, the pattern of a
+  password spraying attack. For each attempt the System Log records a
+  user.session.start event, "User login to Okta", with outcome FAILURE and
+  reason INVALID_CREDENTIALS, whose actor is the account tried, for example
+  user1@example.com. Every attempt comes from the same browser session and
+  client IP address.
+mitre:
+  tactics: [credential-access]
+  techniques: ["T1110.003"]
+state:
+  attack_ip: gen.ipv4(cidr=74.66.20.0/24)
+  mail_domain: gen.regex(pattern="[a-z]{10}\.example\.com")
+  marker_login: "user1@${ref.mail_domain}"
+  external_session_id: gen.regex(pattern="idx[A-Za-z0-9_-]{22}")
+  authn_request_id: gen.hex(len=32, case=lower)
+  device_fingerprint: gen.hex(len=32, case=lower)
+  dt_hash: gen.hex(len=64, case=lower)
+pools:
+  - id: sprayed-users
+    sampling:
+      mode: round_robin
+    csv:
+      data: |
+        user_name
+        user1
+        user2
+        user3
+        user4
+        user5
+        user6
+        user7
+        user8
+        user9
+        user10
+        user11
+        user12
+workloads:
+  - scenario: scenarios/okta/system-log/authentication/sign-in-invalid-credentials
+    loop: 12
+    bindings:
+      src_ip: ref.attack_ip
+      external_session_id: ref.external_session_id
+      authn_request_id: ref.authn_request_id
+      device_fingerprint: ref.device_fingerprint
+      dt_hash: ref.dt_hash
+      sprayed_user: pool.sprayed-users
+      user_login: "${ref.sprayed_user.user_name}@${ref.mail_domain}"
+      user_display_name: ref.sprayed_user.user_name
+    expectation:
+      expected: alert
+      summary: "One source IP address fails to sign in to Okta as more than nine distinct users in one burst"
+      mitre:
+        tactics: [credential-access]
+        techniques: ["T1110.003"]
+      correlation:
+        src: ref.attack_ip
+        user: ref.marker_login
