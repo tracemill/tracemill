@@ -1,0 +1,128 @@
+type: scenario
+description: |
+  A user reports an Okta account activity notification as not their own. The
+  Okta System Log records a user.account.report_suspicious_activity_by_enduser
+  event, severity WARN, in which the user reports the activity named in an
+  Okta notification email, for example an MFA reset notification. The user
+  submits the report from a browser, for example Chrome on macOS. The entry
+  carries the reporting client's IP address, its geolocation and network
+  owner, and, in its debug data, the reported event's ID, type, time, IP
+  address, browser, operating system and location.
+mitre:
+  tactics: [defense-evasion, persistence, privilege-escalation, initial-access]
+  techniques: [T1078]
+state:
+  user_id: gen.regex(pattern="00u[0-9A-Za-z]{17}")
+  user_login: "employee@example.com"
+  user_display_name: "Example Employee"
+  src_ip: gen.ipv4(cidr=72.229.28.0/24)
+  user_agent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
+  os: "Mac OS 11.3.1 (Sonoma)"
+  browser: CHROME
+  city: "Ohio"
+  region_state: "Ohio"
+  country: "United States"
+  postal_code: "10065"
+  lat: 40.7652
+  lon: -73.9588
+  session_id: gen.regex(pattern="[0-9A-Za-z]{25}")
+  request_id: gen.hex(len=32, case=lower)
+  dt_hash: gen.hex(len=64, case=lower)
+  event_uuid: gen.regex(pattern="[0-9a-f]{8}-[0-9a-f]{4}-11f[0-9a-f]-[89ab][0-9a-f]{3}-[0-9a-f]{12}")
+  reported_event_id: gen.regex(pattern="[0-9a-f]{8}-[0-9a-f]{4}-11f[0-9a-f]-[89ab][0-9a-f]{3}-[0-9a-f]{12}")
+  reported_transaction_id: gen.hex(len=32, case=lower)
+  reported_event_type: system.email.mfa_reset_notification.sent_message
+  reported_os: "Mac OS 14.3.1 (Sonoma)"
+  reported_time: gen.timestamp(offset=-22s, format="2006-01-02T15:04:05.000Z")
+steps:
+  - emit:
+      event_type: okta.system.log@v1
+      fields:
+        actor:
+          id: ref.user_id
+          type: User
+          alternateId: ref.user_login
+          displayName: ref.user_display_name
+          detailEntry: null
+        client:
+          userAgent:
+            rawUserAgent: ref.user_agent
+            os: ref.os
+            browser: ref.browser
+          zone: "null"
+          device: Computer
+          id: null
+          ipAddress: ref.src_ip
+          geographicalContext:
+            city: ref.city
+            state: ref.region_state
+            country: ref.country
+            postalCode: ref.postal_code
+            geolocation:
+              lat: ref.lat
+              lon: ref.lon
+        device: null
+        authenticationContext:
+          authenticationProvider: null
+          credentialProvider: null
+          credentialType: null
+          issuer: null
+          interface: null
+          authenticationStep: 0
+          externalSessionId: ref.session_id
+        displayMessage: "User report suspicious activity"
+        eventType: user.account.report_suspicious_activity_by_enduser
+        outcome:
+          result: SUCCESS
+          reason: null
+        securityContext:
+          asNumber: 12271
+          asOrg: "twc internal spectrum"
+          isp: "charter communications inc"
+          domain: rr.com
+          isProxy: false
+        severity: WARN
+        debugContext:
+          debugData:
+            suspiciousActivityEventCountry: ref.country
+            suspiciousActivityBrowser: ref.browser
+            suspiciousActivityEventId: ref.reported_event_id
+            suspiciousActivityEventState: ref.region_state
+            suspiciousActivityTimestamp: ref.reported_time
+            requestUri: /api/internal/users/me/report-suspicious-activity
+            suspiciousActivityOs: ref.reported_os
+            suspiciousActivityEventLatitude: "${ref.lat}"
+            suspiciousActivityEventTransactionId: ref.reported_transaction_id
+            url: "/api/internal/users/me/report-suspicious-activity?i=eyJ6aXAiOiJERUYiLCJ2ZXIiOiIxIiwiZW5jIjoiQTI1NkdDTSIsImFsZyI6ImRpciJ9..N4VnjtqD-5DEU_Xh.lDDuo-Ak7-hWUfYZjZr-_PyDRlTkWLPw-5-S1_M_bOW5nXW7Bu0SktJ2pemriffy0qbUhTeXVa3EQtqzJjp0mocvdMbFBmkoHFy1kCEt44374CA7TaQs6AXc7LDz_ru9Htuo3K7j1x-Fqe3tYE-6g8AeI8Wp_YeIO689GPK3NYoqBOuiz3K_-d7nTg5NaNTeSBVEvNnCMfPRHB8H.Jwqfs1N8dgNHKiNTVz81KA"
+            requestId: ref.request_id
+            dtHash: ref.dt_hash
+            suspiciousActivityEventCity: ref.city
+            suspiciousActivityEventLongitude: "${ref.lon}"
+            suspiciousActivityEventIp: ref.src_ip
+            suspiciousActivityEventType: ref.reported_event_type
+        legacyEventType: core.user.account.report_suspicious_activity_by_enduser
+        transaction:
+          type: WEB
+          id: ref.request_id
+          detail: {}
+        uuid: ref.event_uuid
+        version: "0"
+        request:
+          ipChain:
+            - ip: ref.src_ip
+              geographicalContext:
+                city: ref.city
+                state: ref.region_state
+                country: ref.country
+                postalCode: ref.postal_code
+                geolocation:
+                  lat: ref.lat
+                  lon: ref.lon
+              version: V4
+              source: null
+        target:
+          - id: ref.user_id
+            type: User
+            alternateId: ref.user_login
+            displayName: ref.user_display_name
+            detailEntry: null
