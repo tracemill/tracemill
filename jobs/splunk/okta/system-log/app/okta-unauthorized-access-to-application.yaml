@@ -1,0 +1,33 @@
+type: job
+name: Okta Unauthorized Access to Application
+detection:
+  source: escu
+  name: "ESCU - Okta Unauthorized Access to Application - Rule"
+  id: 5f661629-9750-4cb9-897c-1f05d6db8727
+description: |
+  Validates detection of a user trying to open an Okta application that is
+  not assigned to them. The Okta System Log records a failed
+  app.generic.unauth_app_access_attempt naming the user, for example
+  user@example.com, the application, for example the Okta Dashboard, and the
+  source IP address.
+mitre:
+  tactics: [discovery]
+  techniques: [T1087.004]
+state:
+  user_name: gen.regex(pattern=[a-z]{7}[0-9]{3})
+  user_login: "${ref.user_name}@example.com"
+  src_ip: gen.ipv4(cidr=23.93.170.0/24)
+workloads:
+  - scenario: scenarios/okta/system-log/app/unassigned-app-access-attempt
+    bindings:
+      user_login: ref.user_login
+      src_ip: ref.src_ip
+    expectation:
+      expected: alert
+      summary: "A user tries to open an Okta application that is not assigned to them"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1087.004]
+      correlation:
+        src: ref.src_ip
+        user: ref.user_login
