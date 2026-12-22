@@ -1,0 +1,45 @@
+type: job
+name: Internal Horizontal Port Scan NMAP Top 20
+detection:
+  source: escu
+  name: "ESCU - Internal Horizontal Port Scan NMAP Top 20 - Rule"
+  id: 3141a041-4f57-4277-9faa-9305ca1f8e5b
+description: |
+  Validates detection of a horizontal port scan from one internal host.
+
+  An internal host connects to the same set of TCP ports, for example 21,
+  80, 443, 445 and 3389, on each of hundreds of destination hosts within the
+  same second, and the firewall allows every connection. Each connection is a separate connection event from the same
+  source address under the same permit rule.
+
+mitre:
+  tactics: [discovery]
+  techniques: [T1046]
+
+state:
+  device_uuid:  gen.uuid()
+  # A source block the sibling horizontal-scan job never uses, so its rows
+  # cannot satisfy this job's src_ip correlation.
+  host_octet:   gen.int(min=11, max=250)
+  initiator_ip: "10.0.6.${ref.host_octet}"
+
+workloads:
+  - scenario: scenarios/cisco/sfw-estreamer/connection/allowed-tcp-port-probe
+    matrix:
+      port: [21, 80, 443, 445, 3389]
+      host: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 225, 226, 227, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250]
+    bindings:
+      device_uuid:    ref.device_uuid
+      initiator_ip:   ref.initiator_ip
+      responder_ip:   "198.18.115.${ref.host}"
+      responder_port: ref.port
+    expectation:
+      expected: alert
+      summary: "Horizontal port scan on common service ports -- one internal host connects to the same ports on hundreds of hosts"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1046]
+      correlation:
+        # The alert row is one per scanning source; the run's source address
+        # is the per-run unique key.
+        src_ip: ref.initiator_ip
