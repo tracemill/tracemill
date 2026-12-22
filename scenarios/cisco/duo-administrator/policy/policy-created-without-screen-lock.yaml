@@ -1,0 +1,28 @@
+type: scenario
+description: |
+  A Duo administrator creates a policy that does not require a screen lock on
+  the devices it applies to. The administrator log records a policy_create
+  entry, labelled Added policy, for a new policy named, for example,
+  Mobile Devices, whose settings set require_lock to false. The entry names
+  the administrator who made the change, with their display name and email
+  address, for example Admin User and adminUser@example.com.
+mitre:
+  tactics: [credential-access, defense-evasion, persistence]
+  techniques: ["T1556"]
+state:
+  api_host_id: gen.hex(len=8, case=lower)
+  api_host: "api-${ref.api_host_id}.duosecurity.com"
+  admin_name: "Admin User"
+  admin_email: "adminUser@example.com"
+  policy_name: "Mobile Devices"
+  policy_details: '{"require_lock": false, "name": "${ref.policy_name}", "pretty_trusted_devices": "", "admin_email": "${ref.admin_email}"}'
+steps:
+  - emit:
+      event_type: cisco.duo.administrator@v1
+      fields:
+        action: policy_create
+        description: ref.policy_details
+        object: ref.policy_name
+        username: ref.admin_name
+        host: ref.api_host
+        actionlabel: "Added policy"

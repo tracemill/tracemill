@@ -1,0 +1,37 @@
+type: job
+name: Cisco Duo Policy Allow Devices Without Screen Lock
+detection:
+  source: escu
+  name: "ESCU - Cisco Duo Policy Allow Devices Without Screen Lock - Rule"
+  id: 114c616b-c793-465d-a80d-758c9fe8a704
+description: |
+  Validates detection of a Duo administrator creating a policy that does not
+  require a screen lock on devices. The Duo administrator log records a policy_create entry for a new
+  policy, for example Mobile Devices, whose settings set require_lock to false.
+mitre:
+  tactics: [credential-access, defense-evasion, persistence]
+  techniques: ["T1556"]
+state:
+  api_host_id: gen.hex(len=8, case=lower)
+  api_host: "api-${ref.api_host_id}.duosecurity.com"
+  admin_name: "Admin User"
+  admin_handle: fn.lower(gen.username())
+  admin_email: "${ref.admin_handle}@example.com"
+  policy_name: gen.regex(pattern="Mobile Devices [0-9]{6}")
+workloads:
+  - scenario: scenarios/cisco/duo-administrator/policy/policy-created-without-screen-lock
+    bindings:
+      api_host: ref.api_host
+      admin_name: ref.admin_name
+      admin_email: ref.admin_email
+      policy_name: ref.policy_name
+    expectation:
+      expected: alert
+      summary: "An administrator creates a Duo policy that does not require a screen lock"
+      mitre:
+        tactics: [credential-access, defense-evasion, persistence]
+        techniques: ["T1556"]
+      correlation:
+        action: policy_create
+        user: ref.policy_name
+        admin_email: ref.admin_email
