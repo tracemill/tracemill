@@ -1,0 +1,52 @@
+type: job
+name: Okta Multiple Accounts Locked Out
+detection:
+  source: escu
+  name: "ESCU - Okta Multiple Accounts Locked Out - Rule"
+  id: a511426e-184f-4de6-8711-cfd2af29d1e1
+description: |
+  Validates detection of more than five Okta account lockouts from one
+  source IP address in the same five-minute bucket. For each account the
+  System Log records a user.account.lock event, "Max sign in attempts
+  exceeded", with outcome FAILURE and reason LOCKED_OUT, whose actor is the
+  locked user, for example user15@example.com, and whose client IP address
+  is the same for every lockout.
+mitre:
+  tactics: [credential-access]
+  techniques: ["T1110"]
+state:
+  attack_ip: gen.ipv4(cidr=74.66.20.0/24)
+  mail_domain: gen.regex(pattern="[a-z]{10}\.example\.com")
+  marker_login: "user15@${ref.mail_domain}"
+pools:
+  - id: locked-users
+    sampling:
+      mode: round_robin
+    csv:
+      data: |
+        user_name
+        user15
+        user16
+        user17
+        user18
+        user19
+        user20
+        user21
+        user22
+workloads:
+  - scenario: scenarios/okta/system-log/account/account-locked-out
+    loop: 8
+    bindings:
+      src_ip: ref.attack_ip
+      locked_user: pool.locked-users
+      user_login: "${ref.locked_user.user_name}@${ref.mail_domain}"
+      user_display_name: ref.locked_user.user_name
+    expectation:
+      expected: alert
+      summary: "More than five Okta accounts are locked out from one source IP address in one burst"
+      mitre:
+        tactics: [credential-access]
+        techniques: ["T1110"]
+      correlation:
+        src: ref.attack_ip
+        user: ref.marker_login

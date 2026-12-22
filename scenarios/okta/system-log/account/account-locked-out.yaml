@@ -1,0 +1,112 @@
+type: scenario
+description: |
+  Okta locks a user account after too many failed sign-in attempts. The
+  System Log records a user.account.lock event, "Max sign in attempts
+  exceeded", with outcome FAILURE and reason LOCKED_OUT. The actor is the
+  locked user, for example user15@example.com, and the client is the browser
+  on the request that triggered the lockout, for example Chrome on macOS,
+  with its source IP address and geolocation, for example New York, United
+  States. The event has no target.
+mitre:
+  tactics: [credential-access]
+  techniques: ["T1110"]
+state:
+  user_login: "user15@example.com"
+  user_display_name: "user15"
+  user_id: gen.regex(pattern="00u[A-Za-z0-9]{14}5d7")
+  src_ip: gen.ipv4(cidr=74.66.20.0/24)
+  user_agent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
+  user_agent_os: "Mac OS 14.3.1 (Sonoma)"
+  user_agent_browser: CHROME
+  city: "New York"
+  region_state: "New York"
+  country: "United States"
+  postal_code: "10026"
+  geo_lat: 40.80302
+  geo_lon: -73.95348
+  as_number: 12271
+  as_org: "twc internal spectrum"
+  isp: "charter communications inc"
+  isp_domain: "rr.com"
+  external_session_id: gen.regex(pattern="idx[A-Za-z0-9_-]{22}")
+  request_id: gen.hex(len=32, case=lower)
+steps:
+  - emit:
+      event_type: okta.system.log@v1
+      fields:
+        actor:
+          id: ref.user_id
+          type: User
+          alternateId: ref.user_login
+          displayName: ref.user_display_name
+          detailEntry: null
+        client:
+          userAgent:
+            rawUserAgent: ref.user_agent
+            os: ref.user_agent_os
+            browser: ref.user_agent_browser
+          zone: "null"
+          device: Computer
+          id: null
+          ipAddress: ref.src_ip
+          geographicalContext:
+            city: ref.city
+            state: ref.region_state
+            country: ref.country
+            postalCode: ref.postal_code
+            geolocation:
+              lat: ref.geo_lat
+              lon: ref.geo_lon
+        device: null
+        authenticationContext:
+          authenticationProvider: null
+          credentialProvider: null
+          credentialType: null
+          issuer: null
+          interface: null
+          authenticationStep: 0
+          externalSessionId: ref.external_session_id
+        displayMessage: "Max sign in attempts exceeded"
+        eventType: user.account.lock
+        outcome:
+          result: FAILURE
+          reason: LOCKED_OUT
+        published: gen.timestamp(format="2006-01-02T15:04:05.000Z")
+        securityContext:
+          asNumber: ref.as_number
+          asOrg: ref.as_org
+          isp: ref.isp
+          domain: ref.isp_domain
+          isProxy: false
+        severity: DEBUG
+        debugContext:
+          debugData:
+            authnRequestId: gen.hex(len=32, case=lower)
+            deviceFingerprint: gen.hex(len=32, case=lower)
+            oktaUserAgentExtended: "okta-auth-js/7.0.1 okta-signin-widget-7.15.1"
+            requestId: ref.request_id
+            dtHash: gen.hex(len=64, case=lower)
+            requestUri: /idp/idx/identify
+            threatSuspected: "false"
+            url: /idp/idx/identify?
+        legacyEventType: core.user_auth.account_locked
+        transaction:
+          type: WEB
+          id: ref.request_id
+          detail: {}
+        uuid: gen.uuid()
+        version: "0"
+        request:
+          ipChain:
+            - ip: ref.src_ip
+              geographicalContext:
+                city: ref.city
+                state: ref.region_state
+                country: ref.country
+                postalCode: ref.postal_code
+                geolocation:
+                  lat: ref.geo_lat
+                  lon: ref.geo_lon
+              version: V4
+              source: null
+        target: null
