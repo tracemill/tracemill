@@ -1,0 +1,58 @@
+type: job
+name: Cisco Duo Policy Allow Old Java
+detection:
+  source: escu
+  name: "ESCU - Cisco Duo Policy Allow Old Java - Rule"
+  id: ff56d843-57de-4a87-b726-13b145f6bf96
+description: |
+  Validates detection of a Duo authentication policy being created or updated
+  so that it takes no action on out-of-date Java browser plugins. The Duo administrator log records a
+  policy, for example Legacy Apps, being created and later modified with
+  java_remediation set to "no remediation", so the policy neither blocks nor
+  warns about out-of-date Java; each entry carries the email address of the
+  administrator who made the change.
+mitre:
+  tactics: [credential-access, defense-evasion, persistence]
+  techniques: ["T1556"]
+state:
+  api_host_id: gen.hex(len=8, case=lower)
+  api_host: "api-${ref.api_host_id}.duosecurity.com"
+  admin_name: "Admin User"
+  admin_handle: fn.lower(gen.username())
+  admin_email: "${ref.admin_handle}@example.com"
+  policy_tag: gen.hex(len=6, case=lower)
+  policy_name: "Legacy Apps ${ref.policy_tag}"
+workloads:
+  - scenario: scenarios/cisco/duo-administrator/policy/policy-created-allowing-out-of-date-plugins
+    bindings:
+      api_host: ref.api_host
+      admin_name: ref.admin_name
+      admin_email: ref.admin_email
+      policy_name: ref.policy_name
+    expectation:
+      expected: alert
+      summary: "An administrator creates a Duo policy that does not block or warn about out-of-date Java"
+      mitre:
+        tactics: [credential-access, defense-evasion, persistence]
+        techniques: ["T1556"]
+      correlation:
+        action: policy_create
+        user: ref.policy_name
+        admin_email: ref.admin_email
+  - scenario: scenarios/cisco/duo-administrator/policy/policy-updated-to-allow-out-of-date-plugins
+    start_after: 16s
+    bindings:
+      api_host: ref.api_host
+      admin_name: ref.admin_name
+      admin_email: ref.admin_email
+      policy_name: ref.policy_name
+    expectation:
+      expected: alert
+      summary: "An administrator updates a Duo policy with out-of-date Java remediation set to no remediation"
+      mitre:
+        tactics: [credential-access, defense-evasion, persistence]
+        techniques: ["T1556"]
+      correlation:
+        action: policy_update
+        user: ref.policy_name
+        admin_email: ref.admin_email
