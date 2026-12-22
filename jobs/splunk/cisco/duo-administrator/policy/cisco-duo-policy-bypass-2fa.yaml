@@ -1,0 +1,56 @@
+type: job
+name: Cisco Duo Policy Bypass 2FA
+detection:
+  source: escu
+  name: "ESCU - Cisco Duo Policy Bypass 2FA - Rule"
+  id: 65862e8a-799a-4509-ae1c-4602aa139580
+description: |
+  Validates detection of a Duo policy that lets users sign in without
+  two-factor authentication. The Duo administrator log records a
+  policy_create entry for a new policy, or a policy_update entry for an
+  existing one, for example Legacy Applications, whose settings set
+  auth_status to Allow access without 2FA.
+mitre:
+  tactics: [credential-access, defense-evasion, persistence]
+  techniques: ["T1556"]
+state:
+  api_host_id: gen.hex(len=8, case=lower)
+  api_host: "api-${ref.api_host_id}.duosecurity.com"
+  admin_name: "Admin User"
+  admin_handle: fn.lower(gen.username())
+  admin_email: "${ref.admin_handle}@example.com"
+  created_policy_name: gen.regex(pattern="Legacy Applications [0-9]{6}")
+  updated_policy_name: gen.regex(pattern="Partner Access [0-9]{6}")
+workloads:
+  - scenario: scenarios/cisco/duo-administrator/policy/policy-created-allowing-access-without-2fa
+    bindings:
+      api_host: ref.api_host
+      admin_name: ref.admin_name
+      admin_email: ref.admin_email
+      policy_name: ref.created_policy_name
+    expectation:
+      expected: alert
+      summary: "An administrator creates a Duo policy that allows access without 2FA"
+      mitre:
+        tactics: [credential-access, defense-evasion, persistence]
+        techniques: ["T1556"]
+      correlation:
+        action: policy_create
+        user: ref.created_policy_name
+        admin_email: ref.admin_email
+  - scenario: scenarios/cisco/duo-administrator/policy/policy-updated-to-allow-access-without-2fa
+    bindings:
+      api_host: ref.api_host
+      admin_name: ref.admin_name
+      admin_email: ref.admin_email
+      policy_name: ref.updated_policy_name
+    expectation:
+      expected: alert
+      summary: "An administrator changes an existing Duo policy to allow access without 2FA"
+      mitre:
+        tactics: [credential-access, defense-evasion, persistence]
+        techniques: ["T1556"]
+      correlation:
+        action: policy_update
+        user: ref.updated_policy_name
+        admin_email: ref.admin_email
