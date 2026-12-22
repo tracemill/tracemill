@@ -1,0 +1,124 @@
+type: scenario
+description: |
+  A new device is enrolled on an Okta user's account. The Okta System Log
+  records a device.enrollment.create event, "Enroll new device", with the
+  user as the actor, the client that made the enrollment, for example the
+  Okta Verify app on an Android phone, and the new device as the target, with
+  its name, for example OnePlus 7T, operating system and version, and the
+  status CREATED.
+mitre:
+  tactics: [persistence, privilege-escalation]
+  techniques: [T1098.005]
+
+state:
+  org_domain:          example.com
+  actor_id:            gen.regex(pattern="00u[0-9A-Za-z]{17}")
+  actor_user:          fn.lower(gen.username())
+  actor_login:         "${ref.actor_user}@${ref.org_domain}"
+  actor_name:          "Okta User"
+  src_ip:              gen.ipv4(cidr=23.93.210.0/24)
+  user_agent:          "OWMjPbFxRhm/xj15vL3ogg D2DD7D3915.com.okta.android.auth/7.28.0 DeviceSDK/1.0.12 Android/12 OnePlus/HD1901"
+  client_os:           Android
+  city:                Oakland
+  region_state:        California
+  country:             "United States"
+  postal_code:         "94602"
+  lat:                 37.8043
+  lon:                 -122.2156
+  as_number:           46375
+  as_org:              "sonic.net  llc"
+  isp:                 "sonic telecom llc"
+  as_domain:           "sonic.net"
+  device_id:           gen.regex(pattern="guo[0-9A-Za-z]{17}")
+  device_name:         "OnePlus 7T"
+  device_os_version:   "12:2022-12-05"
+  device_os_platform:  ANDROID
+  session_id:          gen.regex(pattern="trs[0-9A-Za-z_-]{22}")
+  request_id:          gen.hex(len=32, case=lower)
+  event_uuid:          gen.regex(pattern="[0-9a-f]{8}-[0-9a-f]{4}-1[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}")
+
+steps:
+  - emit:
+      event_type: okta.system.log@v1
+      fields:
+        actor:
+          id: ref.actor_id
+          type: User
+          alternateId: ref.actor_login
+          displayName: ref.actor_name
+          detailEntry: null
+        client:
+          userAgent:
+            rawUserAgent: ref.user_agent
+            os: ref.client_os
+            browser: UNKNOWN
+          zone: "null"
+          device: Mobile
+          id: null
+          ipAddress: ref.src_ip
+          geographicalContext:
+            city: ref.city
+            state: ref.region_state
+            country: ref.country
+            postalCode: ref.postal_code
+            geolocation:
+              lat: ref.lat
+              lon: ref.lon
+        device: null
+        authenticationContext:
+          authenticationProvider: null
+          credentialProvider: null
+          credentialType: null
+          issuer: null
+          interface: null
+          authenticationStep: 0
+          externalSessionId: ref.session_id
+        displayMessage: "Enroll new device"
+        eventType: device.enrollment.create
+        outcome:
+          result: SUCCESS
+          reason: null
+        securityContext:
+          asNumber: ref.as_number
+          asOrg: ref.as_org
+          isp: ref.isp
+          domain: ref.as_domain
+          isProxy: false
+        severity: INFO
+        debugContext:
+          debugData:
+            requestId: ref.request_id
+            requestUri: /idp/authenticators
+            url: "/idp/authenticators?"
+        legacyEventType: null
+        transaction:
+          type: WEB
+          id: ref.request_id
+          detail: {}
+        uuid: ref.event_uuid
+        version: "0"
+        request:
+          ipChain:
+            - ip: ref.src_ip
+              geographicalContext:
+                city: ref.city
+                state: ref.region_state
+                country: ref.country
+                postalCode: ref.postal_code
+                geolocation:
+                  lat: ref.lat
+                  lon: ref.lon
+              version: V4
+              source: null
+        target:
+          - id: ref.device_id
+            type: UDDevice
+            alternateId: unknown
+            displayName: ref.device_name
+            detailEntry:
+              oktaDeviceId: ref.device_id
+              osVersion: ref.device_os_version
+              managed: "false"
+              osPlatform: ref.device_os_platform
+              tpmPresent: "false"
+              deviceStatus: CREATED
