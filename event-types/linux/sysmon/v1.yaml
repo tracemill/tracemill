@@ -32,14 +32,8 @@ splunk:
     flatten: leaf
     raw_xml_element: [System.EventRecordID]
 
-# EventData carries the Sysmon fields as <Data Name="...">value</Data> items:
-#   EventData:
-#     Data:
-#       - "@Name": Image
-#         "#text": /usr/bin/curl
-# The add-on extracts Data items only from double-quoted Name attributes.
-# UtcTime is the same instant as TimeCreated, in the sysmon format
-# (gen.timestamp(format=sysmon)).
+# The add-on extracts EventData <Data Name="..."> items only from
+# double-quoted attributes, hence quote: double.
 schema:
   $schema: https://json-schema.org/draft/2020-12/schema
   type: object

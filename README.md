@@ -300,7 +300,7 @@ Each entry is a dotted path into the event payload. The engine walks nested maps
 | `System.EventRecordID` | `System.EventRecordID` |
 | `data.insertId` | `data.insertId` |
 
-The SIEM adapter (e.g. the Splunk TA) maps that native path to the field name the SIEM indexes it under, so authors declare native payload paths and need not know SIEM field naming. By default the adapter searches the native dotted path as-is -- correct for JSON surfaces (Splunk indexes `data.insertId` as `data.insertId`). The one exception is the `windows.wineventlog` event type: Splunk's `XmlWinEventLog` extraction flattens nested fields to their leaf (`System.Computer` becomes a flat `Computer`), so the adapter searches the leaf for that event type. `linux.sysmon` is searched by leaf too, and its `System.EventRecordID` as the raw `<EventRecordID>N</EventRecordID>` element text, because the Splunk Add-on for Sysmon for Linux does not extract that field.
+The SIEM adapter (e.g. the Splunk TA) maps that native path to the field name the SIEM indexes it under, so authors declare native payload paths and need not know SIEM field naming. By default the adapter searches the native dotted path as-is -- correct for JSON surfaces (Splunk indexes `data.insertId` as `data.insertId`). The one exception is the `windows.wineventlog` event type: Splunk's `XmlWinEventLog` extraction flattens nested fields to their leaf (`System.Computer` becomes a flat `Computer`), so the adapter searches the leaf for that event type. `linux.sysmon` is searched by leaf too, and its `System.EventRecordID` as the raw `<EventRecordID>N</EventRecordID>` element text, because the Splunk Add-on for Sysmon for Linux does not extract that field (Tracemill Splunk TA 0.13.0 or later).
 
 Examples:
 
