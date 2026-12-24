@@ -1,0 +1,22 @@
+type: job
+name: Linux At Application Execution
+detection:
+  source: escu
+  name: "ESCU - Linux At Application Execution - Rule"
+  id: bf0a378e-5f3c-11ec-a6de-acde48001122
+description: |
+  Validates detection of at scheduling a job on Linux. Sysmon for Linux
+  EID 1 (Process Create) records a bash shell starting /usr/bin/at with a
+  run time and -f naming a script in /tmp.
+mitre:
+  tactics: [execution, persistence, privilege-escalation]
+  techniques: [T1053.002]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/at-job-scheduled-from-file
+    expectation:
+      expected: alert
+      summary: "bash starts at to schedule a script from /tmp"
+      mitre:
+        tactics: [execution, persistence, privilege-escalation]
+        techniques: [T1053.002]
