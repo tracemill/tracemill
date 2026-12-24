@@ -1,0 +1,22 @@
+type: job
+name: Linux Binary Executed from Shared Memory Directory
+detection:
+  source: escu
+  name: "ESCU - Linux Binary Executed from Shared Memory Directory - Rule"
+  id: 2e954190-d547-447c-94d7-d8acac97873b
+description: |
+  Validates detection of a binary executed from /dev/shm as root. Sysmon
+  for Linux EID 1 (Process Create) records a root dash shell starting a
+  binary from /dev/shm.
+mitre:
+  tactics: [execution]
+  techniques: [T1059]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/root-binary-executed-from-dev-shm
+    expectation:
+      expected: alert
+      summary: "a root dash shell starts a binary from /dev/shm"
+      mitre:
+        tactics: [execution]
+        techniques: [T1059]
