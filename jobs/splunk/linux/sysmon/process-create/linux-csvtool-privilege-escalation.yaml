@@ -1,0 +1,22 @@
+type: job
+name: Linux Csvtool Privilege Escalation
+detection:
+  source: escu
+  name: "ESCU - Linux Csvtool Privilege Escalation - Rule"
+  id: f8384f9e-1a5c-4c3a-96d6-8a7e5a38a8b8
+description: |
+  Validates detection of csvtool call run through sudo to start a shell.
+  Sysmon for Linux EID 1 (Process Create) records bash starting sudo with
+  csvtool call and a command that starts /bin/sh.
+mitre:
+  tactics: [privilege-escalation, defense-evasion]
+  techniques: [T1548.003]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/sudo-csvtool-call-shell
+    expectation:
+      expected: alert
+      summary: "bash starts sudo with csvtool call and a /bin/sh command"
+      mitre:
+        tactics: [privilege-escalation, defense-evasion]
+        techniques: [T1548.003]
