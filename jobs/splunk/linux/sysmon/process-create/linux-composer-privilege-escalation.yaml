@@ -1,0 +1,22 @@
+type: job
+name: Linux Composer Privilege Escalation
+detection:
+  source: escu
+  name: "ESCU - Linux Composer Privilege Escalation - Rule"
+  id: a3bddf71-6ba3-42ab-a6b2-396929b16d92
+description: |
+  Validates detection of Composer run-script run through sudo. Sysmon
+  for Linux EID 1 (Process Create) records bash starting sudo with
+  composer run-script.
+mitre:
+  tactics: [privilege-escalation, defense-evasion]
+  techniques: [T1548.003]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/sudo-composer-run-script
+    expectation:
+      expected: alert
+      summary: "bash starts sudo with composer run-script"
+      mitre:
+        tactics: [privilege-escalation, defense-evasion]
+        techniques: [T1548.003]
