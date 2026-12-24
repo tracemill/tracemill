@@ -117,5 +117,17 @@ schema:
       additionalProperties: true
     EventData:
       type: object
+      properties:
+        Data:
+          type: array
+          items:
+            type: object
+            required:
+              - "@Name"
+            properties:
+              "@Name":
+                type: string
+              "#text": {}
+            additionalProperties: false
       additionalProperties: true
   additionalProperties: true
