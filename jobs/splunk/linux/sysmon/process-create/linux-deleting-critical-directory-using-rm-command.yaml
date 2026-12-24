@@ -1,0 +1,22 @@
+type: job
+name: Linux Deleting Critical Directory Using RM Command
+detection:
+  source: escu
+  name: "ESCU - Linux Deleting Critical Directory Using RM Command - Rule"
+  id: 33f89303-cc6f-49ad-921d-2eaea38a6f7a
+description: |
+  Validates detection of rm -rf run on a directory under a critical
+  system path. Sysmon for Linux EID 1 (Process Create) records bash
+  starting /bin/rm -rf on /etc/systemd/system.
+mitre:
+  tactics: [impact]
+  techniques: [T1485]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/rm-recursive-system-directory
+    expectation:
+      expected: alert
+      summary: "bash starts rm -rf /etc/systemd/system"
+      mitre:
+        tactics: [impact]
+        techniques: [T1485]
