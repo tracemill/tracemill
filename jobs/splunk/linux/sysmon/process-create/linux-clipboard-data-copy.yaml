@@ -1,0 +1,22 @@
+type: job
+name: Linux Clipboard Data Copy
+detection:
+  source: escu
+  name: "ESCU - Linux Clipboard Data Copy - Rule"
+  id: 7173b2ad-6146-418f-85ae-c3479e4515fc
+description: |
+  Validates detection of xclip working with the clipboard selection.
+  Sysmon for Linux EID 1 (Process Create) records a root bash shell
+  starting /usr/bin/xclip with -sel clip.
+mitre:
+  tactics: [collection]
+  techniques: [T1115]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/xclip-clipboard-selection
+    expectation:
+      expected: alert
+      summary: "bash starts xclip with -sel clip"
+      mitre:
+        tactics: [collection]
+        techniques: [T1115]
