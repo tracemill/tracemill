@@ -1,0 +1,133 @@
+type: event-type
+id: linux.sysmon
+version: v1
+full_name: Sysmon for Linux Event
+format: xml
+# Sysmon for Linux writes each event to syslog as one bare <Event> document:
+# no XML declaration, no xmlns, double-quoted attributes, children in the
+# Windows event schema order.
+xml_envelope:
+  element: Event
+  declaration: false
+  indent: false
+  quote: double
+  order:
+    ".": [System, EventData]
+    System: [Provider, EventID, Version, Level, Task, Opcode, Keywords, TimeCreated,
+             EventRecordID, Correlation, Execution, Channel, Computer, Security]
+    System.Provider: ["@Name", "@Guid"]
+    System.Execution: ["@ProcessID", "@ThreadID"]
+
+timestamp: System.TimeCreated.@SystemTime
+timestamp_format: "2006-01-02T15:04:05.000000000Z"
+correlation: [System.Computer, System.EventRecordID]
+
+splunk:
+  sourcetype: "sysmon:linux"
+  source: "Syslog:${ref.System.Channel}"
+  # The Splunk Add-on for Sysmon for Linux (Splunk_TA_sysmon-for-linux)
+  # extracts Computer but not EventRecordID, so the record ID is matched as
+  # the raw <EventRecordID>N</EventRecordID> element text.
+  field_shape:
+    flatten: leaf
+    raw_xml_element: [System.EventRecordID]
+
+# The add-on extracts EventData <Data Name="..."> items only from
+# double-quoted attributes, hence quote: double.
+schema:
+  $schema: https://json-schema.org/draft/2020-12/schema
+  type: object
+  required:
+    - System
+  properties:
+    System:
+      type: object
+      required:
+        - Provider
+        - EventID
+        - Version
+        - Level
+        - Task
+        - Opcode
+        - Keywords
+        - TimeCreated
+        - EventRecordID
+        - Channel
+        - Computer
+      properties:
+        Provider:
+          type: object
+          required:
+            - "@Name"
+          properties:
+            "@Name":
+              type: string
+              description: "Provider name, Linux-Sysmon."
+            "@Guid":
+              type: string
+          additionalProperties: true
+        EventID:
+          type: integer
+          description: "Sysmon event ID (1 process create, 3 network connect, 11 file create, ...)."
+        Version:
+          type: integer
+        Level:
+          type: integer
+        Task:
+          type: integer
+        Opcode:
+          type: integer
+        Keywords:
+          type: string
+        TimeCreated:
+          type: object
+          required:
+            - "@SystemTime"
+          properties:
+            "@SystemTime":
+              type: string
+          additionalProperties: true
+        EventRecordID:
+          type: integer
+          description: "Sequential record number, unique within the channel on one host."
+        Correlation:
+          type: object
+          additionalProperties: true
+        Execution:
+          type: object
+          properties:
+            "@ProcessID":
+              type: integer
+            "@ThreadID":
+              type: integer
+          additionalProperties: true
+        Channel:
+          type: string
+          description: "Linux-Sysmon/Operational."
+        Computer:
+          type: string
+          description: "Hostname of the machine that generated the event."
+        Security:
+          type: object
+          properties:
+            "@UserId":
+              type: string
+              description: "Numeric UID of the Sysmon service account (0)."
+          additionalProperties: true
+      additionalProperties: true
+    EventData:
+      type: object
+      properties:
+        Data:
+          type: array
+          items:
+            type: object
+            required:
+              - "@Name"
+            properties:
+              "@Name":
+                type: string
+              "#text": {}
+            additionalProperties: false
+      additionalProperties: false
+  additionalProperties: true

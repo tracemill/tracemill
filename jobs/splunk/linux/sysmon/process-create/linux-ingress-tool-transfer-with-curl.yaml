@@ -1,0 +1,23 @@
+type: job
+name: Linux Ingress Tool Transfer with Curl
+detection:
+  source: escu
+  name: "ESCU - Linux Ingress Tool Transfer with Curl - Rule"
+  id: 8c1de57d-abc1-4b41-a727-a7a8fc5e0857
+description: |
+  Validates detection of curl downloading a remote file on Linux with an
+  output option. Sysmon for Linux EID 1 (Process Create) records a root
+  bash shell starting /usr/bin/curl with the -sO options and a URL to a
+  shell script.
+mitre:
+  tactics: [command-and-control]
+  techniques: [T1105]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/curl-remote-script-download
+    expectation:
+      expected: alert
+      summary: "bash starts curl with the -sO options to download a remote shell script"
+      mitre:
+        tactics: [command-and-control]
+        techniques: [T1105]
