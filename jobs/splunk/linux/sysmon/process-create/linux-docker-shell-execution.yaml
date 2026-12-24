@@ -1,0 +1,22 @@
+type: job
+name: Linux Docker Shell Execution
+detection:
+  source: escu
+  name: "ESCU - Linux Docker Shell Execution - Rule"
+  id: 03b2b286-fa86-4ec9-b1a1-ec19d314bdf7
+description: |
+  Validates detection of docker exec requesting a shell in a container.
+  Sysmon for Linux EID 1 (Process Create) records bash starting docker
+  exec with sh -c.
+mitre:
+  tactics: [execution]
+  techniques: [T1059.013]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/docker-exec-shell
+    expectation:
+      expected: alert
+      summary: "bash starts docker exec -ti with sh -c id"
+      mitre:
+        tactics: [execution]
+        techniques: [T1059.013]
