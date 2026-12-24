@@ -1,0 +1,22 @@
+type: job
+name: Linux Change File Owner To Root
+detection:
+  source: escu
+  name: "ESCU - Linux Change File Owner To Root - Rule"
+  id: c1400ea2-6257-11ec-ad49-acde48001122
+description: |
+  Validates detection of chown run with root as the requested owner of a
+  file. Sysmon for Linux EID 1 (Process Create) records sudo starting
+  /bin/chown with root as the requested owner.
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1222.002]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/chown-file-to-root
+    expectation:
+      expected: alert
+      summary: "sudo starts chown with root as the requested owner of a file"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1222.002]
