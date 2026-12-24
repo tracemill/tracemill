@@ -1,0 +1,24 @@
+type: job
+name: Linux c99 Privilege Escalation
+detection:
+  source: escu
+  name: "ESCU - Linux c99 Privilege Escalation - Rule"
+  id: e1c6dec5-2249-442d-a1f9-99a4bd228183
+description: |
+  Validates detection of c99 run through sudo with -wrapper starting a
+  shell. Sysmon for Linux EID 1 (Process Create) records bash starting
+  sudo with c99 -wrapper /bin/sh,-s.
+mitre:
+  tactics: [privilege-escalation, defense-evasion]
+  techniques: [T1548.003]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/sudo-c-compiler-wrapper-shell
+    bindings:
+      compiler: "c99"
+    expectation:
+      expected: alert
+      summary: "bash starts sudo with c99 -wrapper /bin/sh,-s"
+      mitre:
+        tactics: [privilege-escalation, defense-evasion]
+        techniques: [T1548.003]
