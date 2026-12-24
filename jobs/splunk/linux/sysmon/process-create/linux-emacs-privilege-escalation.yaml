@@ -1,0 +1,22 @@
+type: job
+name: Linux Emacs Privilege Escalation
+detection:
+  source: escu
+  name: "ESCU - Linux Emacs Privilege Escalation - Rule"
+  id: 92033cab-1871-483d-a03b-a7ce98665cfc
+description: |
+  Validates detection of emacs run through sudo to start a shell. Sysmon
+  for Linux EID 1 (Process Create) records bash starting sudo with
+  emacs --eval (term "/bin/sh").
+mitre:
+  tactics: [privilege-escalation, defense-evasion]
+  techniques: [T1548.003]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/sudo-emacs-eval-shell
+    expectation:
+      expected: alert
+      summary: "bash starts sudo with emacs --eval (term \"/bin/sh\")"
+      mitre:
+        tactics: [privilege-escalation, defense-evasion]
+        techniques: [T1548.003]
