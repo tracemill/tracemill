@@ -1,0 +1,22 @@
+type: job
+name: Linux Busybox Privilege Escalation
+detection:
+  source: escu
+  name: "ESCU - Linux Busybox Privilege Escalation - Rule"
+  id: 387c4e78-f4a4-413d-ad44-e9f7bc4642c9
+description: |
+  Validates detection of busybox run through sudo to start a shell.
+  Sysmon for Linux EID 1 (Process Create) records bash starting sudo with
+  busybox sh.
+mitre:
+  tactics: [privilege-escalation, defense-evasion]
+  techniques: [T1548.003]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/sudo-busybox-shell
+    expectation:
+      expected: alert
+      summary: "bash starts sudo with the command line busybox sh"
+      mitre:
+        tactics: [privilege-escalation, defense-evasion]
+        techniques: [T1548.003]
