@@ -1,0 +1,22 @@
+type: job
+name: Linux Doas Tool Execution
+detection:
+  source: escu
+  name: "ESCU - Linux Doas Tool Execution - Rule"
+  id: d5a62490-6e09-11ec-884e-acde48001122
+description: |
+  Validates detection of doas being run on Linux. Sysmon for Linux EID 1
+  (Process Create) records bash starting a doas binary with
+  -C /etc/doas.conf.
+mitre:
+  tactics: [privilege-escalation, defense-evasion]
+  techniques: [T1548.003]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/doas-config-check
+    expectation:
+      expected: alert
+      summary: "bash starts doas -C /etc/doas.conf"
+      mitre:
+        tactics: [privilege-escalation, defense-evasion]
+        techniques: [T1548.003]
