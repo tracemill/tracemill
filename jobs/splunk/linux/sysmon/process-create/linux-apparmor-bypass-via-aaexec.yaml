@@ -1,0 +1,23 @@
+type: job
+name: Linux Apparmor Bypass Via Aaexec
+detection:
+  source: escu
+  name: "ESCU - Linux Apparmor Bypass Via Aaexec - Rule"
+  id: b6d2a2b8-ad52-4a12-8956-dbf10012d1b8
+description: |
+  Validates detection of aa-exec running a program under a browser's
+  AppArmor profile. Sysmon for Linux EID 1 (Process Create) records
+  aa-exec starting with -p naming the chrome profile and -- followed by a
+  program from the user's home directory.
+mitre:
+  tactics: [privilege-escalation]
+  techniques: [T1068]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/aa-exec-borrowed-apparmor-profile
+    expectation:
+      expected: alert
+      summary: "aa-exec starts with -p chrome and a home-directory program after --"
+      mitre:
+        tactics: [privilege-escalation]
+        techniques: [T1068]
