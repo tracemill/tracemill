@@ -1,0 +1,22 @@
+type: job
+name: Linux AWK Privilege Escalation
+detection:
+  source: escu
+  name: "ESCU - Linux AWK Privilege Escalation - Rule"
+  id: 4510cae0-96a2-4840-9919-91d262db210a
+description: |
+  Validates detection of awk run through sudo to start a shell. Sysmon
+  for Linux EID 1 (Process Create) records bash starting sudo with an awk
+  BEGIN block that calls system() on /bin/sh.
+mitre:
+  tactics: [privilege-escalation, defense-evasion]
+  techniques: [T1548.003]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/sudo-awk-shell
+    expectation:
+      expected: alert
+      summary: "bash starts sudo with an awk BEGIN block that requests /bin/sh"
+      mitre:
+        tactics: [privilege-escalation, defense-evasion]
+        techniques: [T1548.003]
