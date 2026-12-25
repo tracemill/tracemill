@@ -1,0 +1,22 @@
+type: job
+name: Linux Data Destruction Command
+detection:
+  source: escu
+  name: "ESCU - Linux Data Destruction Command - Rule"
+  id: b11d3979-b2f7-411b-bb1a-bd00e642173b
+description: |
+  Validates detection of rm run with --no-preserve-root. Sysmon for Linux
+  EID 1 (Process Create) records bash starting /bin/rm -rf on a system
+  directory with --no-preserve-root.
+mitre:
+  tactics: [impact]
+  techniques: [T1485]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/rm-recursive-no-preserve-root
+    expectation:
+      expected: alert
+      summary: "bash starts rm -rf /boot --no-preserve-root"
+      mitre:
+        tactics: [impact]
+        techniques: [T1485]
