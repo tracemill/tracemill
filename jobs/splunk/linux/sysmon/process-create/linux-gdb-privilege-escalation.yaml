@@ -1,0 +1,22 @@
+type: job
+name: Linux GDB Privilege Escalation
+detection:
+  source: escu
+  name: "ESCU - Linux GDB Privilege Escalation - Rule"
+  id: 310b7da2-ab52-437f-b1bf-0bd458674308
+description: |
+  Validates detection of gdb run through sudo to start a shell. Sysmon
+  for Linux EID 1 (Process Create) records bash starting sudo with
+  gdb -nx -ex !sh.
+mitre:
+  tactics: [privilege-escalation, defense-evasion]
+  techniques: [T1548.003]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/sudo-gdb-shell-escape
+    expectation:
+      expected: alert
+      summary: "bash starts sudo with gdb -nx -ex !sh"
+      mitre:
+        tactics: [privilege-escalation, defense-evasion]
+        techniques: [T1548.003]
