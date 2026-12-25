@@ -1,0 +1,22 @@
+type: job
+name: Linux GNU Awk Privilege Escalation
+detection:
+  source: escu
+  name: "ESCU - Linux GNU Awk Privilege Escalation - Rule"
+  id: 0dcf43b9-50d8-42a6-acd9-d1c9201fe6ae
+description: |
+  Validates detection of gawk run through sudo to start a shell. Sysmon
+  for Linux EID 1 (Process Create) records bash starting sudo with a gawk
+  BEGIN block that calls system.
+mitre:
+  tactics: [privilege-escalation, defense-evasion]
+  techniques: [T1548.003]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/sudo-gawk-system-shell
+    expectation:
+      expected: alert
+      summary: "bash starts sudo with gawk BEGIN {system(\"/bin/bash\")}"
+      mitre:
+        tactics: [privilege-escalation, defense-evasion]
+        techniques: [T1548.003]
