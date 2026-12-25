@@ -1,0 +1,87 @@
+type: job
+name: Linux Gdrive Binary Activity
+detection:
+  source: escu
+  name: "ESCU - Linux Gdrive Binary Activity - Rule"
+  id: a42f8029-5472-4c33-8943-bb17bb07466a
+description: |
+  Validates detection of the gdrive client running Google Drive
+  commands. Sysmon for Linux EID 1 (Process Create) records bash starting
+  gdrive with --refresh-token and a Drive command: list, download of a
+  Drive file into /tmp, or upload naming a file under /tmp.
+mitre:
+  tactics: [exfiltration]
+  techniques: [T1567]
+
+state:
+  computer:            gen.hostname(class=linux)
+  host_guid_prefix:    gen.hex(len=8, case=lower)
+  sysmon_pid:          gen.int(min=700, max=9999)
+  parent_guid_b:       gen.hex(len=4, case=lower)
+  parent_guid_c:       gen.hex(len=4, case=lower)
+  parent_guid_d:       gen.hex(len=4, case=lower)
+  parent_guid_e:       gen.hex(len=8, case=lower)
+  parent_process_id:   gen.int(min=10000, max=29999)
+  terminal_session_id: gen.int(min=1, max=999)
+  refresh_token:       gen.regex(pattern=ya29[.][A-Za-z0-9_-]{216})
+  list_record_id:      gen.int(min=5000, max=39999)
+  download_record_id:  gen.int(min=40000, max=69999)
+  upload_record_id:    gen.int(min=70000, max=99999)
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/gdrive-cli-drive-command
+    bindings:
+      computer:            ref.computer
+      host_guid_prefix:    ref.host_guid_prefix
+      sysmon_pid:          ref.sysmon_pid
+      parent_guid_b:       ref.parent_guid_b
+      parent_guid_c:       ref.parent_guid_c
+      parent_guid_d:       ref.parent_guid_d
+      parent_guid_e:       ref.parent_guid_e
+      parent_process_id:   ref.parent_process_id
+      terminal_session_id: ref.terminal_session_id
+      refresh_token:       ref.refresh_token
+      event_record_id:     ref.list_record_id
+      drive_command:       list
+    expectation:
+      expected: alert
+      summary: "bash starts gdrive list"
+
+  - scenario: scenarios/linux/sysmon/process-create/gdrive-cli-drive-command
+    bindings:
+      computer:            ref.computer
+      host_guid_prefix:    ref.host_guid_prefix
+      sysmon_pid:          ref.sysmon_pid
+      parent_guid_b:       ref.parent_guid_b
+      parent_guid_c:       ref.parent_guid_c
+      parent_guid_d:       ref.parent_guid_d
+      parent_guid_e:       ref.parent_guid_e
+      parent_process_id:   ref.parent_process_id
+      terminal_session_id: ref.terminal_session_id
+      refresh_token:       ref.refresh_token
+      event_record_id:     ref.download_record_id
+      drive_command:       'download --path /tmp -f 1ul4OnmiIPNHWTQMAtUcIhfav6cMqi1PA'
+    expectation:
+      expected: alert
+      summary: "bash starts gdrive download of a Drive file into /tmp"
+
+  - scenario: scenarios/linux/sysmon/process-create/gdrive-cli-drive-command
+    bindings:
+      computer:            ref.computer
+      host_guid_prefix:    ref.host_guid_prefix
+      sysmon_pid:          ref.sysmon_pid
+      parent_guid_b:       ref.parent_guid_b
+      parent_guid_c:       ref.parent_guid_c
+      parent_guid_d:       ref.parent_guid_d
+      parent_guid_e:       ref.parent_guid_e
+      parent_process_id:   ref.parent_process_id
+      terminal_session_id: ref.terminal_session_id
+      refresh_token:       ref.refresh_token
+      event_record_id:     ref.upload_record_id
+      drive_command:       'upload --name /tmp/update28719.tmp.en'
+    expectation:
+      expected: alert
+      summary: "bash starts gdrive upload naming a file under /tmp"
+      mitre:
+        tactics: [exfiltration]
+        techniques: [T1567]
