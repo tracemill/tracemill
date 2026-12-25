@@ -1,0 +1,22 @@
+type: job
+name: Linux Docker Root Directory Mount
+detection:
+  source: escu
+  name: "ESCU - Linux Docker Root Directory Mount - Rule"
+  id: aa049566-f76a-43b9-908c-3c27e079fd43
+description: |
+  Validates detection of docker run requesting a mount of the host root
+  directory. Sysmon for Linux EID 1 (Process Create) records bash
+  starting docker run with -v /:/mnt/.
+mitre:
+  tactics: [privilege-escalation]
+  techniques: [T1611]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/docker-run-host-root-mount
+    expectation:
+      expected: alert
+      summary: "bash starts docker run -v /:/mnt/ with an alpine image"
+      mitre:
+        tactics: [privilege-escalation]
+        techniques: [T1611]
