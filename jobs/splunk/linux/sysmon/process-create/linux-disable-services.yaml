@@ -1,0 +1,22 @@
+type: job
+name: Linux Disable Services
+detection:
+  source: escu
+  name: "ESCU - Linux Disable Services - Rule"
+  id: f2e08a38-6689-4df4-ad8c-b51c16262316
+description: |
+  Validates detection of systemctl disable run against a service. Sysmon
+  for Linux EID 1 (Process Create) records sudo starting /bin/systemctl
+  disable as root.
+mitre:
+  tactics: [impact]
+  techniques: [T1489]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/systemctl-disable-service
+    expectation:
+      expected: alert
+      summary: "sudo starts systemctl disable apache2"
+      mitre:
+        tactics: [impact]
+        techniques: [T1489]
