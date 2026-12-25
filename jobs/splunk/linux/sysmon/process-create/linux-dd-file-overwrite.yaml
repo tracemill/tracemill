@@ -1,0 +1,22 @@
+type: job
+name: Linux DD File Overwrite
+detection:
+  source: escu
+  name: "ESCU - Linux DD File Overwrite - Rule"
+  id: 9b6aae5e-8d85-11ec-b2ae-acde48001122
+description: |
+  Validates detection of dd run with an output file given by of=. Sysmon
+  for Linux EID 1 (Process Create) records bash starting /bin/dd with
+  of=/dev/zero and if=/var/log/syslog.
+mitre:
+  tactics: [impact]
+  techniques: [T1485]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/dd-with-output-file
+    expectation:
+      expected: alert
+      summary: "bash starts dd of=/dev/zero if=/var/log/syslog"
+      mitre:
+        tactics: [impact]
+        techniques: [T1485]
