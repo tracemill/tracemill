@@ -1,0 +1,22 @@
+type: job
+name: Linux Indicator Removal Service File Deletion
+detection:
+  source: escu
+  name: "ESCU - Linux Indicator Removal Service File Deletion - Rule"
+  id: 6c077f81-2a83-4537-afbc-0e62e3215d55
+description: |
+  Validates detection of rm run on a systemd .service file. Sysmon for
+  Linux EID 1 (Process Create) records bash starting /bin/rm on
+  /lib/systemd/system/ssh.service.
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1070.004]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/rm-systemd-service-file
+    expectation:
+      expected: alert
+      summary: "bash starts rm /lib/systemd/system/ssh.service"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1070.004]
