@@ -1,0 +1,22 @@
+type: job
+name: Linux Cpulimit Privilege Escalation
+detection:
+  source: escu
+  name: "ESCU - Linux Cpulimit Privilege Escalation - Rule"
+  id: d4e40b7e-aad3-4a7d-aac8-550ea5222be5
+description: |
+  Validates detection of cpulimit run through sudo to start a shell.
+  Sysmon for Linux EID 1 (Process Create) records bash starting sudo with
+  cpulimit -l and -f /bin/sh.
+mitre:
+  tactics: [privilege-escalation, defense-evasion]
+  techniques: [T1548.003]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/sudo-cpulimit-shell
+    expectation:
+      expected: alert
+      summary: "bash starts sudo with cpulimit -l 100 -f /bin/sh"
+      mitre:
+        tactics: [privilege-escalation, defense-evasion]
+        techniques: [T1548.003]
