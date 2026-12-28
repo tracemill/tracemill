@@ -1,0 +1,22 @@
+type: job
+name: Linux Usermod Root UID Set
+detection:
+  source: escu
+  name: "ESCU - Linux Usermod Root UID Set - Rule"
+  id: fe143ad6-ef29-4571-be14-0cd08a32ff34
+description: |
+  Validates detection of usermod setting a user ID of 0 with -u 0 or
+  --uid 0. Sysmon for Linux EID 1 (Process Create) records bash starting
+  usermod -u 0 -o snapattack.
+mitre:
+  tactics: [persistence, privilege-escalation, defense-evasion, initial-access]
+  techniques: [T1098, T1078, T1548.001]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/usermod-set-uid-zero
+    expectation:
+      expected: alert
+      summary: "bash starts usermod -u 0 -o snapattack as root"
+      mitre:
+        tactics: [persistence, privilege-escalation]
+        techniques: [T1098]
