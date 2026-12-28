@@ -1,0 +1,22 @@
+type: job
+name: Linux Setuid Using Chmod Utility
+detection:
+  source: escu
+  name: "ESCU - Linux Setuid Using Chmod Utility - Rule"
+  id: bf0304b6-6250-11ec-9d7c-acde48001122
+description: |
+  Validates detection of chmod setting the setuid or setgid bit. Sysmon
+  for Linux EID 1 (Process Create) records bash starting
+  chmod u+s mod_sudoer.sh.
+mitre:
+  tactics: [privilege-escalation, defense-evasion]
+  techniques: [T1548.001]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/chmod-setuid-file
+    expectation:
+      expected: alert
+      summary: "bash starts chmod u+s mod_sudoer.sh"
+      mitre:
+        tactics: [privilege-escalation, defense-evasion]
+        techniques: [T1548.001]
