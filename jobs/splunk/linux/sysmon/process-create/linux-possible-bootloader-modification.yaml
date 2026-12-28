@@ -1,0 +1,22 @@
+type: job
+name: Linux Possible Bootloader Modification
+detection:
+  source: escu
+  name: "ESCU - Linux Possible Bootloader Modification - Rule"
+  id: 97fd4330-bd47-4742-abaf-c877d404822a
+description: |
+  Validates detection of cp, mv or ln run in an EFI/BOOT directory.
+  Sysmon for Linux EID 1 (Process Create) records cp /tmp/cloak.dat .
+  running in /boot/efi/EFI/BOOT.
+mitre:
+  tactics: [persistence, defense-evasion]
+  techniques: [T1542.001]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/cp-into-efi-boot
+    expectation:
+      expected: alert
+      summary: "cp /tmp/cloak.dat . runs as root in /boot/efi/EFI/BOOT"
+      mitre:
+        tactics: [persistence, defense-evasion]
+        techniques: [T1542.001]
