@@ -1,0 +1,22 @@
+type: job
+name: Linux Account Manipulation Of SSH Config and Keys
+detection:
+  source: escu
+  name: "ESCU - Linux Account Manipulation Of SSH Config and Keys - Rule"
+  id: 73a56508-1cf5-4df7-b8d9-5737fbdc27d2
+description: |
+  Validates detection of a file deleted under /etc/ssh or ~/.ssh. Sysmon
+  for Linux EID 23 (File Delete) records a root process deleting
+  /etc/ssh/ssh_config.
+mitre:
+  tactics: [defense-evasion, impact]
+  techniques: [T1070.004, T1485]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/file-delete/wiper-deletes-ssh-config
+    expectation:
+      expected: alert
+      summary: "a root qemu-mips-static process deletes /etc/ssh/ssh_config"
+      mitre:
+        tactics: [impact]
+        techniques: [T1485]
