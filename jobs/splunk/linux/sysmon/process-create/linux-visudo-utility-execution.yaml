@@ -1,0 +1,21 @@
+type: job
+name: Linux Visudo Utility Execution
+detection:
+  source: escu
+  name: "ESCU - Linux Visudo Utility Execution - Rule"
+  id: 08c41040-624c-11ec-a71f-acde48001122
+description: |
+  Validates detection of visudo being run. Sysmon for Linux EID 1 (Process
+  Create) records sudo starting visudo as root.
+mitre:
+  tactics: [privilege-escalation, defense-evasion]
+  techniques: [T1548.003]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/sudo-visudo
+    expectation:
+      expected: alert
+      summary: "sudo starts visudo as root"
+      mitre:
+        tactics: [privilege-escalation, defense-evasion]
+        techniques: [T1548.003]
