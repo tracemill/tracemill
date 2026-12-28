@@ -1,0 +1,22 @@
+type: job
+name: Linux Node Privilege Escalation
+detection:
+  source: escu
+  name: "ESCU - Linux Node Privilege Escalation - Rule"
+  id: 2e58a4ff-398f-42f4-8fd0-e01ebfe2a8ce
+description: |
+  Validates detection of node run through sudo to spawn a shell. Sysmon
+  for Linux EID 1 (Process Create) records bash starting sudo with
+  node -e and child_process.spawn of /bin/sh.
+mitre:
+  tactics: [privilege-escalation, defense-evasion]
+  techniques: [T1548.003]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/sudo-node-spawn-shell
+    expectation:
+      expected: alert
+      summary: "bash starts sudo with node -e child_process.spawn(\"/bin/sh\", {stdio: [0, 1, 2]})"
+      mitre:
+        tactics: [privilege-escalation, defense-evasion]
+        techniques: [T1548.003]
