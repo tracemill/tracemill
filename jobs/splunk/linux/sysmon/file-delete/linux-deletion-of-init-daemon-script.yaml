@@ -1,0 +1,22 @@
+type: job
+name: Linux Deletion Of Init Daemon Script
+detection:
+  source: escu
+  name: "ESCU - Linux Deletion Of Init Daemon Script - Rule"
+  id: 729aab57-d26f-4156-b97f-ab8dda8f44b1
+description: |
+  Validates detection of a file deleted under /etc/init.d. Sysmon for
+  Linux EID 23 (File Delete) records a root process deleting
+  /etc/init.d/ssh.
+mitre:
+  tactics: [defense-evasion, impact]
+  techniques: [T1070.004, T1485]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/file-delete/wiper-deletes-init-script
+    expectation:
+      expected: alert
+      summary: "a root qemu-mips-static process deletes /etc/init.d/ssh"
+      mitre:
+        tactics: [impact]
+        techniques: [T1485]
