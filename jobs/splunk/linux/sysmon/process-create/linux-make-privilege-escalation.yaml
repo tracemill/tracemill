@@ -1,0 +1,22 @@
+type: job
+name: Linux Make Privilege Escalation
+detection:
+  source: escu
+  name: "ESCU - Linux Make Privilege Escalation - Rule"
+  id: 80b22836-5091-4944-80ee-f733ac443f4f
+description: |
+  Validates detection of make run through sudo with --eval to run a
+  command. Sysmon for Linux EID 1 (Process Create) records bash starting
+  sudo with make -s --eval and a recipe that runs touch /tmp/test.
+mitre:
+  tactics: [privilege-escalation, defense-evasion]
+  techniques: [T1548.003]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/sudo-make-eval-command
+    expectation:
+      expected: alert
+      summary: "bash starts sudo with make -s --eval and a recipe that runs touch /tmp/test"
+      mitre:
+        tactics: [privilege-escalation, defense-evasion]
+        techniques: [T1548.003]
