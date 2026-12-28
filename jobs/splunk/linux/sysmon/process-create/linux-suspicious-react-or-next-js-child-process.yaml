@@ -1,0 +1,23 @@
+type: job
+name: Linux Suspicious React or Next.js Child Process
+detection:
+  source: escu
+  name: "ESCU - Linux Suspicious React or Next.js Child Process - Rule"
+  id: cda04e9c-1950-43ab-87d6-e333a3d7f107
+description: |
+  Validates detection of a Node.js process running React or Next.js
+  starting a shell or network tool. Sysmon for Linux EID 1 (Process
+  Create) records node running next/dist/server/lib/start-server.js
+  starting /bin/sh -c ifconfig.
+mitre:
+  tactics: [initial-access, execution]
+  techniques: [T1190, T1059.004]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/nextjs-server-shell-ifconfig
+    expectation:
+      expected: alert
+      summary: "node running next start-server.js starts /bin/sh -c ifconfig"
+      mitre:
+        tactics: [initial-access, execution]
+        techniques: [T1190, T1059.004]
