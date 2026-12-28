@@ -1,0 +1,31 @@
+type: job
+name: Suspicious Linux Discovery Commands
+detection:
+  source: escu
+  name: "ESCU - Suspicious Linux Discovery Commands - Rule"
+  id: 0edd5112-56c9-11ec-b990-acde48001122
+description: |
+  Validates detection of more than 40 distinct discovery commands from more
+  than three tools by one user on one host within five minutes. Sysmon for
+  Linux EID 1 (Process Create) records 47 enumeration commands such as
+  uname -a, id, cat /etc/passwd and find / -type f -mmin -5.
+mitre:
+  tactics: [execution]
+  techniques: [T1059.004]
+
+state:
+  host_base:   gen.hostname(class=linux)
+  host_suffix: gen.hex(len=6, case=lower)
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/linux-enumeration-script-discovery-burst
+    bindings:
+      computer: "${ref.host_base}-${ref.host_suffix}"
+    expectation:
+      expected: alert
+      summary: "one user runs 47 distinct discovery commands with uname, id, crontab, cat and find"
+      mitre:
+        tactics: [execution]
+        techniques: [T1059.004]
+      correlation:
+        dest: "${ref.host_base}-${ref.host_suffix}"
