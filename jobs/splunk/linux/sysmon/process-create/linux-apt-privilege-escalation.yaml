@@ -1,0 +1,23 @@
+type: job
+name: Linux APT Privilege Escalation
+detection:
+  source: escu
+  name: "ESCU - Linux APT Privilege Escalation - Rule"
+  id: 4d5a05fa-77d9-4fd0-af9c-05704f9f9a88
+description: |
+  Validates detection of apt run through sudo with an
+  APT::Update::Pre-Invoke hook. Sysmon for Linux EID 1 (Process Create)
+  records bash starting
+  sudo apt-get update -o APT::Update::Pre-Invoke::=/bin/sh.
+mitre:
+  tactics: [privilege-escalation, defense-evasion]
+  techniques: [T1548.003]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/sudo-apt-get-pre-invoke-shell
+    expectation:
+      expected: alert
+      summary: "bash starts sudo apt-get update -o APT::Update::Pre-Invoke::=/bin/sh"
+      mitre:
+        tactics: [privilege-escalation, defense-evasion]
+        techniques: [T1548.003]
