@@ -1,0 +1,23 @@
+type: job
+name: Linux Decode Base64 to Shell
+detection:
+  source: escu
+  name: "ESCU - Linux Decode Base64 to Shell - Rule"
+  id: 637b603e-1799-40fd-bf87-47ecbd551b66
+description: |
+  Validates detection of a shell command line that pipes data into
+  base64 -d. Sysmon for Linux EID 1 (Process Create) records
+  sh -c cat /tmp/encoded.dat | base64 -d > /tmp/art.sh followed by running
+  the script.
+mitre:
+  tactics: [defense-evasion, execution]
+  techniques: [T1027, T1059.004]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/sh-base64-decode-to-script
+    expectation:
+      expected: alert
+      summary: "pwsh starts sh -c cat /tmp/encoded.dat | base64 -d > /tmp/art.sh and runs it"
+      mitre:
+        tactics: [defense-evasion, execution]
+        techniques: [T1027, T1059.004]
