@@ -1,0 +1,22 @@
+type: job
+name: Linux Stop Services
+detection:
+  source: escu
+  name: "ESCU - Linux Stop Services - Rule"
+  id: d05204a5-9f1c-4946-a7f3-4fa58d76d5fd
+description: |
+  Validates detection of systemctl, service or svcadm being run to stop a
+  service. Sysmon for Linux EID 1 (Process Create) records sudo starting
+  systemctl stop apache2.
+mitre:
+  tactics: [impact]
+  techniques: [T1489]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/sudo-systemctl-stop-service
+    expectation:
+      expected: alert
+      summary: "sudo starts systemctl stop apache2 as root"
+      mitre:
+        tactics: [impact]
+        techniques: [T1489]
