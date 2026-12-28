@@ -1,0 +1,21 @@
+type: job
+name: Linux Kernel Module Enumeration
+detection:
+  source: escu
+  name: "ESCU - Linux Kernel Module Enumeration - Rule"
+  id: 6df99886-0e04-4c11-8b88-325747419278
+description: |
+  Validates detection of kmod being run to list kernel modules. Sysmon
+  for Linux EID 1 (Process Create) records /bin/kmod list.
+mitre:
+  tactics: [discovery, defense-evasion]
+  techniques: [T1082, T1014]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/kmod-list-modules
+    expectation:
+      expected: alert
+      summary: "kmod list runs as root"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1082]
