@@ -1,0 +1,22 @@
+type: job
+name: Linux Ruby Privilege Escalation
+detection:
+  source: escu
+  name: "ESCU - Linux Ruby Privilege Escalation - Rule"
+  id: 097b28b5-7004-4d40-a715-7e390501788b
+description: |
+  Validates detection of ruby run through sudo to start a shell. Sysmon
+  for Linux EID 1 (Process Create) records bash starting sudo with
+  ruby -e exec "/bin/sh".
+mitre:
+  tactics: [privilege-escalation, defense-evasion]
+  techniques: [T1548.003]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/sudo-ruby-exec-shell
+    expectation:
+      expected: alert
+      summary: "bash starts sudo with ruby -e exec \"/bin/sh\""
+      mitre:
+        tactics: [privilege-escalation, defense-evasion]
+        techniques: [T1548.003]
