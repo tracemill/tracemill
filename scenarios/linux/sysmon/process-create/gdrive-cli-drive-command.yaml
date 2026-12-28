@@ -1,0 +1,108 @@
+type: scenario
+description: |
+  A user runs the gdrive command-line client for Google Drive with a
+  token on the command line. Sysmon for Linux EID 1 (Process Create)
+  records a bash shell starting a gdrive binary from the home directory
+  with --refresh-token and a Drive command, for example download with a
+  destination path and a file ID. The event records the command, not
+  whether the Drive request succeeded.
+tags: [eid1]
+mitre:
+  tactics: [exfiltration]
+  techniques: [T1567]
+
+state:
+  computer:            gen.hostname(class=linux)
+  host_guid_prefix:    gen.hex(len=8, case=lower)
+  sysmon_pid:          gen.int(min=700, max=9999)
+  event_record_id:     gen.int(min=5000, max=99999999)
+  drive_command:       "download --path /tmp -f 1ul4OnmiIPNHWTQMAtUcIhfav6cMqi1PA"
+  refresh_token:       gen.regex(pattern=ya29[.][A-Za-z0-9_-]{216})
+  parent_guid_b:       gen.hex(len=4, case=lower)
+  parent_guid_c:       gen.hex(len=4, case=lower)
+  parent_guid_d:       gen.hex(len=4, case=lower)
+  parent_guid_e:       gen.hex(len=8, case=lower)
+  parent_process_guid: "{${ref.host_guid_prefix}-${ref.parent_guid_b}-${ref.parent_guid_c}-${ref.parent_guid_d}-${ref.parent_guid_e}0000}"
+  parent_process_id:   gen.int(min=10000, max=29999)
+  process_guid_b:      gen.hex(len=4, case=lower)
+  process_guid_c:      gen.hex(len=4, case=lower)
+  process_guid_d:      gen.hex(len=4, case=lower)
+  process_guid_e:      gen.hex(len=8, case=lower)
+  process_guid:        "{${ref.host_guid_prefix}-${ref.process_guid_b}-${ref.process_guid_c}-${ref.process_guid_d}-${ref.process_guid_e}0000}"
+  process_id:          gen.int(min=30000, max=59999)
+  logon_guid:          "{${ref.host_guid_prefix}-0000-0000-e803-000000000000}"
+  terminal_session_id: gen.int(min=1, max=999)
+
+steps:
+  - emit:
+      event_type: linux.sysmon@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Linux-Sysmon
+            "@Guid": "{ff032593-a8d3-4f13-b0d6-01fc615a0f97}"
+          EventID: 1
+          Version: 5
+          Level: 4
+          Task: 1
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format="2006-01-02T15:04:05.000000000Z")
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_pid
+          Channel: Linux-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserId": "0"
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.process_guid
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": Image
+              "#text": "/home/ubuntu/gdrive"
+            - "@Name": FileVersion
+              "#text": "-"
+            - "@Name": Description
+              "#text": "-"
+            - "@Name": Product
+              "#text": "-"
+            - "@Name": Company
+              "#text": "-"
+            - "@Name": OriginalFileName
+              "#text": "-"
+            - "@Name": CommandLine
+              "#text": "./gdrive --refresh-token ${ref.refresh_token} ${ref.drive_command}"
+            - "@Name": CurrentDirectory
+              "#text": "/home/ubuntu"
+            - "@Name": User
+              "#text": "ubuntu"
+            - "@Name": LogonGuid
+              "#text": ref.logon_guid
+            - "@Name": LogonId
+              "#text": "1000"
+            - "@Name": TerminalSessionId
+              "#text": ref.terminal_session_id
+            - "@Name": IntegrityLevel
+              "#text": "no level"
+            - "@Name": Hashes
+              "#text": "MD5=1c87bebb03ee0012a10b9fbabb727c1e,SHA256=cfab20f91eb11538865e5a3ced220fb8eaa5b0e96ba74ba0082507e93bc81e28"
+            - "@Name": ParentProcessGuid
+              "#text": ref.parent_process_guid
+            - "@Name": ParentProcessId
+              "#text": ref.parent_process_id
+            - "@Name": ParentImage
+              "#text": "/usr/bin/bash"
+            - "@Name": ParentCommandLine
+              "#text": "bash"
+            - "@Name": ParentUser
+              "#text": "ubuntu"
