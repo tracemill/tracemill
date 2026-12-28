@@ -1,0 +1,22 @@
+type: job
+name: Linux PHP Privilege Escalation
+detection:
+  source: escu
+  name: "ESCU - Linux PHP Privilege Escalation - Rule"
+  id: 4fc4c031-e5be-4cc0-8cf9-49f9f507bcb5
+description: |
+  Validates detection of php run through sudo to start a shell. Sysmon
+  for Linux EID 1 (Process Create) records bash starting sudo with
+  php -r system('/bin/sh');.
+mitre:
+  tactics: [privilege-escalation, defense-evasion]
+  techniques: [T1548.003]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/sudo-php-system-shell
+    expectation:
+      expected: alert
+      summary: "bash starts sudo with php -r system('/bin/sh');"
+      mitre:
+        tactics: [privilege-escalation, defense-evasion]
+        techniques: [T1548.003]
