@@ -1,0 +1,22 @@
+type: job
+name: Linux Gem Privilege Escalation
+detection:
+  source: escu
+  name: "ESCU - Linux Gem Privilege Escalation - Rule"
+  id: 0115482a-5dcb-4bb0-bcca-5d095d224236
+description: |
+  Validates detection of gem open run through sudo to start a shell.
+  Sysmon for Linux EID 1 (Process Create) records bash starting sudo with
+  gem open -e /bin/sh.
+mitre:
+  tactics: [privilege-escalation, defense-evasion]
+  techniques: [T1548.003]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/sudo-gem-open-shell
+    expectation:
+      expected: alert
+      summary: "bash starts sudo with gem open -e /bin/sh -c /bin/sh rdoc"
+      mitre:
+        tactics: [privilege-escalation, defense-evasion]
+        techniques: [T1548.003]
