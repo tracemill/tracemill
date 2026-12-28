@@ -1,0 +1,22 @@
+type: job
+name: Linux Octave Privilege Escalation
+detection:
+  source: escu
+  name: "ESCU - Linux Octave Privilege Escalation - Rule"
+  id: 78f7487d-42ce-4f7f-8685-2159b25fb477
+description: |
+  Validates detection of octave-cli run through sudo to start a shell.
+  Sysmon for Linux EID 1 (Process Create) records bash starting sudo with
+  octave-cli --eval system("/bin/sh").
+mitre:
+  tactics: [privilege-escalation, defense-evasion]
+  techniques: [T1548.003]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/sudo-octave-system-shell
+    expectation:
+      expected: alert
+      summary: "bash starts sudo with octave-cli --eval system(\"/bin/sh\")"
+      mitre:
+        tactics: [privilege-escalation, defense-evasion]
+        techniques: [T1548.003]
