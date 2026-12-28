@@ -1,0 +1,22 @@
+type: job
+name: Linux Suspicious Redis Activity
+detection:
+  source: escu
+  name: "ESCU - Linux Suspicious Redis Activity - Rule"
+  id: 098bbfa8-a591-44ab-9ec0-ae8ee82b4450
+description: |
+  Validates detection of a Redis process starting a shell, interpreter or
+  network tool. Sysmon for Linux EID 1 (Process Create) records
+  redis-server starting sh -c cat /etc/passwd.
+mitre:
+  tactics: [persistence, lateral-movement]
+  techniques: [T1505, T1210]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/redis-server-shell-command
+    expectation:
+      expected: alert
+      summary: "redis-server starts sh -c cat /etc/passwd in /var/lib/redis"
+      mitre:
+        tactics: [lateral-movement]
+        techniques: [T1210]
