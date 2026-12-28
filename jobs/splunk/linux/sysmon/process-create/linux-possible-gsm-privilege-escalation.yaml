@@ -1,0 +1,22 @@
+type: job
+name: Linux Possible GSM Privilege Escalation
+detection:
+  source: escu
+  name: "ESCU - Linux Possible GSM Privilege Escalation - Rule"
+  id: ae13064b-72ea-41fb-9d29-716c27e01208
+description: |
+  Validates detection of a shell command that unloads n_gsm and then
+  execs a shell. Sysmon for Linux EID 1 (Process Create) records bash -c
+  with rmmod n_gsm and exec /bin/bash running as root.
+mitre:
+  tactics: [privilege-escalation]
+  techniques: [T1068]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/rmmod-n-gsm-exec-shell
+    expectation:
+      expected: alert
+      summary: "bash -c ... rmmod n_gsm; id; exec /bin/bash --norc --noprofile runs as root"
+      mitre:
+        tactics: [privilege-escalation]
+        techniques: [T1068]
