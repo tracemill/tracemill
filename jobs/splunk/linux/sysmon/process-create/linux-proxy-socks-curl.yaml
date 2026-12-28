@@ -1,0 +1,22 @@
+type: job
+name: Linux Proxy Socks Curl
+detection:
+  source: escu
+  name: "ESCU - Linux Proxy Socks Curl - Rule"
+  id: bd596c22-ad1e-44fc-b242-817253ce8b08
+description: |
+  Validates detection of curl being run with a proxy or a SOCKS address.
+  Sysmon for Linux EID 1 (Process Create) records bash starting curl with
+  --preproxy socks5://proxy.example -x http://http.example.
+mitre:
+  tactics: [command-and-control]
+  techniques: [T1090, T1095]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/curl-socks-preproxy
+    expectation:
+      expected: alert
+      summary: "bash starts curl --preproxy socks5://proxy.example -x http://http.example https://example.com"
+      mitre:
+        tactics: [command-and-control]
+        techniques: [T1090, T1095]
