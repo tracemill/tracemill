@@ -1,0 +1,22 @@
+type: job
+name: Linux Preload Hijack Library Calls
+detection:
+  source: escu
+  name: "ESCU - Linux Preload Hijack Library Calls - Rule"
+  id: cbe2ca30-631e-11ec-8670-acde48001122
+description: |
+  Validates detection of a command line that sets LD_PRELOAD. Sysmon for
+  Linux EID 1 (Process Create) records a root dash running a script that
+  starts ./prog with LD_PRELOAD=./myfopen.so.
+mitre:
+  tactics: [persistence, privilege-escalation, defense-evasion]
+  techniques: [T1574.006]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/sh-ld-preload-run-program
+    expectation:
+      expected: alert
+      summary: "a root sh -c script runs LD_PRELOAD=./myfopen.so ./prog"
+      mitre:
+        tactics: [persistence, privilege-escalation, defense-evasion]
+        techniques: [T1574.006]
