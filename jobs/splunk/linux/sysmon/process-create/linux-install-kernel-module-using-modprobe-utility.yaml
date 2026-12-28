@@ -1,0 +1,22 @@
+type: job
+name: Linux Install Kernel Module Using Modprobe Utility
+detection:
+  source: escu
+  name: "ESCU - Linux Install Kernel Module Using Modprobe Utility - Rule"
+  id: 387b278a-6326-11ec-aa2c-acde48001122
+description: |
+  Validates detection of modprobe being run to load a kernel module.
+  Sysmon for Linux EID 1 (Process Create) records bash starting kmod with
+  modprobe rootkit.
+mitre:
+  tactics: [persistence, privilege-escalation]
+  techniques: [T1547.006]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/modprobe-load-kernel-module
+    expectation:
+      expected: alert
+      summary: "bash starts modprobe rootkit"
+      mitre:
+        tactics: [persistence, privilege-escalation]
+        techniques: [T1547.006]
