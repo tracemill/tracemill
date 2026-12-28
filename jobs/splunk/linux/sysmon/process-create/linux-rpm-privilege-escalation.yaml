@@ -1,0 +1,22 @@
+type: job
+name: Linux RPM Privilege Escalation
+detection:
+  source: escu
+  name: "ESCU - Linux RPM Privilege Escalation - Rule"
+  id: f8e58a23-cecd-495f-9c65-6c76b4cb9774
+description: |
+  Validates detection of rpm run through sudo with a Lua os.execute
+  macro. Sysmon for Linux EID 1 (Process Create) records bash starting
+  sudo with rpm --eval %{lua:os.execute("/bin/sh")}.
+mitre:
+  tactics: [privilege-escalation, defense-evasion]
+  techniques: [T1548.003]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/sudo-rpm-eval-lua-shell
+    expectation:
+      expected: alert
+      summary: "bash starts sudo with rpm --eval %{lua:os.execute(\"/bin/sh\")}"
+      mitre:
+        tactics: [privilege-escalation, defense-evasion]
+        techniques: [T1548.003]
