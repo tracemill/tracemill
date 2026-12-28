@@ -1,0 +1,22 @@
+type: job
+name: Linux Possible Access To Sudoers File
+detection:
+  source: escu
+  name: "ESCU - Linux Possible Access To Sudoers File - Rule"
+  id: 4479539c-71fc-11ec-b2e2-acde48001122
+description: |
+  Validates detection of cat or a text editor opening /etc/sudoers.
+  Sysmon for Linux EID 1 (Process Create) records a root dash shell
+  starting cat /etc/sudoers.
+mitre:
+  tactics: [privilege-escalation, defense-evasion]
+  techniques: [T1548.003]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/cat-etc-sudoers
+    expectation:
+      expected: alert
+      summary: "a root sh starts cat /etc/sudoers"
+      mitre:
+        tactics: [privilege-escalation, defense-evasion]
+        techniques: [T1548.003]
