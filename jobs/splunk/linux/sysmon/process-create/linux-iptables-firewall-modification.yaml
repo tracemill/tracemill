@@ -1,0 +1,34 @@
+type: job
+name: Linux Iptables Firewall Modification
+detection:
+  source: escu
+  name: "ESCU - Linux Iptables Firewall Modification - Rule"
+  id: 309d59dc-1e1b-49b2-9800-7cf18d12f7b7
+description: |
+  Validates detection of one process adding iptables ACCEPT rules for at
+  least three of the TCP ports the rule watches, from a parent outside
+  the system binary directories. Sysmon for Linux EID 1 (Process Create)
+  records a binary in a home directory starting dash with
+  sh -c iptables -I OUTPUT -p tcp --dport for ports 3269, 636 and 989.
+mitre:
+  tactics: [defense-impairment]
+  techniques: [T1686]
+
+state:
+  computer:          gen.hostname(class=linux)
+  parent_process_id: gen.int(min=10000, max=29999)
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/iptables-accept-outbound-ports
+    bindings:
+      computer:          ref.computer
+      parent_process_id: ref.parent_process_id
+    expectation:
+      expected: alert
+      summary: "a binary in /home/ubuntu starts sh -c iptables -I OUTPUT -p tcp --dport -j ACCEPT for ports 3269, 636 and 989"
+      mitre:
+        tactics: [defense-impairment]
+        techniques: [T1686]
+      correlation:
+        dest:              ref.computer
+        parent_process_id: ref.parent_process_id
