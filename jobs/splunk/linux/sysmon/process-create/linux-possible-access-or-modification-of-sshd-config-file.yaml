@@ -1,0 +1,22 @@
+type: job
+name: Linux Possible Access Or Modification Of sshd Config File
+detection:
+  source: escu
+  name: "ESCU - Linux Possible Access Or Modification Of sshd Config File - Rule"
+  id: 7a85eb24-72da-11ec-ac76-acde48001122
+description: |
+  Validates detection of a text editor or cat opening
+  /etc/ssh/sshd_config. Sysmon for Linux EID 1 (Process Create) records
+  bash starting nano /etc/ssh/sshd_config.
+mitre:
+  tactics: [persistence, privilege-escalation]
+  techniques: [T1098.004]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/edit-sshd-config
+    expectation:
+      expected: alert
+      summary: "bash starts nano /etc/ssh/sshd_config"
+      mitre:
+        tactics: [persistence, privilege-escalation]
+        techniques: [T1098.004]
