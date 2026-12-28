@@ -1,0 +1,19 @@
+type: job
+name: Linux Service Restarted
+detection:
+  source: escu
+  name: "ESCU - Linux Service Restarted - Rule"
+  id: 084275ba-61b8-11ec-8d64-acde48001122
+description: |
+  Validates detection of systemctl or service being run to restart or
+  reload a service. Sysmon for Linux EID 1 (Process Create) records sudo
+  starting systemctl restart hello_evil.
+mitre:
+  tactics: [execution, persistence, privilege-escalation]
+  techniques: [T1053.006]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/systemctl-restart-service
+    expectation:
+      expected: alert
+      summary: "sudo starts systemctl restart hello_evil as root"
