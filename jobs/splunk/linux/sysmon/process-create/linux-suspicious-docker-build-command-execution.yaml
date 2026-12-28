@@ -1,0 +1,22 @@
+type: job
+name: Linux Suspicious Docker Build Command Execution
+detection:
+  source: escu
+  name: "ESCU - Linux Suspicious Docker Build Command Execution - Rule"
+  id: dc4a58d2-fde3-4bdd-a36b-7368b2523589
+description: |
+  Validates detection of docker build run from /tmp or with a Dockerfile
+  under /tmp. Sysmon for Linux EID 1 (Process Create) records bash starting
+  docker build -t malicious-container -f /tmp/Dockerfile in /tmp.
+mitre:
+  tactics: [defense-evasion, execution]
+  techniques: [T1610]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/docker-build-from-tmp
+    expectation:
+      expected: alert
+      summary: "bash starts docker build -t malicious-container -f /tmp/Dockerfile . in /tmp"
+      mitre:
+        tactics: [defense-evasion, execution]
+        techniques: [T1610]
