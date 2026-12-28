@@ -1,0 +1,22 @@
+type: job
+name: Linux Shred Overwrite Command
+detection:
+  source: escu
+  name: "ESCU - Linux Shred Overwrite Command - Rule"
+  id: c1952cf1-643c-4965-82de-11c067cbae76
+description: |
+  Validates detection of shred run with overwrite options such as -n, -u,
+  -z or -s. Sysmon for Linux EID 1 (Process Create) records bash starting
+  shred -n 1 -x -z /boot.
+mitre:
+  tactics: [impact]
+  techniques: [T1485]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/shred-overwrite-critical-directory
+    expectation:
+      expected: alert
+      summary: "bash starts shred -n 1 -x -z /boot"
+      mitre:
+        tactics: [impact]
+        techniques: [T1485]
