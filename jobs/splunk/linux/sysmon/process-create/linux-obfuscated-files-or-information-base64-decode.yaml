@@ -1,0 +1,22 @@
+type: job
+name: Linux Obfuscated Files or Information Base64 Decode
+detection:
+  source: escu
+  name: "ESCU - Linux Obfuscated Files or Information Base64 Decode - Rule"
+  id: 303b38b2-c03f-44e2-8f41-4594606fcfc7
+description: |
+  Validates detection of base64 being run with -d. Sysmon for Linux EID 1
+  (Process Create) records dash starting base64 from a pipeline that
+  decodes /tmp/encoded.dat into /tmp/art.sh.
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1027]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/base64-decode-to-script
+    expectation:
+      expected: alert
+      summary: "sh starts base64 from cat /tmp/encoded.dat | base64 -d > /tmp/art.sh"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1027]
