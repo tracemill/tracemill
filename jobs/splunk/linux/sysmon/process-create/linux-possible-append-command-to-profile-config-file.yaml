@@ -1,0 +1,23 @@
+type: job
+name: Linux Possible Append Command To Profile Config File
+detection:
+  source: escu
+  name: "ESCU - Linux Possible Append Command To Profile Config File - Rule"
+  id: 9c94732a-61af-11ec-91e3-acde48001122
+description: |
+  Validates detection of a command line that echoes text into a shell
+  profile file. Sysmon for Linux EID 1 (Process Create) records a root
+  dash running a script that appends /tmp/hello_evil to ~/.bashrc,
+  ~/.bash_profile and /etc/profile.
+mitre:
+  tactics: [privilege-escalation, persistence]
+  techniques: [T1546.004]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/sh-echo-append-shell-profiles
+    expectation:
+      expected: alert
+      summary: "a root sh -c script appends /tmp/hello_evil to ~/.bashrc, ~/.bash_profile and /etc/profile"
+      mitre:
+        tactics: [privilege-escalation, persistence]
+        techniques: [T1546.004]
