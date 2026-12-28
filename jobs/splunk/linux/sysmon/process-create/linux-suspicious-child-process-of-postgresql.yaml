@@ -1,0 +1,23 @@
+type: job
+name: Linux Suspicious Child Process of PostgreSQL
+detection:
+  source: escu
+  name: "ESCU - Linux Suspicious Child Process of PostgreSQL - Rule"
+  id: 6488b83f-8e76-43c3-91ee-c90a6d9e8d62
+description: |
+  Validates detection of a shell, interpreter or network tool started by
+  PostgreSQL or in its data directory. Sysmon for Linux EID 1 (Process
+  Create) records bash running as postgres in
+  /var/lib/postgresql/12/main.
+mitre:
+  tactics: [initial-access]
+  techniques: [T1190]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/postgres-data-dir-bash
+    expectation:
+      expected: alert
+      summary: "bash runs as postgres in /var/lib/postgresql/12/main"
+      mitre:
+        tactics: [initial-access]
+        techniques: [T1190]
