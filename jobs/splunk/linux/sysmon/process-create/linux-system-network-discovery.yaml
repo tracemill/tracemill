@@ -1,0 +1,31 @@
+type: job
+name: Linux System Network Discovery
+detection:
+  source: escu
+  name: "ESCU - Linux System Network Discovery - Rule"
+  id: 535cb214-8b47-11ec-a2c7-acde48001122
+description: |
+  Validates detection of at least four different network discovery tools,
+  such as arp, ifconfig, ip, netstat, route or ss, run by one user on one
+  host within 30 minutes. Sysmon for Linux EID 1 (Process Create) records
+  arp -a, ifconfig, ip addr, netstat -ant, ss and route.
+mitre:
+  tactics: [discovery]
+  techniques: [T1016]
+
+state:
+  host_base:   gen.hostname(class=linux)
+  host_suffix: gen.hex(len=6, case=lower)
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/network-discovery-tool-burst
+    bindings:
+      computer: "${ref.host_base}-${ref.host_suffix}"
+    expectation:
+      expected: alert
+      summary: "one user runs arp -a, ifconfig, ip addr, netstat -ant, ss and route"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1016]
+      correlation:
+        dest: "${ref.host_base}-${ref.host_suffix}"
