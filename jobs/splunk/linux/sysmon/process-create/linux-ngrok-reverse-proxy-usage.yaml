@@ -1,0 +1,21 @@
+type: job
+name: Linux Ngrok Reverse Proxy Usage
+detection:
+  source: escu
+  name: "ESCU - Linux Ngrok Reverse Proxy Usage - Rule"
+  id: bc84d574-708c-467d-b78a-4c1e20171f97
+description: |
+  Validates detection of ngrok being run to open a tunnel. Sysmon for
+  Linux EID 1 (Process Create) records bash starting ngrok http 9000.
+mitre:
+  tactics: [command-and-control]
+  techniques: [T1572, T1090, T1102]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/ngrok-http-tunnel
+    expectation:
+      expected: alert
+      summary: "bash starts ./ngrok http 9000"
+      mitre:
+        tactics: [command-and-control]
+        techniques: [T1572, T1090, T1102]
