@@ -1,0 +1,22 @@
+type: job
+name: Linux Possible Nimbuspwn Privilege Escalation
+detection:
+  source: escu
+  name: "ESCU - Linux Possible Nimbuspwn Privilege Escalation - Rule"
+  id: 24a540b7-6eec-4972-ad85-1f2232f9a849
+description: |
+  Validates detection of a command line that names a networkd-dispatcher
+  path containing ../. Sysmon for Linux EID 1 (Process Create) records a
+  root dash running a script through /etc/networkd-dispatcher/../../../tmp.
+mitre:
+  tactics: [privilege-escalation]
+  techniques: [T1068]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/networkd-dispatcher-path-traversal-script
+    expectation:
+      expected: alert
+      summary: "a root dash runs /bin/sh /etc/networkd-dispatcher/../../../tmp/nimbuspwn2439/poc.d/aa-remove-unknown"
+      mitre:
+        tactics: [privilege-escalation]
+        techniques: [T1068]
