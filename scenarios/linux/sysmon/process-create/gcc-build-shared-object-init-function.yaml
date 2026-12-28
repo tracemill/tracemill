@@ -1,0 +1,107 @@
+type: scenario
+description: |
+  A user compiles a shared library with an init function, code that runs
+  as soon as the library is loaded, as local privilege escalation exploits
+  that plant a malicious NSS library do. Sysmon for Linux EID 1 (Process
+  Create) records bash starting /usr/bin/x86_64-linux-gnu-gcc-13 in a
+  staging directory under /tmp with gcc -shared -fPIC -Wl,-init,woot,
+  an output library under libnss_/, for example woot1337.so.2, and the
+  source woot1337.c.
+tags: [eid1]
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1027.004]
+
+state:
+  computer:            gen.hostname(class=linux)
+  host_guid_prefix:    gen.hex(len=8, case=lower)
+  sysmon_pid:          gen.int(min=700, max=9999)
+  event_record_id:     gen.int(min=5000, max=99999999)
+  parent_guid_b:       gen.hex(len=4, case=lower)
+  parent_guid_c:       gen.hex(len=4, case=lower)
+  parent_guid_d:       gen.hex(len=4, case=lower)
+  parent_guid_e:       gen.hex(len=8, case=lower)
+  parent_process_guid: "{${ref.host_guid_prefix}-${ref.parent_guid_b}-${ref.parent_guid_c}-${ref.parent_guid_d}-${ref.parent_guid_e}0000}"
+  parent_process_id:   gen.int(min=10000, max=29999)
+  process_guid_b:      gen.hex(len=4, case=lower)
+  process_guid_c:      gen.hex(len=4, case=lower)
+  process_guid_d:      gen.hex(len=4, case=lower)
+  process_guid_e:      gen.hex(len=8, case=lower)
+  process_guid:        "{${ref.host_guid_prefix}-${ref.process_guid_b}-${ref.process_guid_c}-${ref.process_guid_d}-${ref.process_guid_e}0000}"
+  process_id:          gen.int(min=30000, max=59999)
+  logon_guid:          "{${ref.host_guid_prefix}-0000-0000-e803-000002000000}"
+  terminal_session_id: gen.int(min=1, max=999)
+
+steps:
+  - emit:
+      event_type: linux.sysmon@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Linux-Sysmon
+            "@Guid": "{ff032593-a8d3-4f13-b0d6-01fc615a0f97}"
+          EventID: 1
+          Version: 5
+          Level: 4
+          Task: 1
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format="2006-01-02T15:04:05.000000000Z")
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_pid
+          Channel: Linux-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserId": "0"
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.process_guid
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": Image
+              "#text": "/usr/bin/x86_64-linux-gnu-gcc-13"
+            - "@Name": FileVersion
+              "#text": "-"
+            - "@Name": Description
+              "#text": "-"
+            - "@Name": Product
+              "#text": "-"
+            - "@Name": Company
+              "#text": "-"
+            - "@Name": OriginalFileName
+              "#text": "-"
+            - "@Name": CommandLine
+              "#text": "gcc -shared -fPIC -Wl,-init,woot -o libnss_/woot1337.so.2 woot1337.c"
+            - "@Name": CurrentDirectory
+              "#text": "/tmp/sudowoot.stage.iErqGd"
+            - "@Name": User
+              "#text": "localuser"
+            - "@Name": LogonGuid
+              "#text": ref.logon_guid
+            - "@Name": LogonId
+              "#text": "1000"
+            - "@Name": TerminalSessionId
+              "#text": ref.terminal_session_id
+            - "@Name": IntegrityLevel
+              "#text": "no level"
+            - "@Name": Hashes
+              "#text": "MD5=31dca67e1b66f4d74976a809eb1bbf73,SHA256=6117c52522997d2aaccb2b52b3c6bf42c0a6c5edb1d718431fed6b2fc5fec234"
+            - "@Name": ParentProcessGuid
+              "#text": ref.parent_process_guid
+            - "@Name": ParentProcessId
+              "#text": ref.parent_process_id
+            - "@Name": ParentImage
+              "#text": "/usr/bin/bash"
+            - "@Name": ParentCommandLine
+              "#text": "/bin/bash"
+            - "@Name": ParentUser
+              "#text": "localuser"

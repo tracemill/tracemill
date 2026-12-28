@@ -1,0 +1,22 @@
+type: job
+name: Linux Suspicious GCC Invocation Building Init Shared Object
+detection:
+  source: escu
+  name: "ESCU - Linux Suspicious GCC Invocation Building Init Shared Object - Rule"
+  id: 9dbf4a61-0493-43bd-932c-532ba7671a7a
+description: |
+  Validates detection of gcc building a shared object with -shared and
+  -Wl,-init. Sysmon for Linux EID 1 (Process Create) records bash starting
+  gcc -shared -fPIC -Wl,-init,woot -o libnss_/woot1337.so.2 woot1337.c.
+mitre:
+  tactics: [execution, privilege-escalation, resource-development, defense-evasion]
+  techniques: [T1129, T1068, T1608, T1027.004]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/gcc-build-shared-object-init-function
+    expectation:
+      expected: alert
+      summary: "bash starts gcc -shared -fPIC -Wl,-init,woot -o libnss_/woot1337.so.2 woot1337.c in /tmp"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1027.004]
