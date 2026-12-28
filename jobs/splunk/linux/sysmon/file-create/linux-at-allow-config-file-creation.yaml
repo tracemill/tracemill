@@ -1,0 +1,22 @@
+type: job
+name: Linux At Allow Config File Creation
+detection:
+  source: escu
+  name: "ESCU - Linux At Allow Config File Creation - Rule"
+  id: 977b3082-5f3d-11ec-b954-acde48001122
+description: |
+  Validates detection of /etc/at.allow or /etc/at.deny being created.
+  Sysmon for Linux EID 11 (File Create) records dash creating
+  /etc/at.allow.
+mitre:
+  tactics: [execution, persistence, privilege-escalation]
+  techniques: [T1053.003]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/file-create/dash-writes-at-allow
+    expectation:
+      expected: alert
+      summary: "dash creates /etc/at.allow as root"
+      mitre:
+        tactics: [execution, persistence, privilege-escalation]
+        techniques: [T1053.002]
