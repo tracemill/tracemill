@@ -1,0 +1,22 @@
+type: job
+name: Linux Telnet Authentication Bypass
+detection:
+  source: escu
+  name: "ESCU - Linux Telnet Authentication Bypass - Rule"
+  id: 6e0913d4-5461-487c-9dce-6d22ef2c0f03
+description: |
+  Validates detection of telnetd starting login with -p and -f root.
+  Sysmon for Linux EID 1 (Process Create) records telnetd starting
+  /usr/bin/login -p -h ip-10-0-255-3.ec2.internal -f root.
+mitre:
+  tactics: [privilege-escalation, defense-evasion]
+  techniques: [T1548]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/telnetd-login-force-root
+    expectation:
+      expected: alert
+      summary: "telnetd starts /usr/bin/login -p -h ip-10-0-255-3.ec2.internal -f root"
+      mitre:
+        tactics: [privilege-escalation, defense-evasion]
+        techniques: [T1548]
