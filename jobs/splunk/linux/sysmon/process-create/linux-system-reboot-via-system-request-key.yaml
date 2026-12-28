@@ -1,0 +1,22 @@
+type: job
+name: Linux System Reboot Via System Request Key
+detection:
+  source: escu
+  name: "ESCU - Linux System Reboot Via System Request Key - Rule"
+  id: e1912b58-ed9c-422c-bbb0-2dbc70398345
+description: |
+  Validates detection of echo b written to /proc/sysrq-trigger by bash,
+  dash or sudo. Sysmon for Linux EID 1 (Process Create) records bash
+  starting sudo sh -c echo b > /proc/sysrq-trigger.
+mitre:
+  tactics: [impact]
+  techniques: [T1529]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/sudo-sysrq-trigger-reboot
+    expectation:
+      expected: alert
+      summary: "bash starts sudo sh -c echo b > /proc/sysrq-trigger"
+      mitre:
+        tactics: [impact]
+        techniques: [T1529]
