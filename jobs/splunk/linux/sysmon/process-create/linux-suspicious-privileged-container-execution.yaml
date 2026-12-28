@@ -1,0 +1,22 @@
+type: job
+name: Linux Suspicious Privileged Container Execution
+detection:
+  source: escu
+  name: "ESCU - Linux Suspicious Privileged Container Execution - Rule"
+  id: 29b888db-d6e7-4286-bbf5-39d9f260444c
+description: |
+  Validates detection of docker run with --privileged or --pid=host.
+  Sysmon for Linux EID 1 (Process Create) records bash starting
+  docker run -d --name malicious-container --privileged --pid=host.
+mitre:
+  tactics: [defense-evasion, execution]
+  techniques: [T1610, T1059.004]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/docker-run-privileged-host-pid
+    expectation:
+      expected: alert
+      summary: "bash starts docker run -d --name malicious-container --privileged --pid=host malicious-container"
+      mitre:
+        tactics: [defense-evasion, execution]
+        techniques: [T1610]
