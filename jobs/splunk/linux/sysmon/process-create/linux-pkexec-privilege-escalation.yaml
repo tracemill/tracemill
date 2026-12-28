@@ -1,0 +1,22 @@
+type: job
+name: Linux pkexec Privilege Escalation
+detection:
+  source: escu
+  name: "ESCU - Linux pkexec Privilege Escalation - Rule"
+  id: 03e22c1c-8086-11ec-ac2e-acde48001122
+description: |
+  Validates detection of pkexec being started. Sysmon for Linux EID 1
+  (Process Create) records bash starting /usr/bin/pkexec with an empty
+  command line.
+mitre:
+  tactics: [privilege-escalation]
+  techniques: [T1068]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/pkexec-empty-argument-list
+    expectation:
+      expected: alert
+      summary: "bash starts pkexec with an empty command line"
+      mitre:
+        tactics: [privilege-escalation]
+        techniques: [T1068]
