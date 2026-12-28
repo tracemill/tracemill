@@ -1,0 +1,22 @@
+type: job
+name: Linux Find Privilege Escalation
+detection:
+  source: escu
+  name: "ESCU - Linux Find Privilege Escalation - Rule"
+  id: 2ff4e0c2-8256-4143-9c07-1e39c7231111
+description: |
+  Validates detection of find run through sudo to start a shell. Sysmon
+  for Linux EID 1 (Process Create) records bash starting sudo with
+  find -exec /bin/sh.
+mitre:
+  tactics: [privilege-escalation, defense-evasion]
+  techniques: [T1548.003]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/sudo-find-exec-shell
+    expectation:
+      expected: alert
+      summary: "bash starts sudo with find . -exec /bin/sh ; -quit"
+      mitre:
+        tactics: [privilege-escalation, defense-evasion]
+        techniques: [T1548.003]
