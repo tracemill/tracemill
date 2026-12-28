@@ -1,0 +1,22 @@
+type: job
+name: Linux Shell History Access Via Command Line Utility
+detection:
+  source: escu
+  name: "ESCU - Linux Shell History Access Via Command Line Utility - Rule"
+  id: 0e4c2544-b27a-4a2d-b9be-cac8efe515fb
+description: |
+  Validates detection of a file viewer such as cat, less or tail opening a
+  shell history file. Sysmon for Linux EID 1 (Process Create) records a
+  root cat reading /home/fherbert/.bash_history.
+mitre:
+  tactics: [credential-access]
+  techniques: [T1552.003]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/cat-user-bash-history
+    expectation:
+      expected: alert
+      summary: "a root cat in /var/www/html reads /home/fherbert/.bash_history"
+      mitre:
+        tactics: [credential-access]
+        techniques: [T1552.003]
