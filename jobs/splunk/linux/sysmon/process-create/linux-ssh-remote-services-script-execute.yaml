@@ -1,0 +1,23 @@
+type: job
+name: Linux SSH Remote Services Script Execute
+detection:
+  source: escu
+  name: "ESCU - Linux SSH Remote Services Script Execute - Rule"
+  id: aa1748dd-4a5c-457a-9cf6-ca7b4eb711b3
+description: |
+  Validates detection of ssh run with batch or host-key options and a URL
+  on its command line. Sysmon for Linux EID 1 (Process Create) records ssh
+  -oBatchMode=yes -oStrictHostKeyChecking=no root@10.10.10.10 with
+  http://example.com/evilScript.
+mitre:
+  tactics: [lateral-movement]
+  techniques: [T1021.004]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/ssh-batch-mode-remote-script-url
+    expectation:
+      expected: alert
+      summary: "a root ssh -oBatchMode=yes -oStrictHostKeyChecking=no root@10.10.10.10 passes http://example.com/evilScript"
+      mitre:
+        tactics: [lateral-movement]
+        techniques: [T1021.004]
