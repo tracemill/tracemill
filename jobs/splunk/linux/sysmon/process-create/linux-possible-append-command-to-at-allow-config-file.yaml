@@ -1,0 +1,23 @@
+type: job
+name: Linux Possible Append Command To At Allow Config File
+detection:
+  source: escu
+  name: "ESCU - Linux Possible Append Command To At Allow Config File - Rule"
+  id: 7bc20606-5f40-11ec-a586-acde48001122
+description: |
+  Validates detection of a command line that echoes text into
+  /etc/at.allow or /etc/at.deny. Sysmon for Linux EID 1 (Process Create)
+  records a root dash running a script that appends ubuntu to
+  /etc/at.allow.
+mitre:
+  tactics: [execution, persistence, privilege-escalation]
+  techniques: [T1053.002]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/sh-echo-append-at-allow
+    expectation:
+      expected: alert
+      summary: "a root sh -c script runs echo \"ubuntu\" >> /etc/at.allow"
+      mitre:
+        tactics: [execution, persistence, privilege-escalation]
+        techniques: [T1053.002]
