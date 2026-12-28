@@ -1,0 +1,105 @@
+type: scenario
+description: |
+  A user clears the kernel caches through sudo. Sysmon for Linux EID 1
+  (Process Create) records a bash shell starting sudo with
+  sh -c echo 3 > /proc/sys/vm/drop_caches, which asks the kernel to drop
+  the page cache and reclaimable slab objects. The event records the
+  command, not whether the caches were dropped.
+tags: [eid1]
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1070]
+
+state:
+  computer:            gen.hostname(class=linux)
+  host_guid_prefix:    gen.hex(len=8, case=lower)
+  sysmon_pid:          gen.int(min=700, max=9999)
+  event_record_id:     gen.int(min=5000, max=99999999)
+  parent_guid_b:       gen.hex(len=4, case=lower)
+  parent_guid_c:       gen.hex(len=4, case=lower)
+  parent_guid_d:       gen.hex(len=4, case=lower)
+  parent_guid_e:       gen.hex(len=8, case=lower)
+  parent_process_guid: "{${ref.host_guid_prefix}-${ref.parent_guid_b}-${ref.parent_guid_c}-${ref.parent_guid_d}-${ref.parent_guid_e}0000}"
+  parent_process_id:   gen.int(min=10000, max=29999)
+  process_guid_b:      gen.hex(len=4, case=lower)
+  process_guid_c:      gen.hex(len=4, case=lower)
+  process_guid_d:      gen.hex(len=4, case=lower)
+  process_guid_e:      gen.hex(len=8, case=lower)
+  process_guid:        "{${ref.host_guid_prefix}-${ref.process_guid_b}-${ref.process_guid_c}-${ref.process_guid_d}-${ref.process_guid_e}0000}"
+  process_id:          gen.int(min=30000, max=59999)
+  logon_guid:          "{${ref.host_guid_prefix}-0000-0000-0000-000000000000}"
+  terminal_session_id: gen.int(min=1, max=999)
+
+steps:
+  - emit:
+      event_type: linux.sysmon@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Linux-Sysmon
+            "@Guid": "{ff032593-a8d3-4f13-b0d6-01fc615a0f97}"
+          EventID: 1
+          Version: 5
+          Level: 4
+          Task: 1
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format="2006-01-02T15:04:05.000000000Z")
+          EventRecordID: ref.event_record_id
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_pid
+          Channel: Linux-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserId": "0"
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.process_guid
+            - "@Name": ProcessId
+              "#text": ref.process_id
+            - "@Name": Image
+              "#text": "/usr/bin/sudo"
+            - "@Name": FileVersion
+              "#text": "-"
+            - "@Name": Description
+              "#text": "-"
+            - "@Name": Product
+              "#text": "-"
+            - "@Name": Company
+              "#text": "-"
+            - "@Name": OriginalFileName
+              "#text": "-"
+            - "@Name": CommandLine
+              "#text": "sudo sh -c echo 3 > /proc/sys/vm/drop_caches"
+            - "@Name": CurrentDirectory
+              "#text": "/home/ubuntu"
+            - "@Name": User
+              "#text": "root"
+            - "@Name": LogonGuid
+              "#text": ref.logon_guid
+            - "@Name": LogonId
+              "#text": "0"
+            - "@Name": TerminalSessionId
+              "#text": ref.terminal_session_id
+            - "@Name": IntegrityLevel
+              "#text": "no level"
+            - "@Name": Hashes
+              "#text": "-"
+            - "@Name": ParentProcessGuid
+              "#text": ref.parent_process_guid
+            - "@Name": ParentProcessId
+              "#text": ref.parent_process_id
+            - "@Name": ParentImage
+              "#text": "/bin/bash"
+            - "@Name": ParentCommandLine
+              "#text": "bash"
+            - "@Name": ParentUser
+              "#text": "root"

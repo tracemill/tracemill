@@ -1,0 +1,23 @@
+type: job
+name: Linux Indicator Removal Clear Cache
+detection:
+  source: escu
+  name: "ESCU - Linux Indicator Removal Clear Cache - Rule"
+  id: e0940505-0b73-4719-84e6-cb94c44a5245
+description: |
+  Validates detection of a command that asks the kernel to drop its
+  caches through /proc/sys/vm/drop_caches. Sysmon for Linux EID 1 (Process
+  Create) records bash starting sudo with
+  sh -c echo 3 > /proc/sys/vm/drop_caches.
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1070]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/drop-page-cache
+    expectation:
+      expected: alert
+      summary: "bash starts sudo sh -c echo 3 > /proc/sys/vm/drop_caches"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1070]
