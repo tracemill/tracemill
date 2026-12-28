@@ -1,0 +1,22 @@
+type: job
+name: Linux Deletion Of Cron Jobs
+detection:
+  source: escu
+  name: "ESCU - Linux Deletion Of Cron Jobs - Rule"
+  id: 3b132a71-9335-4f33-9932-00bb4f6ac7e8
+description: |
+  Validates detection of a file deleted under /etc/cron.*. Sysmon for
+  Linux EID 23 (File Delete) records a root process deleting
+  /etc/cron.daily/logrotate.
+mitre:
+  tactics: [defense-evasion, impact]
+  techniques: [T1070.004, T1485]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/file-delete/wiper-deletes-cron-job
+    expectation:
+      expected: alert
+      summary: "a root qemu-mips-static process deletes /etc/cron.daily/logrotate"
+      mitre:
+        tactics: [impact]
+        techniques: [T1485]
