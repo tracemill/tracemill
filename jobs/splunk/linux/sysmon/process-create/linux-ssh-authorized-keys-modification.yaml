@@ -1,0 +1,22 @@
+type: job
+name: Linux SSH Authorized Keys Modification
+detection:
+  source: escu
+  name: "ESCU - Linux SSH Authorized Keys Modification - Rule"
+  id: f5ab595e-28e5-4327-8077-5008ba97c850
+description: |
+  Validates detection of bash or cat with a command line that names an
+  authorized_keys file. Sysmon for Linux EID 1 (Process Create) records a
+  root bash -c script writing to ~/.ssh/authorized_keys.
+mitre:
+  tactics: [persistence, privilege-escalation]
+  techniques: [T1098.004]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/bash-rewrite-authorized-keys
+    expectation:
+      expected: alert
+      summary: "a root bash -c script rewrites ~/.ssh/authorized_keys with echo"
+      mitre:
+        tactics: [persistence, privilege-escalation]
+        techniques: [T1098.004]
