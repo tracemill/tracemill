@@ -1,0 +1,22 @@
+type: job
+name: Linux MySQL Privilege Escalation
+detection:
+  source: escu
+  name: "ESCU - Linux MySQL Privilege Escalation - Rule"
+  id: c0d810f4-230c-44ea-b703-989da02ff145
+description: |
+  Validates detection of the mysql client run through sudo to start a
+  shell. Sysmon for Linux EID 1 (Process Create) records bash starting
+  sudo with mysql -e \! /bin/sh.
+mitre:
+  tactics: [privilege-escalation, defense-evasion]
+  techniques: [T1548.003]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/sudo-mysql-shell-escape
+    expectation:
+      expected: alert
+      summary: "bash starts sudo with mysql -e \\! /bin/sh"
+      mitre:
+        tactics: [privilege-escalation, defense-evasion]
+        techniques: [T1548.003]
