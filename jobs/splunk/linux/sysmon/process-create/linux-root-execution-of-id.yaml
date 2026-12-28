@@ -1,0 +1,21 @@
+type: job
+name: Linux Root Execution of id
+detection:
+  source: escu
+  name: "ESCU - Linux Root Execution of id - Rule"
+  id: 538dc501-ce3a-4a32-9f56-6dbe0aee1474
+description: |
+  Validates detection of /usr/bin/id run as root. Sysmon for Linux EID 1
+  (Process Create) records a root Java application starting id.
+mitre:
+  tactics: [discovery]
+  techniques: [T1033]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/java-service-runs-id-as-root
+    expectation:
+      expected: alert
+      summary: "a root java process starts /usr/bin/id"
+      mitre:
+        tactics: [discovery]
+        techniques: [T1033]
