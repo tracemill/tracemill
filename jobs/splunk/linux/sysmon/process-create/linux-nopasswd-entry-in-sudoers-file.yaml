@@ -1,0 +1,22 @@
+type: job
+name: Linux NOPASSWD Entry In Sudoers File
+detection:
+  source: escu
+  name: "ESCU - Linux NOPASSWD Entry In Sudoers File - Rule"
+  id: ab1e0d52-624a-11ec-8e0b-acde48001122
+description: |
+  Validates detection of a command line that carries a NOPASSWD sudoers
+  entry. Sysmon for Linux EID 1 (Process Create) records dash starting
+  sudo with echo evil_user ALL=(ALL) NOPASSWD: ALL.
+mitre:
+  tactics: [privilege-escalation, defense-evasion]
+  techniques: [T1548.003]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/sudo-echo-nopasswd-entry
+    expectation:
+      expected: alert
+      summary: "sh starts sudo echo evil_user ALL=(ALL) NOPASSWD: ALL"
+      mitre:
+        tactics: [privilege-escalation, defense-evasion]
+        techniques: [T1548.003]
