@@ -1,0 +1,22 @@
+type: job
+name: Linux OpenVPN Privilege Escalation
+detection:
+  source: escu
+  name: "ESCU - Linux OpenVPN Privilege Escalation - Rule"
+  id: d25feebe-fa1c-4754-8a1e-afb03bedc0f2
+description: |
+  Validates detection of openvpn run through sudo with an --up script
+  that starts a shell. Sysmon for Linux EID 1 (Process Create) records
+  bash starting sudo with openvpn --dev null --script-security 2 --up.
+mitre:
+  tactics: [privilege-escalation, defense-evasion]
+  techniques: [T1548.003]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/sudo-openvpn-up-script-shell
+    expectation:
+      expected: alert
+      summary: "bash starts sudo with openvpn --dev null --script-security 2 --up /bin/sh -c sh"
+      mitre:
+        tactics: [privilege-escalation, defense-evasion]
+        techniques: [T1548.003]
