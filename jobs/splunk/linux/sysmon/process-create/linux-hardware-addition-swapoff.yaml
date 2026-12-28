@@ -1,0 +1,18 @@
+type: job
+name: Linux Hardware Addition SwapOff
+detection:
+  source: escu
+  name: "ESCU - Linux Hardware Addition SwapOff - Rule"
+  id: c1eea697-99ed-44c2-9b70-d8935464c499
+description: |
+  Validates detection of swapoff being run. Sysmon for Linux EID 1
+  (Process Create) records bash starting /sbin/swapoff -a.
+mitre:
+  tactics: [initial-access]
+  techniques: [T1200]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/process-create/swapoff-all
+    expectation:
+      expected: alert
+      summary: "bash starts swapoff -a"
