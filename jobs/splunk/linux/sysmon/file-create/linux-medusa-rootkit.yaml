@@ -1,0 +1,23 @@
+type: job
+name: Linux Medusa Rootkit
+detection:
+  source: escu
+  name: "ESCU - Linux Medusa Rootkit - Rule"
+  id: 7add8520-71d5-43aa-b262-ee082b1f0238
+description: |
+  Validates detection of files with names the Medusa rootkit uses, such
+  as /usr/lib/libseconf, .backup_ld.so, .logpam, sshpass.txt or
+  libdsx.so. Sysmon for Linux EID 11 (File Create) records cp and rkload
+  creating seven of them.
+mitre:
+  tactics: [defense-evasion, reconnaissance]
+  techniques: [T1014, T1589.001]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/file-create/medusa-rootkit-install-files
+    expectation:
+      expected: alert
+      summary: "cp and rkload create the Medusa rootkit's files under /usr/lib"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1014]
