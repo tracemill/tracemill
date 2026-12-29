@@ -29,9 +29,10 @@ state:
   image:              "C:\\Windows\\System32\\WUDFHost.exe"
   device_vendor:      "BUFFALO"
   device_product:     "ClipDrive"
+  device_product_upper: fn.upper(ref.device_product)
   device_revision:    "1.88"
   device_serial:      "230760A43F02327B"
-  target_object:      "HKLM\\SOFTWARE\\Microsoft\\Windows Portable Devices\\Devices\\SWD#WPDBUSENUM#_??_USBSTOR#DISK&VEN_${ref.device_vendor}&PROD_CLIPDRIVE&REV_${ref.device_revision}#${ref.device_serial}&0#{53F56307-B6BF-11D0-94F2-00A0C91EFB8B}\\FriendlyName"
+  target_object:      "HKLM\\SOFTWARE\\Microsoft\\Windows Portable Devices\\Devices\\SWD#WPDBUSENUM#_??_USBSTOR#DISK&VEN_${ref.device_vendor}&PROD_${ref.device_product_upper}&REV_${ref.device_revision}#${ref.device_serial}&0#{53F56307-B6BF-11D0-94F2-00A0C91EFB8B}\\FriendlyName"
   details:            "D:\\"
 
 steps:
