@@ -46,7 +46,7 @@ if [[ ${#dirs[@]} -eq 0 ]]; then
 fi
 
 # Only the first document counts, as in the engine.
-if ! found="$(find "${dirs[@]}" -type f \( -name '*.yaml' -o -name '*.yml' \) -print0 | xargs -0 yq -N -r \
+if ! found="$(find "${dirs[@]}" ! -type d \( -name '*.yaml' -o -name '*.yml' \) -print0 | xargs -0 yq -N -r \
   'select(document_index == 0 and has("min_engine_version")) | [filename, .min_engine_version] | @json')"; then
   echo "error: could not read every content file" >&2
   exit 1

@@ -121,10 +121,14 @@ declare_version() { echo "min_engine_version: $2" >> "$1"; }
   printf 'type: pool\nmin_engine_version: 0.14.0\n' | iconv -f UTF-8 -t UTF-16 > pools/utf16.yaml
   printf 'type: pool\n---\nmin_engine_version: 9.9.9\n' > pools/second-document.yaml
   printf 'type: pool\nmin_engine_version: 0.16.0\n' > pools/short-extension.yml
+  mkdir shared
+  printf 'type: pool\nmin_engine_version: 0.17.0\n' > shared/linked.yaml
+  ln -s ../shared/linked.yaml pools/linked.yaml
   run "$script"
   [ "$status" -eq 1 ]
   [[ "$output" == *"0.13.0 is above"* ]]
   [[ "$output" == *"0.16.0 is above"* ]]
+  [[ "$output" == *"0.17.0 is above"* ]]
   [[ "$output" == *"0.14.0 is above"* ]]
   [[ "$output" != *"9.9.9"* ]]
 }
