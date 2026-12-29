@@ -1,0 +1,23 @@
+type: job
+name: Linux Suspicious Staging of Alternate System Files
+detection:
+  source: escu
+  name: "ESCU - Linux Suspicious Staging of Alternate System Files - Rule"
+  id: 250fd1b5-e62a-4515-baff-3010b52b4c12
+description: |
+  Validates detection of a copy of a system file such as etc/group,
+  etc/passwd, etc/shadow or etc/sudoers created outside /etc. Sysmon for
+  Linux EID 11 (File Create) records cp creating
+  /tmp/sudowoot.stage.iErqGd/woot/etc/group.
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1036]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/file-create/cp-stages-alternate-etc-group
+    expectation:
+      expected: alert
+      summary: "cp creates /tmp/sudowoot.stage.iErqGd/woot/etc/group as localuser"
+      mitre:
+        tactics: [defense-evasion]
+        techniques: [T1036]
