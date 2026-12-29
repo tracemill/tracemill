@@ -8,7 +8,6 @@ description: |
   Validates detection of an event channel being locked away from readers.
   Sysmon EID 13 (RegistryEvent value set) records a ChannelAccess security
   descriptor that denies read access to Everyone written on a channel key.
-  The channel keeps collecting while its contents stop being readable.
 
 mitre:
   tactics: [defense-evasion, defense-impairment]
@@ -25,6 +24,8 @@ state:
 workloads:
   - scenario: scenarios/windows/sysmon/registry/winevt-channel-access-restricted
     bindings:
+      domain_short:     ref.domain_short
+      domain_tld:       ref.domain_tld
       computer:         ref.computer
       event_record_id:  ref.channel_record_id
     expectation:

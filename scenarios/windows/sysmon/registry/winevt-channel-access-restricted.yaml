@@ -4,9 +4,7 @@ description: |
   records regedit.exe writing a ChannelAccess security descriptor on a
   channel under
   SOFTWARE\Microsoft\Windows\CurrentVersion\WINEVT\Channels. The
-  descriptor denies read access to Everyone, so the channel keeps recording
-  while readers are shut out and whatever the channel would have shown an
-  investigator becomes unreadable.
+  descriptor denies read access to Everyone.
 tags: [eid13]
 mitre:
   tactics: [defense-evasion, defense-impairment]
