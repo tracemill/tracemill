@@ -1,0 +1,22 @@
+type: job
+name: Linux Suspicious XDG Autostart
+detection:
+  source: escu
+  name: "ESCU - Linux Suspicious XDG Autostart - Rule"
+  id: dc057fd6-34db-4c41-b8dd-00463c47bf83
+description: |
+  Validates detection of a .desktop file created in /etc/xdg/autostart or
+  a user's .config/autostart. Sysmon for Linux EID 11 (File Create)
+  records bash creating /etc/xdg/autostart/pkc12-register.desktop.
+mitre:
+  tactics: [persistence, privilege-escalation, execution]
+  techniques: [T1547, T1037, T1059.004]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/file-create/bash-writes-xdg-autostart-entry
+    expectation:
+      expected: alert
+      summary: "bash creates /etc/xdg/autostart/pkc12-register.desktop"
+      mitre:
+        tactics: [persistence, privilege-escalation]
+        techniques: [T1547]
