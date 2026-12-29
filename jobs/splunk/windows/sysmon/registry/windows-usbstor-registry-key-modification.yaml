@@ -22,8 +22,6 @@ state:
   domain_short_lower:  fn.lower(ref.domain_short)
   domain_fqdn:         "${ref.domain_short_lower}.${ref.domain_tld}"
   computer:            gen.hostname(class=windows-workstation, domain=ref.domain_fqdn)
-  usbstor_guid_raw:    fn.upper(gen.uuid())
-  usbstor_process_guid: "{${ref.usbstor_guid_raw}}"
   usbstor_record_id:   gen.int(min=2587610, max=2587659)
 
 workloads:
@@ -31,13 +29,9 @@ workloads:
     bindings:
       computer:         ref.computer
       event_record_id:  ref.usbstor_record_id
-      process_guid_raw: ref.usbstor_guid_raw
     expectation:
       expected: alert
       summary: "A removable drive's FriendlyName is written under the USBSTOR enumeration key"
       mitre:
         tactics: [collection, initial-access]
         techniques: [T1200, T1025, T1091]
-      correlation:
-        process_guid: ref.usbstor_process_guid
-        dest:         ref.computer

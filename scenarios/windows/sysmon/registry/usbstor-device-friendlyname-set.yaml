@@ -21,7 +21,7 @@ state:
   sysmon_pid:         gen.int(min=1000, max=4000)
   sysmon_tid:         gen.int(min=1000, max=9999)
   process_pid:        gen.int(min=1, max=8)
-  process_guid_raw:   fn.upper(gen.uuid())
+  process_guid_raw:   fn.lower(gen.uuid())
   process_guid:       "{${ref.process_guid_raw}}"
   event_record_id:    gen.int(min=2587600, max=2587699)
   user_qualified:     "NT AUTHORITY\\SYSTEM"
