@@ -1,0 +1,22 @@
+type: job
+name: Linux Possible Privilege Escalation via PYTHONPATH
+detection:
+  source: escu
+  name: "ESCU - Linux Possible Privilege Escalation via PYTHONPATH - Rule"
+  id: 5edda575-409a-4820-a048-5780796a181e
+description: |
+  Validates detection of an importlib/__init__.so file created outside the
+  system library directories. Sysmon for Linux EID 11 (File Create)
+  records the linker creating /home/ubuntu/importlib/__init__.so.
+mitre:
+  tactics: [privilege-escalation, persistence, defense-evasion]
+  techniques: [T1068, T1574.007]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/file-create/ld-builds-importlib-hijack-module
+    expectation:
+      expected: alert
+      summary: "ld creates /home/ubuntu/importlib/__init__.so as ubuntu"
+      mitre:
+        tactics: [persistence, privilege-escalation, defense-evasion]
+        techniques: [T1574.007]
