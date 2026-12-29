@@ -8,22 +8,147 @@ description: |
   Validates detection of more than 40 distinct discovery commands from more
   than three tools by one user on one host within five minutes. Sysmon for
   Linux EID 1 (Process Create) records 47 enumeration commands such as
-  uname -a, id, cat /etc/passwd and find / -type f -mmin -5.
+  uname -a, id, cat /etc/passwd and find / -type f -mmin -5. Seven of them
+  run under a /bin/sh parent; the rest carry a parent process ID only.
 mitre:
   tactics: [execution]
   techniques: [T1059.004]
 
 state:
-  host_base:   gen.hostname(class=linux)
-  host_suffix: gen.hex(len=6, case=lower)
+  host_base:           gen.hostname(class=linux)
+  host_suffix:         gen.hex(len=6, case=lower)
+  host_guid_prefix:    gen.hex(len=8, case=lower)
+  sysmon_pid:          gen.int(min=700, max=9999)
+  terminal_session_id: gen.int(min=1, max=999)
+  record_base:         gen.int(min=50, max=999999)
+  pid_base:            gen.int(min=300, max=499)
+  parent_pid_base:     gen.int(min=200, max=299)
+  shell_guid_b:        gen.hex(len=4, case=lower)
+  shell_guid_c:        gen.hex(len=4, case=lower)
+  shell_guid_d:        gen.hex(len=4, case=lower)
+  shell_guid_e:        gen.hex(len=8, case=lower)
+  shell_guid:          "{${ref.host_guid_prefix}-${ref.shell_guid_b}-${ref.shell_guid_c}-${ref.shell_guid_d}-${ref.shell_guid_e}0000}"
+  shell_pid:           gen.int(min=10000, max=19999)
+
+pools:
+  # The 47 commands in capture order, split by parent shape. The sequence
+  # number is shared across both pools, so PIDs and record IDs stay unique.
+  - id: shell-parent-commands
+    sampling:
+      mode: round_robin
+    csv:
+      data: |
+        seq,image,command_line,current_directory
+        36,/usr/bin/crontab,crontab -l,/home/ubuntu
+        37,/bin/cat,cat /etc/cron.d /etc/cron.daily /etc/cron.hourly /etc/cron.monthly /etc/cron.weekly /etc/crontab /etc/at.deny /etc/anacrontab /var/spool/cron/crontabs/* /etc/incron.d/* /var/spool/incron/*,/home/ubuntu
+        38,/usr/bin/find,find / -type f -mmin -5 ! -path /proc/* ! -path /sys/* ! -path /run/* ! -path /dev/* ! -path /var/lib/* ! -path /private/var/*,/home/ubuntu
+        42,/usr/bin/find,find / -type f ( -name *backup* -o -name *\.bak -o -name *\.bak\.* -o -name *\.bck -o -name *\.bck\.* -o -name *\.bk -o -name *\.bk\.* -o -name *\.old -o -name *\.old\.* ) -not -path /proc/*,/home/ubuntu
+        43,/usr/bin/find,find / -type f -iname .* ! -path /sys/* ! -path /System/* ! -path /private/var/* -exec ls -l {} ;,/home/ubuntu
+        45,/usr/bin/find,"find /var/log/ -type f -exec grep -RE comm=""su""|comm=""sudo"" {} ;",/home/ubuntu
+        46,/usr/bin/find,find /var/log/ /private/var/log -type f -exec grep -R -i pwd\|passw {} ;,/home/ubuntu
+  - id: parentless-commands
+    sampling:
+      mode: round_robin
+    csv:
+      data: |
+        seq,image,command_line,current_directory
+        00,/bin/uname,uname -a,/tmp
+        01,/bin/cat,cat /etc/lsb-release /etc/os-release,/tmp
+        02,/bin/cat,cat /etc/shadow,/tmp
+        03,/bin/cat,cat /etc/master.passwd,/tmp
+        04,/usr/bin/find,find /home -name .sudo_as_admin_successful,/tmp
+        05,/bin/cat,cat /etc/shells,/tmp
+        06,/usr/bin/find,find /etc/cron.d /etc/cron.daily /etc/cron.hourly /etc/cron.monthly /etc/cron.weekly /etc/crontab -perm -0002 -type f -exec ls -la {} ; -exec cat {} ;,/tmp
+        07,/bin/cat,cat /etc/crontab,/tmp
+        08,/bin/cat,cat /etc/anacrontab,/tmp
+        09,/bin/cat,cat /etc/fstab,/home/ubuntu
+        10,/usr/bin/find,find / -maxdepth 7 -type d ! -path /proc/* ( ( -user ubuntu ) -or ( -perm -o=w ) -or ( -perm -g=w -and ( -group ubuntu -or -group adm -or -group dialout -or -group cdrom -or -group floppy -or -group sudo -or -group audio -or -group dip -or -group video -or -group plugdev -or -group lxd -or -group netdev ) ) ),/home/ubuntu
+        11,/bin/cat,cat /proc/version,/home/ubuntu
+        12,/usr/bin/id,id,/home/ubuntu
+        13,/bin/cat,cat /etc/passwd,/home/ubuntu
+        14,/usr/bin/find,find /applications -type d -name .vnc -o -name seeddms* -o -name cacti -o -name logstash -o -name mysql -o -name sentry -o -name .cloudflared -o -name environments -o -name couchdb -o -name .irssi -o -name roundcube -o -name neo4j -o -name .svn -o -name zabbix -o -name .bluemix -o -name sites-enabled -o -name ldap -o -name .password-store -o -name filezilla -o -name keyrings -o -name postfix,/home/ubuntu
+        15,/usr/bin/find,find /bin -type d -name .vnc -o -name seeddms* -o -name cacti -o -name logstash -o -name mysql -o -name sentry -o -name .cloudflared -o -name environments -o -name couchdb -o -name .irssi -o -name roundcube -o -name neo4j -o -name .svn -o -name zabbix -o -name .bluemix -o -name sites-enabled -o -name ldap -o -name .password-store -o -name filezilla -o -name keyrings -o -name postfix,/home/ubuntu
+        16,/usr/bin/find,find /.cache -type d -name .vnc -o -name seeddms* -o -name cacti -o -name logstash -o -name mysql -o -name sentry -o -name .cloudflared -o -name environments -o -name couchdb -o -name .irssi -o -name roundcube -o -name neo4j -o -name .svn -o -name zabbix -o -name .bluemix -o -name sites-enabled -o -name ldap -o -name .password-store -o -name filezilla -o -name keyrings -o -name postfix,/home/ubuntu
+        17,/usr/bin/find,find /cdrom -type d -name .vnc -o -name seeddms* -o -name cacti -o -name logstash -o -name mysql -o -name sentry -o -name .cloudflared -o -name environments -o -name couchdb -o -name .irssi -o -name roundcube -o -name neo4j -o -name .svn -o -name zabbix -o -name .bluemix -o -name sites-enabled -o -name ldap -o -name .password-store -o -name filezilla -o -name keyrings -o -name postfix,/home/ubuntu
+        18,/usr/bin/find,find /etc -type d -name .vnc -o -name seeddms* -o -name cacti -o -name logstash -o -name mysql -o -name sentry -o -name system-connections -o -name .cloudflared -o -name system.d -o -name environments -o -name couchdb -o -name .irssi -o -name roundcube -o -name neo4j -o -name bind -o -name .svn -o -name zabbix -o -name .bluemix -o -name pam.d -o -name sites-enabled -o -name ldap -o -name .password-store -o -name filezilla -o -name keyrings -o -name postfix,/home/ubuntu
+        19,/usr/bin/find,find /home/ /Users/ /root/ -type d -name .vnc -o -name seeddms* -o -name cacti -o -name logstash -o -name mysql -o -name sentry -o -name .cloudflared -o -name environments -o -name couchdb -o -name .irssi -o -name roundcube -o -name neo4j -o -name .svn -o -name zabbix -o -name .bluemix -o -name sites-enabled -o -name ldap -o -name .password-store -o -name filezilla -o -name keyrings -o -name postfix,/home/ubuntu
+        20,/usr/bin/find,find /media -type d -name .vnc -o -name seeddms* -o -name cacti -o -name logstash -o -name mysql -o -name sentry -o -name .cloudflared -o -name environments -o -name couchdb -o -name .irssi -o -name roundcube -o -name neo4j -o -name .svn -o -name zabbix -o -name .bluemix -o -name sites-enabled -o -name ldap -o -name .password-store -o -name filezilla -o -name keyrings -o -name postfix,/home/ubuntu
+        21,/usr/bin/find,find /mnt -type d -name .vnc -o -name seeddms* -o -name cacti -o -name logstash -o -name mysql -o -name sentry -o -name .cloudflared -o -name environments -o -name couchdb -o -name .irssi -o -name roundcube -o -name neo4j -o -name .svn -o -name zabbix -o -name .bluemix -o -name sites-enabled -o -name ldap -o -name .password-store -o -name filezilla -o -name keyrings -o -name postfix,/home/ubuntu
+        22,/usr/bin/find,find /opt -type d -name .vnc -o -name seeddms* -o -name cacti -o -name logstash -o -name mysql -o -name sentry -o -name .cloudflared -o -name environments -o -name couchdb -o -name .irssi -o -name roundcube -o -name neo4j -o -name .svn -o -name zabbix -o -name .bluemix -o -name sites-enabled -o -name ldap -o -name .password-store -o -name filezilla -o -name keyrings -o -name postfix,/home/ubuntu
+        23,/usr/bin/find,find /private -type d -name .vnc -o -name seeddms* -o -name cacti -o -name logstash -o -name mysql -o -name sentry -o -name .cloudflared -o -name environments -o -name couchdb -o -name .irssi -o -name roundcube -o -name neo4j -o -name .svn -o -name zabbix -o -name .bluemix -o -name sites-enabled -o -name ldap -o -name .password-store -o -name filezilla -o -name keyrings -o -name postfix,/home/ubuntu
+        24,/usr/bin/find,find /sbin -type d -name .vnc -o -name seeddms* -o -name cacti -o -name logstash -o -name mysql -o -name sentry -o -name .cloudflared -o -name environments -o -name couchdb -o -name .irssi -o -name roundcube -o -name neo4j -o -name .svn -o -name zabbix -o -name .bluemix -o -name sites-enabled -o -name ldap -o -name .password-store -o -name filezilla -o -name keyrings -o -name postfix,/home/ubuntu
+        25,/usr/bin/find,find /snap -type d -name .vnc -o -name seeddms* -o -name cacti -o -name logstash -o -name mysql -o -name sentry -o -name .cloudflared -o -name environments -o -name couchdb -o -name .irssi -o -name roundcube -o -name neo4j -o -name .svn -o -name zabbix -o -name .bluemix -o -name sites-enabled -o -name ldap -o -name .password-store -o -name filezilla -o -name keyrings -o -name postfix,/home/ubuntu
+        26,/usr/bin/find,find /srv -type d -name .vnc -o -name seeddms* -o -name cacti -o -name logstash -o -name mysql -o -name sentry -o -name .cloudflared -o -name environments -o -name couchdb -o -name .irssi -o -name roundcube -o -name neo4j -o -name .svn -o -name zabbix -o -name .bluemix -o -name sites-enabled -o -name ldap -o -name .password-store -o -name filezilla -o -name keyrings -o -name postfix,/home/ubuntu
+        27,/usr/bin/find,find /tmp -type d -name .vnc -o -name seeddms* -o -name cacti -o -name logstash -o -name mysql -o -name sentry -o -name .cloudflared -o -name environments -o -name couchdb -o -name .irssi -o -name roundcube -o -name neo4j -o -name .svn -o -name zabbix -o -name .bluemix -o -name sites-enabled -o -name ldap -o -name .password-store -o -name filezilla -o -name keyrings -o -name postfix,/home/ubuntu
+        28,/usr/bin/find,find /usr -type d -name .vnc -o -name seeddms* -o -name cacti -o -name logstash -o -name mysql -o -name sentry -o -name .cloudflared -o -name environments -o -name couchdb -o -name .irssi -o -name roundcube -o -name neo4j -o -name bind -o -name .svn -o -name zabbix -o -name .bluemix -o -name sites-enabled -o -name ldap -o -name .password-store -o -name filezilla -o -name keyrings -o -name postfix,/home/ubuntu
+        29,/usr/bin/find,find /var -type d -name .vnc -o -name seeddms* -o -name cacti -o -name logstash -o -name mysql -o -name sentry -o -name .cloudflared -o -name kube-proxy -o -name environments -o -name couchdb -o -name .irssi -o -name roundcube -o -name neo4j -o -name bind -o -name .bluemix -o -name .svn -o -name zabbix -o -name sites-enabled -o -name kubelet -o -name ldap -o -name .password-store -o -name filezilla -o -name keyrings -o -name postfix,/home/ubuntu
+        30,/usr/bin/find,find /lib -name *.socket -o -name log4j-core*.jar -o -name *.timer -o -name *.service,/home/ubuntu
+        31,/usr/bin/find,find /lib32 -name *.socket -o -name log4j-core*.jar -o -name *.timer -o -name *.service,/home/ubuntu
+        32,/usr/bin/find,find /lib64 -name *.socket -o -name log4j-core*.jar -o -name *.timer -o -name *.service,/home/ubuntu
+        33,/usr/bin/find,find /run -name *.socket -o -name *.timer -o -name *.service,/home/ubuntu
+        34,/usr/bin/find,find /sys -name *.socket -o -name *.timer -o -name *.service,/home/ubuntu
+        35,/usr/bin/find,find /system -name *.socket -o -name *.timer -o -name *.service,/home/ubuntu
+        39,/usr/bin/find,find / -type f -name *.log -o -name *.log.*,/home/ubuntu
+        40,/usr/bin/find,find /home/ /Users/ /root/ -type f,/home/ubuntu
+        41,/usr/bin/find,find /var/mail/ /var/spool/mail/ /private/var/mail -type f -ls,/home/ubuntu
+        44,/usr/bin/find,find / ( -type f -or -type d ) -group netdev -perm -g=w ! -path /proc/* ! -path /sys/* ! -path /home/ubuntu/*,/home/ubuntu
 
 workloads:
-  - scenario: scenarios/linux/sysmon/process-create/linux-enumeration-script-discovery-burst
+  - scenario: scenarios/linux/sysmon/process-create/enumeration-script-discovery-command
+    loop: 40
     bindings:
-      computer: "${ref.host_base}-${ref.host_suffix}"
+      computer:            "${ref.host_base}-${ref.host_suffix}"
+      host_guid_prefix:    ref.host_guid_prefix
+      sysmon_pid:          ref.sysmon_pid
+      terminal_session_id: ref.terminal_session_id
+      # One pool draw per iteration, so the command, its directory and its
+      # sequence number stay on one row.
+      cmd:                 pool.parentless-commands
+      image:               ref.cmd.image
+      command_line:        ref.cmd.command_line
+      current_directory:   ref.cmd.current_directory
+      pid:                 "${ref.pid_base}${ref.cmd.seq}"
+      process_id:          gen.int(min=ref.pid, max=ref.pid)
+      record_id:           "${ref.record_base}${ref.cmd.seq}"
+      # Interpolation yields a string; min=max turns it into the integer EventRecordID needs.
+      event_record_id:     gen.int(min=ref.record_id, max=ref.record_id)
+      parent_pid:          "${ref.parent_pid_base}${ref.cmd.seq}"
+      parent_process_id:   gen.int(min=ref.parent_pid, max=ref.parent_pid)
     expectation:
       expected: alert
-      summary: "one user runs 47 distinct discovery commands with uname, id, crontab, cat and find"
+      summary: "one user runs 40 distinct discovery commands with no parent details"
+      mitre:
+        tactics: [execution]
+        techniques: [T1059.004]
+      correlation:
+        dest: "${ref.host_base}-${ref.host_suffix}"
+
+  - scenario: scenarios/linux/sysmon/process-create/enumeration-script-discovery-command
+    loop: 7
+    bindings:
+      computer:            "${ref.host_base}-${ref.host_suffix}"
+      host_guid_prefix:    ref.host_guid_prefix
+      sysmon_pid:          ref.sysmon_pid
+      terminal_session_id: ref.terminal_session_id
+      # One pool draw per iteration, so the command, its directory and its
+      # sequence number stay on one row.
+      cmd:                 pool.shell-parent-commands
+      image:               ref.cmd.image
+      command_line:        ref.cmd.command_line
+      current_directory:   ref.cmd.current_directory
+      pid:                 "${ref.pid_base}${ref.cmd.seq}"
+      process_id:          gen.int(min=ref.pid, max=ref.pid)
+      record_id:           "${ref.record_base}${ref.cmd.seq}"
+      # Interpolation yields a string; min=max turns it into the integer EventRecordID needs.
+      event_record_id:     gen.int(min=ref.record_id, max=ref.record_id)
+      parent_process_guid: ref.shell_guid
+      parent_process_id:   ref.shell_pid
+      parent_image:        /bin/dash
+      parent_command_line: /bin/sh
+      parent_user:         ubuntu
+    expectation:
+      expected: alert
+      summary: "the same user runs 7 more discovery commands under /bin/sh"
       mitre:
         tactics: [execution]
         techniques: [T1059.004]
