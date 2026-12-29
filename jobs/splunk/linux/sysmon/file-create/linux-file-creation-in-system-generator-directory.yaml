@@ -1,0 +1,23 @@
+type: job
+name: Linux File Creation In System Generator Directory
+detection:
+  source: escu
+  name: "ESCU - Linux File Creation In System Generator Directory - Rule"
+  id: 06c23568-e05b-4fff-95cd-8b0303b6d032
+description: |
+  Validates detection of a file created or modified under a
+  lib/systemd/system-generators directory. Sysmon for Linux EID 11 (File
+  Create) records bash creating
+  /usr/lib/systemd/system-generators/makecon.
+mitre:
+  tactics: [persistence, privilege-escalation]
+  techniques: [T1037.005, T1547]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/file-create/bash-writes-systemd-generator
+    expectation:
+      expected: alert
+      summary: "bash creates /usr/lib/systemd/system-generators/makecon"
+      mitre:
+        tactics: [persistence, privilege-escalation]
+        techniques: [T1547]
