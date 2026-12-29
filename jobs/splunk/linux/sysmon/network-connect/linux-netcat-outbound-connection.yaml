@@ -1,0 +1,22 @@
+type: job
+name: Linux Netcat Outbound Connection
+detection:
+  source: escu
+  name: "ESCU - Linux Netcat Outbound Connection - Rule"
+  id: 50a9de97-d58d-4844-8daf-928d2faceead
+description: |
+  Validates detection of an outbound connection made by nc, ncat or
+  netcat. Sysmon for Linux EID 3 (Network Connect) records ncat as root
+  connecting to 10.0.76.44 on TCP port 4444.
+mitre:
+  tactics: [execution]
+  techniques: [T1059.004]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/network-connect/ncat-outbound-tcp-connection
+    expectation:
+      expected: alert
+      summary: "ncat as root connects out to 10.0.76.44 on TCP 4444"
+      mitre:
+        tactics: [command-and-control]
+        techniques: [T1095]
