@@ -1,0 +1,503 @@
+type: scenario
+description: |
+  A user runs a series of network configuration commands, as attackers do
+  to map a host's interfaces, routes and connections. Sysmon for Linux
+  EID 1 (Process Create) records six processes under the same user within
+  a second: arp -a, ifconfig, ip addr, netstat -ant, ss and route. Each
+  carries a parent process ID but no other parent details.
+tags: [eid1]
+mitre:
+  tactics: [discovery]
+  techniques: [T1016]
+
+state:
+  # A min=max gen.int turns the interpolated string into the integer EventRecordID needs.
+  computer:              gen.hostname(class=linux)
+  host_guid_prefix:      gen.hex(len=8, case=lower)
+  sysmon_pid:            gen.int(min=700, max=9999)
+  record_id_prefix:      gen.int(min=50, max=99999)
+  terminal_session_id:   gen.int(min=1, max=999)
+  guid_1_b:              gen.hex(len=4, case=lower)
+  guid_1_c:              gen.hex(len=4, case=lower)
+  guid_1_d:              gen.hex(len=4, case=lower)
+  guid_1_e:              gen.hex(len=8, case=lower)
+  guid_1:                "{${ref.host_guid_prefix}-${ref.guid_1_b}-${ref.guid_1_c}-${ref.guid_1_d}-${ref.guid_1_e}0000}"
+  pid_1:                 gen.int(min=10000, max=16665)
+  guid_2_b:              gen.hex(len=4, case=lower)
+  guid_2_c:              gen.hex(len=4, case=lower)
+  guid_2_d:              gen.hex(len=4, case=lower)
+  guid_2_e:              gen.hex(len=8, case=lower)
+  guid_2:                "{${ref.host_guid_prefix}-${ref.guid_2_b}-${ref.guid_2_c}-${ref.guid_2_d}-${ref.guid_2_e}0000}"
+  pid_2:                 gen.int(min=16666, max=23331)
+  guid_3_b:              gen.hex(len=4, case=lower)
+  guid_3_c:              gen.hex(len=4, case=lower)
+  guid_3_d:              gen.hex(len=4, case=lower)
+  guid_3_e:              gen.hex(len=8, case=lower)
+  guid_3:                "{${ref.host_guid_prefix}-${ref.guid_3_b}-${ref.guid_3_c}-${ref.guid_3_d}-${ref.guid_3_e}0000}"
+  pid_3:                 gen.int(min=23332, max=29997)
+  guid_4_b:              gen.hex(len=4, case=lower)
+  guid_4_c:              gen.hex(len=4, case=lower)
+  guid_4_d:              gen.hex(len=4, case=lower)
+  guid_4_e:              gen.hex(len=8, case=lower)
+  guid_4:                "{${ref.host_guid_prefix}-${ref.guid_4_b}-${ref.guid_4_c}-${ref.guid_4_d}-${ref.guid_4_e}0000}"
+  pid_4:                 gen.int(min=29998, max=36663)
+  guid_5_b:              gen.hex(len=4, case=lower)
+  guid_5_c:              gen.hex(len=4, case=lower)
+  guid_5_d:              gen.hex(len=4, case=lower)
+  guid_5_e:              gen.hex(len=8, case=lower)
+  guid_5:                "{${ref.host_guid_prefix}-${ref.guid_5_b}-${ref.guid_5_c}-${ref.guid_5_d}-${ref.guid_5_e}0000}"
+  pid_5:                 gen.int(min=36664, max=43329)
+  guid_6_b:              gen.hex(len=4, case=lower)
+  guid_6_c:              gen.hex(len=4, case=lower)
+  guid_6_d:              gen.hex(len=4, case=lower)
+  guid_6_e:              gen.hex(len=8, case=lower)
+  guid_6:                "{${ref.host_guid_prefix}-${ref.guid_6_b}-${ref.guid_6_c}-${ref.guid_6_d}-${ref.guid_6_e}0000}"
+  pid_6:                 gen.int(min=43330, max=49995)
+  logon_guid_1:          "{${ref.host_guid_prefix}-1691-620a-e803-000000000000}"
+  event_record_id_1_str: "${ref.record_id_prefix}000"
+  event_record_id_1:     gen.int(min=ref.event_record_id_1_str, max=ref.event_record_id_1_str)
+  parent_process_id_1:   gen.int(min=50000, max=59999)
+  event_record_id_2_str: "${ref.record_id_prefix}001"
+  event_record_id_2:     gen.int(min=ref.event_record_id_2_str, max=ref.event_record_id_2_str)
+  event_record_id_3_str: "${ref.record_id_prefix}002"
+  event_record_id_3:     gen.int(min=ref.event_record_id_3_str, max=ref.event_record_id_3_str)
+  event_record_id_4_str: "${ref.record_id_prefix}003"
+  event_record_id_4:     gen.int(min=ref.event_record_id_4_str, max=ref.event_record_id_4_str)
+  event_record_id_5_str: "${ref.record_id_prefix}004"
+  event_record_id_5:     gen.int(min=ref.event_record_id_5_str, max=ref.event_record_id_5_str)
+  event_record_id_6_str: "${ref.record_id_prefix}005"
+  event_record_id_6:     gen.int(min=ref.event_record_id_6_str, max=ref.event_record_id_6_str)
+
+steps:
+  - emit:
+      event_type: linux.sysmon@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Linux-Sysmon
+            "@Guid": "{ff032593-a8d3-4f13-b0d6-01fc615a0f97}"
+          EventID: 1
+          Version: 5
+          Level: 4
+          Task: 1
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format="2006-01-02T15:04:05.000000000Z")
+          EventRecordID: ref.event_record_id_1
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_pid
+          Channel: Linux-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserId": "0"
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.guid_1
+            - "@Name": ProcessId
+              "#text": ref.pid_1
+            - "@Name": Image
+              "#text": "/usr/sbin/arp"
+            - "@Name": FileVersion
+              "#text": "-"
+            - "@Name": Description
+              "#text": "-"
+            - "@Name": Product
+              "#text": "-"
+            - "@Name": Company
+              "#text": "-"
+            - "@Name": OriginalFileName
+              "#text": "-"
+            - "@Name": CommandLine
+              "#text": "arp -a"
+            - "@Name": CurrentDirectory
+              "#text": "/home/ubuntu"
+            - "@Name": User
+              "#text": "ubuntu"
+            - "@Name": LogonGuid
+              "#text": ref.logon_guid_1
+            - "@Name": LogonId
+              "#text": "1000"
+            - "@Name": TerminalSessionId
+              "#text": ref.terminal_session_id
+            - "@Name": IntegrityLevel
+              "#text": "no level"
+            - "@Name": Hashes
+              "#text": "-"
+            - "@Name": ParentProcessGuid
+              "#text": "{00000000-0000-0000-0000-000000000000}"
+            - "@Name": ParentProcessId
+              "#text": ref.parent_process_id_1
+            - "@Name": ParentImage
+              "#text": "-"
+            - "@Name": ParentCommandLine
+              "#text": "-"
+            - "@Name": ParentUser
+              "#text": "-"
+  - emit:
+      event_type: linux.sysmon@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Linux-Sysmon
+            "@Guid": "{ff032593-a8d3-4f13-b0d6-01fc615a0f97}"
+          EventID: 1
+          Version: 5
+          Level: 4
+          Task: 1
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format="2006-01-02T15:04:05.000000000Z")
+          EventRecordID: ref.event_record_id_2
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_pid
+          Channel: Linux-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserId": "0"
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.guid_2
+            - "@Name": ProcessId
+              "#text": ref.pid_2
+            - "@Name": Image
+              "#text": "/sbin/ifconfig"
+            - "@Name": FileVersion
+              "#text": "-"
+            - "@Name": Description
+              "#text": "-"
+            - "@Name": Product
+              "#text": "-"
+            - "@Name": Company
+              "#text": "-"
+            - "@Name": OriginalFileName
+              "#text": "-"
+            - "@Name": CommandLine
+              "#text": "ifconfig"
+            - "@Name": CurrentDirectory
+              "#text": "/home/ubuntu"
+            - "@Name": User
+              "#text": "ubuntu"
+            - "@Name": LogonGuid
+              "#text": ref.logon_guid_1
+            - "@Name": LogonId
+              "#text": "1000"
+            - "@Name": TerminalSessionId
+              "#text": ref.terminal_session_id
+            - "@Name": IntegrityLevel
+              "#text": "no level"
+            - "@Name": Hashes
+              "#text": "-"
+            - "@Name": ParentProcessGuid
+              "#text": "{00000000-0000-0000-0000-000000000000}"
+            - "@Name": ParentProcessId
+              "#text": ref.parent_process_id_1
+            - "@Name": ParentImage
+              "#text": "-"
+            - "@Name": ParentCommandLine
+              "#text": "-"
+            - "@Name": ParentUser
+              "#text": "-"
+  - emit:
+      event_type: linux.sysmon@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Linux-Sysmon
+            "@Guid": "{ff032593-a8d3-4f13-b0d6-01fc615a0f97}"
+          EventID: 1
+          Version: 5
+          Level: 4
+          Task: 1
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format="2006-01-02T15:04:05.000000000Z")
+          EventRecordID: ref.event_record_id_3
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_pid
+          Channel: Linux-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserId": "0"
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.guid_3
+            - "@Name": ProcessId
+              "#text": ref.pid_3
+            - "@Name": Image
+              "#text": "/bin/ip"
+            - "@Name": FileVersion
+              "#text": "-"
+            - "@Name": Description
+              "#text": "-"
+            - "@Name": Product
+              "#text": "-"
+            - "@Name": Company
+              "#text": "-"
+            - "@Name": OriginalFileName
+              "#text": "-"
+            - "@Name": CommandLine
+              "#text": "ip addr"
+            - "@Name": CurrentDirectory
+              "#text": "/home/ubuntu"
+            - "@Name": User
+              "#text": "ubuntu"
+            - "@Name": LogonGuid
+              "#text": ref.logon_guid_1
+            - "@Name": LogonId
+              "#text": "1000"
+            - "@Name": TerminalSessionId
+              "#text": ref.terminal_session_id
+            - "@Name": IntegrityLevel
+              "#text": "no level"
+            - "@Name": Hashes
+              "#text": "-"
+            - "@Name": ParentProcessGuid
+              "#text": "{00000000-0000-0000-0000-000000000000}"
+            - "@Name": ParentProcessId
+              "#text": ref.parent_process_id_1
+            - "@Name": ParentImage
+              "#text": "-"
+            - "@Name": ParentCommandLine
+              "#text": "-"
+            - "@Name": ParentUser
+              "#text": "-"
+  - emit:
+      event_type: linux.sysmon@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Linux-Sysmon
+            "@Guid": "{ff032593-a8d3-4f13-b0d6-01fc615a0f97}"
+          EventID: 1
+          Version: 5
+          Level: 4
+          Task: 1
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format="2006-01-02T15:04:05.000000000Z")
+          EventRecordID: ref.event_record_id_4
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_pid
+          Channel: Linux-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserId": "0"
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.guid_4
+            - "@Name": ProcessId
+              "#text": ref.pid_4
+            - "@Name": Image
+              "#text": "/bin/netstat"
+            - "@Name": FileVersion
+              "#text": "-"
+            - "@Name": Description
+              "#text": "-"
+            - "@Name": Product
+              "#text": "-"
+            - "@Name": Company
+              "#text": "-"
+            - "@Name": OriginalFileName
+              "#text": "-"
+            - "@Name": CommandLine
+              "#text": "netstat -ant"
+            - "@Name": CurrentDirectory
+              "#text": "/home/ubuntu"
+            - "@Name": User
+              "#text": "ubuntu"
+            - "@Name": LogonGuid
+              "#text": ref.logon_guid_1
+            - "@Name": LogonId
+              "#text": "1000"
+            - "@Name": TerminalSessionId
+              "#text": ref.terminal_session_id
+            - "@Name": IntegrityLevel
+              "#text": "no level"
+            - "@Name": Hashes
+              "#text": "-"
+            - "@Name": ParentProcessGuid
+              "#text": "{00000000-0000-0000-0000-000000000000}"
+            - "@Name": ParentProcessId
+              "#text": ref.parent_process_id_1
+            - "@Name": ParentImage
+              "#text": "-"
+            - "@Name": ParentCommandLine
+              "#text": "-"
+            - "@Name": ParentUser
+              "#text": "-"
+  - emit:
+      event_type: linux.sysmon@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Linux-Sysmon
+            "@Guid": "{ff032593-a8d3-4f13-b0d6-01fc615a0f97}"
+          EventID: 1
+          Version: 5
+          Level: 4
+          Task: 1
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format="2006-01-02T15:04:05.000000000Z")
+          EventRecordID: ref.event_record_id_5
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_pid
+          Channel: Linux-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserId": "0"
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.guid_5
+            - "@Name": ProcessId
+              "#text": ref.pid_5
+            - "@Name": Image
+              "#text": "/bin/ss"
+            - "@Name": FileVersion
+              "#text": "-"
+            - "@Name": Description
+              "#text": "-"
+            - "@Name": Product
+              "#text": "-"
+            - "@Name": Company
+              "#text": "-"
+            - "@Name": OriginalFileName
+              "#text": "-"
+            - "@Name": CommandLine
+              "#text": "ss"
+            - "@Name": CurrentDirectory
+              "#text": "/home/ubuntu"
+            - "@Name": User
+              "#text": "ubuntu"
+            - "@Name": LogonGuid
+              "#text": ref.logon_guid_1
+            - "@Name": LogonId
+              "#text": "1000"
+            - "@Name": TerminalSessionId
+              "#text": ref.terminal_session_id
+            - "@Name": IntegrityLevel
+              "#text": "no level"
+            - "@Name": Hashes
+              "#text": "-"
+            - "@Name": ParentProcessGuid
+              "#text": "{00000000-0000-0000-0000-000000000000}"
+            - "@Name": ParentProcessId
+              "#text": ref.parent_process_id_1
+            - "@Name": ParentImage
+              "#text": "-"
+            - "@Name": ParentCommandLine
+              "#text": "-"
+            - "@Name": ParentUser
+              "#text": "-"
+  - emit:
+      event_type: linux.sysmon@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Linux-Sysmon
+            "@Guid": "{ff032593-a8d3-4f13-b0d6-01fc615a0f97}"
+          EventID: 1
+          Version: 5
+          Level: 4
+          Task: 1
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format="2006-01-02T15:04:05.000000000Z")
+          EventRecordID: ref.event_record_id_6
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_pid
+          Channel: Linux-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserId": "0"
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.guid_6
+            - "@Name": ProcessId
+              "#text": ref.pid_6
+            - "@Name": Image
+              "#text": "/sbin/route"
+            - "@Name": FileVersion
+              "#text": "-"
+            - "@Name": Description
+              "#text": "-"
+            - "@Name": Product
+              "#text": "-"
+            - "@Name": Company
+              "#text": "-"
+            - "@Name": OriginalFileName
+              "#text": "-"
+            - "@Name": CommandLine
+              "#text": "route"
+            - "@Name": CurrentDirectory
+              "#text": "/home/ubuntu"
+            - "@Name": User
+              "#text": "ubuntu"
+            - "@Name": LogonGuid
+              "#text": ref.logon_guid_1
+            - "@Name": LogonId
+              "#text": "1000"
+            - "@Name": TerminalSessionId
+              "#text": ref.terminal_session_id
+            - "@Name": IntegrityLevel
+              "#text": "no level"
+            - "@Name": Hashes
+              "#text": "-"
+            - "@Name": ParentProcessGuid
+              "#text": "{00000000-0000-0000-0000-000000000000}"
+            - "@Name": ParentProcessId
+              "#text": ref.parent_process_id_1
+            - "@Name": ParentImage
+              "#text": "-"
+            - "@Name": ParentCommandLine
+              "#text": "-"
+            - "@Name": ParentUser
+              "#text": "-"
