@@ -114,9 +114,11 @@ workloads:
       event_record_id:     gen.int(min=ref.record_id, max=ref.record_id)
       parent_pid:          "${ref.parent_pid_base}${ref.cmd.seq}"
       parent_process_id:   gen.int(min=ref.parent_pid, max=ref.parent_pid)
+    # The rule fires once on all 47 commands, so only this workload carries
+    # the expectation; the shell-parent workload below adds the other 7.
     expectation:
       expected: alert
-      summary: "one user runs 40 distinct discovery commands with no parent details"
+      summary: "one user runs 47 distinct discovery commands with uname, id, crontab, cat and find"
       mitre:
         tactics: [execution]
         techniques: [T1059.004]
@@ -130,8 +132,6 @@ workloads:
       host_guid_prefix:    ref.host_guid_prefix
       sysmon_pid:          ref.sysmon_pid
       terminal_session_id: ref.terminal_session_id
-      # One pool draw per iteration, so the command, its directory and its
-      # sequence number stay on one row.
       cmd:                 pool.shell-parent-commands
       image:               ref.cmd.image
       command_line:        ref.cmd.command_line
@@ -139,18 +139,9 @@ workloads:
       pid:                 "${ref.pid_base}${ref.cmd.seq}"
       process_id:          gen.int(min=ref.pid, max=ref.pid)
       record_id:           "${ref.record_base}${ref.cmd.seq}"
-      # Interpolation yields a string; min=max turns it into the integer EventRecordID needs.
       event_record_id:     gen.int(min=ref.record_id, max=ref.record_id)
       parent_process_guid: ref.shell_guid
       parent_process_id:   ref.shell_pid
       parent_image:        /bin/dash
       parent_command_line: /bin/sh
       parent_user:         ubuntu
-    expectation:
-      expected: alert
-      summary: "the same user runs 7 more discovery commands under /bin/sh"
-      mitre:
-        tactics: [execution]
-        techniques: [T1059.004]
-      correlation:
-        dest: "${ref.host_base}-${ref.host_suffix}"
