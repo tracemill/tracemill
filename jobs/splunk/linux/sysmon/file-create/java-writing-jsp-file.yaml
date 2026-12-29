@@ -1,0 +1,31 @@
+type: job
+name: Java Writing JSP File
+detection:
+  source: escu
+  name: "ESCU - Java Writing JSP File - Rule"
+  id: eb65619c-4f8d-4383-a975-d352765d344b
+description: |
+  Validates detection of a Java process creating a .jsp file, joined on
+  the process GUID. Sysmon for Linux EID 1 (Process Create) records the
+  Tomcat java process, and EID 11 (File Create) records it writing
+  shell.jsp under webapps.
+mitre:
+  tactics: [initial-access, persistence]
+  techniques: [T1190, T1133]
+
+state:
+  host_base:   gen.hostname(class=linux)
+  host_suffix: gen.hex(len=6, case=lower)
+
+workloads:
+  - scenario: scenarios/linux/sysmon/file-create/tomcat-java-writes-jsp
+    bindings:
+      computer: "${ref.host_base}-${ref.host_suffix}"
+    expectation:
+      expected: alert
+      summary: "the Tomcat java process starts and then creates shell.jsp under webapps"
+      mitre:
+        tactics: [initial-access]
+        techniques: [T1190]
+      correlation:
+        dest: "${ref.host_base}-${ref.host_suffix}"
