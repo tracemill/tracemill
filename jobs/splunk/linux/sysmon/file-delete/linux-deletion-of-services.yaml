@@ -1,0 +1,22 @@
+type: job
+name: Linux Deletion Of Services
+detection:
+  source: escu
+  name: "ESCU - Linux Deletion Of Services - Rule"
+  id: b509bbd3-0331-4aaa-8e4a-d2affe100af6
+description: |
+  Validates detection of a .service file deleted under a systemd
+  directory. Sysmon for Linux EID 23 (File Delete) records a root process
+  deleting /etc/systemd/system/getty.target.wants/getty@tty1.service.
+mitre:
+  tactics: [defense-evasion, impact]
+  techniques: [T1070.004, T1485]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/file-delete/wiper-deletes-systemd-service
+    expectation:
+      expected: alert
+      summary: "a root qemu-mips-static process deletes the getty@tty1.service entry under getty.target.wants"
+      mitre:
+        tactics: [impact]
+        techniques: [T1485]

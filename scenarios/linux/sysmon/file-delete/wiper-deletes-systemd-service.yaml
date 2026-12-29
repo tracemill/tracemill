@@ -1,0 +1,73 @@
+type: scenario
+description: |
+  A root process deletes a systemd service entry, as the AcidRain wiper
+  does when it erases a device's files. Sysmon for Linux EID 23 (File
+  Delete) records /usr/bin/qemu-mips-static, the emulator running the MIPS
+  wiper binary, deleting a .service entry under /etc/systemd, for example
+  the getty@tty1.service entry under
+  /etc/systemd/system/getty.target.wants.
+tags: [eid23]
+mitre:
+  tactics: [impact]
+  techniques: [T1485]
+
+state:
+  computer:          gen.hostname(class=linux)
+  host_guid_prefix:  gen.hex(len=8, case=lower)
+  sysmon_pid:        gen.int(min=700, max=9999)
+  target_file:       "/etc/systemd/system/getty.target.wants/getty@tty1.service"
+  guid_1_b:          gen.hex(len=4, case=lower)
+  guid_1_c:          gen.hex(len=4, case=lower)
+  guid_1_d:          gen.hex(len=4, case=lower)
+  guid_1_e:          gen.hex(len=8, case=lower)
+  guid_1:            "{${ref.host_guid_prefix}-${ref.guid_1_b}-${ref.guid_1_c}-${ref.guid_1_d}-${ref.guid_1_e}0000}"
+  pid_1:             gen.int(min=10000, max=49999)
+  event_record_id_1: gen.int(min=5000, max=99999999)
+
+steps:
+  - emit:
+      event_type: linux.sysmon@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Linux-Sysmon
+            "@Guid": "{ff032593-a8d3-4f13-b0d6-01fc615a0f97}"
+          EventID: 23
+          Version: 5
+          Level: 4
+          Task: 23
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format="2006-01-02T15:04:05.000000000Z")
+          EventRecordID: ref.event_record_id_1
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_pid
+          Channel: Linux-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserId": "0"
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": gen.timestamp(format=sysmon)
+            - "@Name": ProcessGuid
+              "#text": ref.guid_1
+            - "@Name": ProcessId
+              "#text": ref.pid_1
+            - "@Name": User
+              "#text": "root"
+            - "@Name": Image
+              "#text": "/usr/bin/qemu-mips-static"
+            - "@Name": TargetFilename
+              "#text": "${ref.target_file}"
+            - "@Name": Hashes
+              "#text": "-"
+            - "@Name": IsExecutable
+              "#text": "-"
+            - "@Name": Archived
+              "#text": "-"
