@@ -1,0 +1,22 @@
+type: job
+name: Linux Sudoers Tmp File Creation
+detection:
+  source: escu
+  name: "ESCU - Linux Sudoers Tmp File Creation - Rule"
+  id: be254a5c-63e7-11ec-89da-acde48001122
+description: |
+  Validates detection of a file event on a sudoers.tmp path, the
+  temporary copy visudo edits. Sysmon for Linux EID 23 (File Delete)
+  records nano deleting /etc/.sudoers.tmp.swp as root.
+mitre:
+  tactics: [privilege-escalation, defense-evasion]
+  techniques: [T1548.003]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/file-delete/nano-sudoers-tmp-swap-file
+    expectation:
+      expected: alert
+      summary: "nano deletes /etc/.sudoers.tmp.swp as root"
+      mitre:
+        tactics: [privilege-escalation, defense-evasion]
+        techniques: [T1548.003]
