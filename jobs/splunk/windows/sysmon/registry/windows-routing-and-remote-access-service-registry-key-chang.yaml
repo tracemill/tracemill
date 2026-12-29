@@ -9,8 +9,8 @@ description: |
   router manager configuration. Sysmon EID 13 (RegistryEvent value set)
   records reg.exe writing a value under the RemoteAccess RouterManagers Ip
   key naming a DLL in a user's Downloads folder. The service reads its
-  router manager configuration from this key, so a path written there is
-  consumed by a service process rather than by the user who wrote it.
+  router manager configuration from this key, so a DLL named there is
+  meant to be loaded by the service rather than by the user who wrote it.
 
 mitre:
   tactics: [defense-evasion]
@@ -27,6 +27,8 @@ state:
 workloads:
   - scenario: scenarios/windows/sysmon/registry/rras-router-manager-dll-set
     bindings:
+      domain_short:     ref.domain_short
+      domain_tld:       ref.domain_tld
       computer:         ref.computer
       event_record_id:  ref.rras_record_id
     expectation:

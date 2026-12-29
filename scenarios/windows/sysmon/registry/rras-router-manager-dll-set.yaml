@@ -4,9 +4,8 @@ description: |
   EID 13 (RegistryEvent value-set) records reg.exe writing a value under
   System\CurrentControlSet\Services\RemoteAccess\RouterManagers\Ip that
   names a DLL in a user's Downloads folder. The service reads its router
-  manager configuration from this key and loads the libraries it names, so
-  a path placed here is read by a service process rather than by the user
-  who wrote it.
+  manager configuration from this key, so a DLL named here is meant to be
+  loaded by the service rather than by the user who wrote it.
 tags: [eid13]
 mitre:
   tactics: [defense-evasion]
