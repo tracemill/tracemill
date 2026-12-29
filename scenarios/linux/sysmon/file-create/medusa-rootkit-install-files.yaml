@@ -1,0 +1,355 @@
+type: scenario
+description: |
+  The Medusa rootkit installs its files under /usr/lib. Sysmon for Linux
+  EID 11 (File Create) records seven files created within a few
+  milliseconds: cp creating /usr/lib/libseconf/.backup_ld.so and
+  /usr/lib/libdsx.so, and the rootkit's rkload loader, run from the
+  user's Medusa/bin directory, creating .boot.sh, .logpam, sshpass.txt,
+  sshpass2.txt and .ports under /usr/lib/libseconf. Each event records
+  the user as -.
+tags: [eid11]
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1014]
+
+state:
+  # A min=max gen.int turns the interpolated string into the integer EventRecordID needs.
+  computer:              gen.hostname(class=linux)
+  host_guid_prefix:      gen.hex(len=8, case=lower)
+  sysmon_pid:            gen.int(min=700, max=9999)
+  record_id_prefix:      gen.int(min=50, max=99999)
+  guid_1_b:              gen.hex(len=4, case=lower)
+  guid_1_c:              gen.hex(len=4, case=lower)
+  guid_1_d:              gen.hex(len=4, case=lower)
+  guid_1_e:              gen.hex(len=8, case=lower)
+  guid_1:                "{${ref.host_guid_prefix}-${ref.guid_1_b}-${ref.guid_1_c}-${ref.guid_1_d}-${ref.guid_1_e}0000}"
+  pid_1:                 gen.int(min=10000, max=23332)
+  guid_2_b:              gen.hex(len=4, case=lower)
+  guid_2_c:              gen.hex(len=4, case=lower)
+  guid_2_d:              gen.hex(len=4, case=lower)
+  guid_2_e:              gen.hex(len=8, case=lower)
+  guid_2:                "{${ref.host_guid_prefix}-${ref.guid_2_b}-${ref.guid_2_c}-${ref.guid_2_d}-${ref.guid_2_e}0000}"
+  pid_2:                 gen.int(min=23333, max=36665)
+  guid_3_b:              gen.hex(len=4, case=lower)
+  guid_3_c:              gen.hex(len=4, case=lower)
+  guid_3_d:              gen.hex(len=4, case=lower)
+  guid_3_e:              gen.hex(len=8, case=lower)
+  guid_3:                "{${ref.host_guid_prefix}-${ref.guid_3_b}-${ref.guid_3_c}-${ref.guid_3_d}-${ref.guid_3_e}0000}"
+  pid_3:                 gen.int(min=36666, max=49998)
+  event_record_id_1_str: "${ref.record_id_prefix}000"
+  event_record_id_1:     gen.int(min=ref.event_record_id_1_str, max=ref.event_record_id_1_str)
+  utc_time_1:            gen.timestamp(format=sysmon)
+  event_record_id_2_str: "${ref.record_id_prefix}001"
+  event_record_id_2:     gen.int(min=ref.event_record_id_2_str, max=ref.event_record_id_2_str)
+  utc_time_2:            gen.timestamp(format=sysmon)
+  event_record_id_3_str: "${ref.record_id_prefix}002"
+  event_record_id_3:     gen.int(min=ref.event_record_id_3_str, max=ref.event_record_id_3_str)
+  utc_time_3:            gen.timestamp(format=sysmon)
+  event_record_id_4_str: "${ref.record_id_prefix}003"
+  event_record_id_4:     gen.int(min=ref.event_record_id_4_str, max=ref.event_record_id_4_str)
+  utc_time_4:            gen.timestamp(format=sysmon)
+  event_record_id_5_str: "${ref.record_id_prefix}004"
+  event_record_id_5:     gen.int(min=ref.event_record_id_5_str, max=ref.event_record_id_5_str)
+  utc_time_5:            gen.timestamp(format=sysmon)
+  event_record_id_6_str: "${ref.record_id_prefix}005"
+  event_record_id_6:     gen.int(min=ref.event_record_id_6_str, max=ref.event_record_id_6_str)
+  utc_time_6:            gen.timestamp(format=sysmon)
+  event_record_id_7_str: "${ref.record_id_prefix}006"
+  event_record_id_7:     gen.int(min=ref.event_record_id_7_str, max=ref.event_record_id_7_str)
+  utc_time_7:            gen.timestamp(format=sysmon)
+
+steps:
+  - emit:
+      event_type: linux.sysmon@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Linux-Sysmon
+            "@Guid": "{ff032593-a8d3-4f13-b0d6-01fc615a0f97}"
+          EventID: 11
+          Version: 2
+          Level: 4
+          Task: 11
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format="2006-01-02T15:04:05.000000000Z")
+          EventRecordID: ref.event_record_id_1
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_pid
+          Channel: Linux-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserId": "0"
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": ref.utc_time_1
+            - "@Name": ProcessGuid
+              "#text": ref.guid_1
+            - "@Name": ProcessId
+              "#text": ref.pid_1
+            - "@Name": Image
+              "#text": "/usr/bin/cp"
+            - "@Name": TargetFilename
+              "#text": "/usr/lib/libseconf/.backup_ld.so"
+            - "@Name": CreationUtcTime
+              "#text": ref.utc_time_1
+            - "@Name": User
+              "#text": "-"
+  - emit:
+      event_type: linux.sysmon@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Linux-Sysmon
+            "@Guid": "{ff032593-a8d3-4f13-b0d6-01fc615a0f97}"
+          EventID: 11
+          Version: 2
+          Level: 4
+          Task: 11
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format="2006-01-02T15:04:05.000000000Z")
+          EventRecordID: ref.event_record_id_2
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_pid
+          Channel: Linux-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserId": "0"
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": ref.utc_time_2
+            - "@Name": ProcessGuid
+              "#text": ref.guid_2
+            - "@Name": ProcessId
+              "#text": ref.pid_2
+            - "@Name": Image
+              "#text": "/home/ubuntu/Medusa/bin/rkload"
+            - "@Name": TargetFilename
+              "#text": "/usr/lib/libseconf/.boot.sh"
+            - "@Name": CreationUtcTime
+              "#text": ref.utc_time_2
+            - "@Name": User
+              "#text": "-"
+  - emit:
+      event_type: linux.sysmon@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Linux-Sysmon
+            "@Guid": "{ff032593-a8d3-4f13-b0d6-01fc615a0f97}"
+          EventID: 11
+          Version: 2
+          Level: 4
+          Task: 11
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format="2006-01-02T15:04:05.000000000Z")
+          EventRecordID: ref.event_record_id_3
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_pid
+          Channel: Linux-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserId": "0"
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": ref.utc_time_3
+            - "@Name": ProcessGuid
+              "#text": ref.guid_2
+            - "@Name": ProcessId
+              "#text": ref.pid_2
+            - "@Name": Image
+              "#text": "/home/ubuntu/Medusa/bin/rkload"
+            - "@Name": TargetFilename
+              "#text": "/usr/lib/libseconf/.logpam"
+            - "@Name": CreationUtcTime
+              "#text": ref.utc_time_3
+            - "@Name": User
+              "#text": "-"
+  - emit:
+      event_type: linux.sysmon@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Linux-Sysmon
+            "@Guid": "{ff032593-a8d3-4f13-b0d6-01fc615a0f97}"
+          EventID: 11
+          Version: 2
+          Level: 4
+          Task: 11
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format="2006-01-02T15:04:05.000000000Z")
+          EventRecordID: ref.event_record_id_4
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_pid
+          Channel: Linux-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserId": "0"
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": ref.utc_time_4
+            - "@Name": ProcessGuid
+              "#text": ref.guid_2
+            - "@Name": ProcessId
+              "#text": ref.pid_2
+            - "@Name": Image
+              "#text": "/home/ubuntu/Medusa/bin/rkload"
+            - "@Name": TargetFilename
+              "#text": "/usr/lib/libseconf/sshpass.txt"
+            - "@Name": CreationUtcTime
+              "#text": ref.utc_time_4
+            - "@Name": User
+              "#text": "-"
+  - emit:
+      event_type: linux.sysmon@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Linux-Sysmon
+            "@Guid": "{ff032593-a8d3-4f13-b0d6-01fc615a0f97}"
+          EventID: 11
+          Version: 2
+          Level: 4
+          Task: 11
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format="2006-01-02T15:04:05.000000000Z")
+          EventRecordID: ref.event_record_id_5
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_pid
+          Channel: Linux-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserId": "0"
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": ref.utc_time_5
+            - "@Name": ProcessGuid
+              "#text": ref.guid_2
+            - "@Name": ProcessId
+              "#text": ref.pid_2
+            - "@Name": Image
+              "#text": "/home/ubuntu/Medusa/bin/rkload"
+            - "@Name": TargetFilename
+              "#text": "/usr/lib/libseconf/sshpass2.txt"
+            - "@Name": CreationUtcTime
+              "#text": ref.utc_time_5
+            - "@Name": User
+              "#text": "-"
+  - emit:
+      event_type: linux.sysmon@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Linux-Sysmon
+            "@Guid": "{ff032593-a8d3-4f13-b0d6-01fc615a0f97}"
+          EventID: 11
+          Version: 2
+          Level: 4
+          Task: 11
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format="2006-01-02T15:04:05.000000000Z")
+          EventRecordID: ref.event_record_id_6
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_pid
+          Channel: Linux-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserId": "0"
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": ref.utc_time_6
+            - "@Name": ProcessGuid
+              "#text": ref.guid_2
+            - "@Name": ProcessId
+              "#text": ref.pid_2
+            - "@Name": Image
+              "#text": "/home/ubuntu/Medusa/bin/rkload"
+            - "@Name": TargetFilename
+              "#text": "/usr/lib/libseconf/.ports"
+            - "@Name": CreationUtcTime
+              "#text": ref.utc_time_6
+            - "@Name": User
+              "#text": "-"
+  - emit:
+      event_type: linux.sysmon@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Linux-Sysmon
+            "@Guid": "{ff032593-a8d3-4f13-b0d6-01fc615a0f97}"
+          EventID: 11
+          Version: 2
+          Level: 4
+          Task: 11
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format="2006-01-02T15:04:05.000000000Z")
+          EventRecordID: ref.event_record_id_7
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_pid
+          Channel: Linux-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserId": "0"
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": ref.utc_time_7
+            - "@Name": ProcessGuid
+              "#text": ref.guid_3
+            - "@Name": ProcessId
+              "#text": ref.pid_3
+            - "@Name": Image
+              "#text": "/usr/bin/cp"
+            - "@Name": TargetFilename
+              "#text": "/usr/lib/libdsx.so"
+            - "@Name": CreationUtcTime
+              "#text": ref.utc_time_7
+            - "@Name": User
+              "#text": "-"
