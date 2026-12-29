@@ -61,7 +61,7 @@ declare_version() { echo "min_engine_version: $2" >> "$1"; }
 }
 
 @test "fails on a missing or malformed min_cli_version" {
-  for version in latest '0.12.0\\n' ''; do
+  for version in latest '0.12.0\n' ''; do
     set_min "$version"
     run "$script"
     [ "$status" -eq 1 ]
@@ -120,9 +120,11 @@ declare_version() { echo "min_engine_version: $2" >> "$1"; }
   printf 'type: job\nmin_engine_version: 0.13.0\n---\n' > jobs/example/a.yaml
   printf 'type: pool\nmin_engine_version: 0.14.0\n' | iconv -f UTF-8 -t UTF-16 > pools/utf16.yaml
   printf 'type: pool\n---\nmin_engine_version: 9.9.9\n' > pools/second-document.yaml
+  printf 'type: pool\nmin_engine_version: 0.16.0\n' > pools/short-extension.yml
   run "$script"
   [ "$status" -eq 1 ]
   [[ "$output" == *"0.13.0 is above"* ]]
+  [[ "$output" == *"0.16.0 is above"* ]]
   [[ "$output" == *"0.14.0 is above"* ]]
   [[ "$output" != *"9.9.9"* ]]
 }
