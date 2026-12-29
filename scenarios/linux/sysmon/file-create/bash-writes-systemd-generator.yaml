@@ -1,0 +1,65 @@
+type: scenario
+description: |
+  A shell writes a file into the systemd system-generators directory,
+  whose executables systemd runs early at boot. Sysmon for Linux EID 11 (File
+  Create) records /usr/bin/bash creating a file under
+  /usr/lib/systemd/system-generators, for example
+  /usr/lib/systemd/system-generators/makecon. The event records an
+  all-zero process GUID and the user as -.
+tags: [eid11]
+mitre:
+  tactics: [persistence, privilege-escalation]
+  techniques: [T1547]
+
+state:
+  computer:          gen.hostname(class=linux)
+  host_guid_prefix:  gen.hex(len=8, case=lower)
+  sysmon_pid:        gen.int(min=700, max=9999)
+  target_file:       "/usr/lib/systemd/system-generators/makecon"
+  event_record_id_1: gen.int(min=5000, max=99999999)
+  zero_guid_pid_1:   gen.int(min=10000, max=49999)
+  utc_time_1:        gen.timestamp(format=sysmon)
+
+steps:
+  - emit:
+      event_type: linux.sysmon@v1
+      fields:
+        System:
+          Provider:
+            "@Name": Linux-Sysmon
+            "@Guid": "{ff032593-a8d3-4f13-b0d6-01fc615a0f97}"
+          EventID: 11
+          Version: 2
+          Level: 4
+          Task: 11
+          Opcode: 0
+          Keywords: "0x8000000000000000"
+          TimeCreated:
+            "@SystemTime": gen.timestamp(format="2006-01-02T15:04:05.000000000Z")
+          EventRecordID: ref.event_record_id_1
+          Correlation: {}
+          Execution:
+            "@ProcessID": ref.sysmon_pid
+            "@ThreadID": ref.sysmon_pid
+          Channel: Linux-Sysmon/Operational
+          Computer: ref.computer
+          Security:
+            "@UserId": "0"
+        EventData:
+          Data:
+            - "@Name": RuleName
+              "#text": "-"
+            - "@Name": UtcTime
+              "#text": ref.utc_time_1
+            - "@Name": ProcessGuid
+              "#text": "{00000000-0000-0000-0000-000000000000}"
+            - "@Name": ProcessId
+              "#text": ref.zero_guid_pid_1
+            - "@Name": Image
+              "#text": "/usr/bin/bash"
+            - "@Name": TargetFilename
+              "#text": "${ref.target_file}"
+            - "@Name": CreationUtcTime
+              "#text": ref.utc_time_1
+            - "@Name": User
+              "#text": "-"
