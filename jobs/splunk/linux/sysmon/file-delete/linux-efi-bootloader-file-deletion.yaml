@@ -1,0 +1,22 @@
+type: job
+name: Linux EFI Bootloader File Deletion
+detection:
+  source: escu
+  name: "ESCU - Linux EFI Bootloader File Deletion - Rule"
+  id: 818a63f8-f2e1-4d1b-ac95-3a4f2ec7f113
+description: |
+  Validates detection of an .efi file deleted under /boot/efi/EFI/BOOT.
+  Sysmon for Linux EID 23 (File Delete) records rm deleting
+  /boot/efi/EFI/BOOT/BOOTX64.efi.
+mitre:
+  tactics: [persistence, defense-evasion]
+  techniques: [T1542.001, T1542.003]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/file-delete/rm-deletes-efi-bootloader
+    expectation:
+      expected: alert
+      summary: "rm deletes /boot/efi/EFI/BOOT/BOOTX64.efi"
+      mitre:
+        tactics: [impact]
+        techniques: [T1485]
