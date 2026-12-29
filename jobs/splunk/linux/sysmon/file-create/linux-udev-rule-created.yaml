@@ -1,0 +1,22 @@
+type: job
+name: Linux UDEV Rule Created
+detection:
+  source: escu
+  name: "ESCU - Linux UDEV Rule Created - Rule"
+  id: 94d0e307-beae-4f85-8150-69c169b979c1
+description: |
+  Validates detection of a file created in /etc/udev/rules.d or
+  /usr/lib/udev/rules.d. Sysmon for Linux EID 11 (File Create) records
+  bash creating /etc/udev/rules.d/12-systemdtest.rules.
+mitre:
+  tactics: [persistence, privilege-escalation]
+  techniques: [T1547, T1037]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/file-create/bash-writes-udev-rule
+    expectation:
+      expected: alert
+      summary: "bash creates /etc/udev/rules.d/12-systemdtest.rules"
+      mitre:
+        tactics: [persistence, privilege-escalation]
+        techniques: [T1546.017]
