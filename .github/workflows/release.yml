@@ -37,6 +37,9 @@ jobs:
           sudo install -m 0755 "$tmp" /usr/local/bin/yq
           rm -f "$tmp"
 
+      - name: Check engine versions
+        run: scripts/check-engine-versions.sh
+
       - name: Compute revision
         id: revision
         run: |

@@ -634,7 +634,7 @@ git tag lib-v2026.03.21
 git push origin lib-v2026.03.21
 ```
 
-The workflow:
+The workflow first checks the declared engine versions (see [Engine versions](#engine-versions)), then:
 1. Creates a `library.tar.gz` archive (excluding `.git`, `.github`, `LICENSE`, `README.md`, `library.json`)
 2. Computes the SHA-256 digest
 3. Reads `min_cli_version` from `library.json`
@@ -651,7 +651,21 @@ Manifest promotion is forward-only: the workflow refuses to publish a
 roll consumers back. To roll content back, tag the older tree at a new, higher
 calendar version.
 
-The `min_cli_version` field in `library.json` should be bumped only when new content requires CLI features not present in older versions (new generator, new YAML field, etc.).
+### Engine versions
+
+Content that needs a newer engine says so in the file that uses the feature (a new generator, a new YAML field, etc.):
+
+```yaml
+min_engine_version: 0.12.1
+```
+
+- Set it on the job, scenario, event type or pool file that uses the feature, not on the files that reference it. A job needs the highest version declared by the files it uses.
+- Leave it out everywhere else.
+- In the same PR, raise `min_cli_version` in `library.json` if it is lower. It is the CLI version needed to read the whole library, so it is never below a declared version.
+- The lowest value allowed is 0.12.0, because older engines reject a file that has this field.
+- Tooling and CI do not raise `min_cli_version`. If a script or workflow needs a newer CLI than the content does, pin that version in the workflow.
+
+`scripts/check-engine-versions.sh` checks this in CI and before a release. On a pull request it also rejects a raise of `min_cli_version` that no file declares.
 
 ## License
 

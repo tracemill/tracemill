@@ -16,6 +16,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2 # a pull request's merge commit and its base
 
       - name: Install Mike Farah yq (pinned + verified)
         env:
@@ -31,8 +33,10 @@ jobs:
           sudo install -m 0755 "$tmp" /usr/local/bin/yq
           rm -f "$tmp"
 
-      - name: Validate library.json
-        run: jq -e '.min_cli_version' library.json > /dev/null
+      - name: Check engine versions
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
+        run: scripts/check-engine-versions.sh ${BASE:+"$BASE"}
 
       - name: Determine CLI version
         id: cli
@@ -105,3 +109,6 @@ jobs:
 
       - name: Run compile-content tests
         run: bats scripts/tests/compile-content.bats
+
+      - name: Run engine version check tests
+        run: bats scripts/tests/check-engine-versions.bats
