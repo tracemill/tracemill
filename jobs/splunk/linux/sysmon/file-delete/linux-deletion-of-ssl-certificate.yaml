@@ -1,0 +1,22 @@
+type: job
+name: Linux Deletion of SSL Certificate
+detection:
+  source: escu
+  name: "ESCU - Linux Deletion of SSL Certificate - Rule"
+  id: 839ab790-a60a-4f81-bfb3-02567063f615
+description: |
+  Validates detection of a .pem or .crt file deleted under
+  /etc/ssl/certs. Sysmon for Linux EID 23 (File Delete) records a root
+  process deleting /etc/ssl/certs/Amazon_Root_CA_2.pem.
+mitre:
+  tactics: [defense-evasion, impact]
+  techniques: [T1070.004, T1485]
+
+workloads:
+  - scenario: scenarios/linux/sysmon/file-delete/wiper-deletes-ssl-certificate
+    expectation:
+      expected: alert
+      summary: "a root qemu-mips-static process deletes /etc/ssl/certs/Amazon_Root_CA_2.pem"
+      mitre:
+        tactics: [impact]
+        techniques: [T1485]
