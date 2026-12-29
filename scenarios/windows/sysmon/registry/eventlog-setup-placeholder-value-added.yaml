@@ -1,12 +1,10 @@
 type: scenario
 description: |
-  Benign Sysmon EID 13 (RegistryEvent value-set): a registry editor
-  creating an empty placeholder value under
-  HKLM\System\CurrentControlSet\Services\EventLog\Setup. Exercises the
-  same registry-set emission path under the same event log Setup key as the
-  CustomSD attack, but with a different value name and no security
-  descriptor, so it changes no access control and should NOT fire the
-  custom-security-descriptor detection.
+  A registry editor creates an empty placeholder value under the event log
+  Setup key: Sysmon EID 13 (RegistryEvent value-set) records regedit.exe
+  writing New Value #1 under
+  HKLM\System\CurrentControlSet\Services\EventLog\Setup. The value
+  carries no security descriptor and changes no access control.
 tags: [eid13]
 
 state:

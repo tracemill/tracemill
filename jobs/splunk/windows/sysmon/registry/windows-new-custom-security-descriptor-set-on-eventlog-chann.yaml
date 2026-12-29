@@ -8,7 +8,7 @@ description: |
   Validates detection of an event log having its access control replaced.
   Sysmon EID 13 (RegistryEvent value set) records a CustomSD value written
   under the event log Setup key carrying a descriptor that denies read
-  access to Everyone, leaving the log collecting but unreadable. A second
+  access to Everyone. A second
   value created under the same key, with no descriptor, is expected to stay
   quiet.
 
@@ -28,6 +28,8 @@ state:
 workloads:
   - scenario: scenarios/windows/sysmon/registry/eventlog-setup-customsd-set
     bindings:
+      domain_short:     ref.domain_short
+      domain_tld:       ref.domain_tld
       computer:         ref.computer
       event_record_id:  ref.customsd_record_id
     expectation:
@@ -39,6 +41,8 @@ workloads:
 
   - scenario: scenarios/windows/sysmon/registry/eventlog-setup-placeholder-value-added
     bindings:
+      domain_short:    ref.domain_short
+      domain_tld:      ref.domain_tld
       computer:        ref.computer
       event_record_id: ref.control_record_id
     expectation:

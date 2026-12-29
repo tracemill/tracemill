@@ -4,8 +4,7 @@ description: |
   (RegistryEvent value-set) records regedit.exe writing a CustomSD value
   under System\CurrentControlSet\Services\EventLog, which replaces the
   default access control on an event log with a descriptor of the writer's
-  choosing. The descriptor here denies read access to Everyone, so the log
-  continues to collect while its contents stop being readable.
+  choosing. The descriptor here denies read access to Everyone.
 tags: [eid13]
 mitre:
   tactics: [defense-evasion, defense-impairment]
