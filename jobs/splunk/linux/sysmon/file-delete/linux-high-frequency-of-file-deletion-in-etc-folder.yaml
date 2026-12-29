@@ -1,0 +1,314 @@
+type: job
+name: Linux High Frequency Of File Deletion In Etc Folder
+detection:
+  source: escu
+  name: "ESCU - Linux High Frequency Of File Deletion In Etc Folder - Rule"
+  id: 9d867448-2aff-4d07-876c-89409a752ff8
+description: |
+  Validates detection of one process deleting 200 or more distinct files
+  under /etc within an hour. Sysmon for Linux EID 23 (File Delete) records
+  a MIPS binary under qemu-mips-static deleting 250 distinct paths under
+  /etc, among them dynamic linker, terminfo and package configuration
+  files.
+mitre:
+  tactics: [defense-evasion, impact]
+  techniques: [T1070.004, T1485]
+
+state:
+  host_base:        gen.hostname(class=linux)
+  host_suffix:      gen.hex(len=6, case=lower)
+  host_guid_prefix: gen.hex(len=8, case=lower)
+  guid_b:           gen.hex(len=4, case=lower)
+  guid_c:           gen.hex(len=4, case=lower)
+  guid_d:           gen.hex(len=4, case=lower)
+  guid_e:           gen.hex(len=8, case=lower)
+  process_guid:     "{${ref.host_guid_prefix}-${ref.guid_b}-${ref.guid_c}-${ref.guid_d}-${ref.guid_e}0000}"
+  process_id:       gen.int(min=10000, max=49999)
+  sysmon_pid:       gen.int(min=700, max=9999)
+  record_base:      gen.int(min=100, max=99999)
+
+pools:
+  # Paths the emulated binary deleted under /etc, in capture order.
+  # Round-robin over exactly the loop count keeps every path and record ID
+  # distinct.
+  - id: emulated-binary-deleted-etc-paths
+    sampling:
+      mode: round_robin
+    csv:
+      data: |
+        record_seq,target_file
+        000,/etc/ld.so.conf.d/x86_64-linux-gnu.conf
+        001,/etc/ld.so.conf.d/libc.conf
+        002,/etc/terminfo/README
+        003,/etc/overlayroot.conf
+        004,/etc/rcS.d/S01procps
+        005,/etc/rcS.d/S01ufw
+        006,/etc/rcS.d/S01apparmor
+        007,/etc/rcS.d/S01kmod
+        008,/etc/rcS.d/S01plymouth-log
+        009,/etc/rcS.d/S01iscsid
+        010,/etc/rcS.d/S01udev
+        011,/etc/rcS.d/S01screen-cleanup
+        012,/etc/rcS.d/S01ebtables
+        013,/etc/rcS.d/S01lvm2
+        014,/etc/rcS.d/S01keyboard-setup.sh
+        015,/etc/rcS.d/S01cryptdisks
+        016,/etc/rcS.d/S01cryptdisks-early
+        017,/etc/rcS.d/S01open-iscsi
+        018,/etc/ssh/moduli
+        019,/etc/ssh/ssh_host_dsa_key.pub
+        020,/etc/ssh/ssh_host_ed25519_key.pub
+        021,/etc/ssh/ssh_config
+        022,/etc/ssh/ssh_host_rsa_key
+        023,/etc/ssh/ssh_host_ecdsa_key.pub
+        024,/etc/ssh/ssh_host_dsa_key
+        025,/etc/ssh/ssh_host_ecdsa_key
+        026,/etc/ssh/ssh_host_rsa_key.pub
+        027,/etc/ssh/sshd_config
+        028,/etc/ssh/ssh_host_ed25519_key
+        029,/etc/ssh/ssh_import_id
+        030,/etc/ltrace.conf
+        031,/etc/passwd-
+        032,/etc/skel/.bashrc
+        033,/etc/skel/.bash_logout
+        034,/etc/skel/.profile
+        035,/etc/rsyslog.d/21-cloudinit.conf
+        036,/etc/rsyslog.d/50-default.conf
+        037,/etc/rsyslog.d/20-ufw.conf
+        038,/etc/pollinate/entropy.ubuntu.com.pem
+        039,/etc/xdg/user-dirs.defaults
+        040,/etc/xdg/autostart/snap-userd-autostart.desktop
+        041,/etc/xdg/autostart/xdg-user-dirs.desktop
+        042,/etc/xdg/systemd/user
+        043,/etc/xdg/user-dirs.conf
+        044,/etc/init.d/ssh
+        045,/etc/init.d/hibagent
+        046,/etc/init.d/lvm2
+        047,/etc/init.d/rsyslog
+        048,/etc/init.d/udev
+        049,/etc/init.d/irqbalance
+        050,/etc/init.d/hwclock.sh
+        051,/etc/init.d/open-vm-tools
+        052,/etc/init.d/plymouth
+        053,/etc/init.d/binfmt-support
+        054,/etc/init.d/keyboard-setup.sh
+        055,/etc/init.d/ufw
+        056,/etc/init.d/uuidd
+        057,/etc/init.d/lxcfs
+        058,/etc/init.d/open-iscsi
+        059,/etc/init.d/lvm2-lvmpolld
+        060,/etc/init.d/procps
+        061,/etc/init.d/lvm2-lvmetad
+        062,/etc/init.d/mdadm-waitidle
+        063,/etc/init.d/cron
+        064,/etc/init.d/apport
+        065,/etc/init.d/dbus
+        066,/etc/init.d/cryptdisks
+        067,/etc/init.d/grub-common
+        068,/etc/init.d/console-setup.sh
+        069,/etc/init.d/cryptdisks-early
+        070,/etc/init.d/mdadm
+        071,/etc/init.d/kmod
+        072,/etc/init.d/ebtables
+        073,/etc/init.d/plymouth-log
+        074,/etc/init.d/unattended-upgrades
+        075,/etc/init.d/atd
+        076,/etc/init.d/rsync
+        077,/etc/init.d/lxd
+        078,/etc/init.d/apparmor
+        079,/etc/init.d/screen-cleanup
+        080,/etc/init.d/acpid
+        081,/etc/init.d/iscsid
+        082,/etc/rc2.d/S01apport
+        083,/etc/rc2.d/S01rsyslog
+        084,/etc/rc2.d/S01lxd
+        085,/etc/rc2.d/S01grub-common
+        086,/etc/rc2.d/S01lvm2-lvmetad
+        087,/etc/rc2.d/S01open-vm-tools
+        088,/etc/rc2.d/S01irqbalance
+        089,/etc/rc2.d/S01atd
+        090,/etc/rc2.d/S01dbus
+        091,/etc/rc2.d/S01mdadm
+        092,/etc/rc2.d/S01uuidd
+        093,/etc/rc2.d/S01lxcfs
+        094,/etc/rc2.d/S01cron
+        095,/etc/rc2.d/S01acpid
+        096,/etc/rc2.d/S01binfmt-support
+        097,/etc/rc2.d/S01lvm2-lvmpolld
+        098,/etc/rc2.d/S01ssh
+        099,/etc/rc2.d/S01plymouth
+        100,/etc/rc2.d/S01splunk
+        101,/etc/rc2.d/S01console-setup.sh
+        102,/etc/rc2.d/S01rsync
+        103,/etc/init.d/splunk
+        104,/etc/rc2.d/S01unattended-upgrades
+        105,/etc/newt/palette
+        106,/etc/newt/palette.ubuntu
+        107,/etc/newt/palette.original
+        108,/etc/udev/rules.d/60-cdrom_id.rules
+        109,/etc/udev/rules.d/70-snap.snapd.rules
+        110,/etc/qemu-binfmt/mipsel
+        111,/etc/udev/udev.conf
+        112,/etc/rc1.d/K01lxcfs
+        113,/etc/rc1.d/K01lvm2-lvmetad
+        114,/etc/rc1.d/K01atd
+        115,/etc/rc1.d/K01ufw
+        116,/etc/rc1.d/K01open-iscsi
+        117,/etc/rc1.d/K01lvm2-lvmpolld
+        118,/etc/rc1.d/K01lxd
+        119,/etc/rc1.d/K01irqbalance
+        120,/etc/rc1.d/K01ebtables
+        121,/etc/rc1.d/K01uuidd
+        122,/etc/rc1.d/K01mdadm
+        123,/etc/rc1.d/K01rsyslog
+        124,/etc/rc1.d/K01iscsid
+        125,/etc/rc1.d/K01open-vm-tools
+        126,/etc/rc1.d/K01splunk
+        127,/etc/mtab
+        128,/etc/locale.alias
+        129,/etc/issue
+        130,/etc/ssl/certs/626dceaf.0
+        131,/etc/ssl/certs/349f2832.0
+        132,/etc/ssl/certs/b7a5b843.0
+        133,/etc/ssl/certs/COMODO_RSA_Certification_Authority.pem
+        134,/etc/ssl/certs/Microsec_e-Szigno_Root_CA_2009.pem
+        135,/etc/ssl/certs/8160b96c.0
+        136,/etc/ssl/certs/a94d09e5.0
+        137,/etc/ssl/certs/OISTE_WISeKey_Global_Root_GB_CA.pem
+        138,/etc/ssl/certs/Trustis_FPS_Root_CA.pem
+        139,/etc/ssl/certs/Hellenic_Academic_and_Research_Institutions_RootCA_2011.pem
+        140,/etc/ssl/certs/Amazon_Root_CA_2.pem
+        141,/etc/ssl/certs/32888f65.0
+        142,/etc/ssl/certs/b1159c4c.0
+        143,/etc/ssl/certs/GlobalSign_ECC_Root_CA_-_R5.pem
+        144,/etc/ssl/certs/064e0aa9.0
+        145,/etc/ssl/certs/AffirmTrust_Networking.pem
+        146,/etc/ssl/certs/AC_RAIZ_FNMT-RCM.pem
+        147,/etc/ssl/certs/8d89cda1.0
+        148,/etc/ssl/certs/5d3033c5.0
+        149,/etc/ssl/certs/Secure_Global_CA.pem
+        150,/etc/ssl/certs/GTS_Root_R2.pem
+        151,/etc/ssl/certs/f081611a.0
+        152,/etc/ssl/certs/emSign_Root_CA_-_G1.pem
+        153,/etc/ssl/certs/TeliaSonera_Root_CA_v1.pem
+        154,/etc/ssl/certs/Certigna.pem
+        155,/etc/ssl/certs/cc450945.0
+        156,/etc/ssl/certs/76faf6c0.0
+        157,/etc/ssl/certs/UCA_Extended_Validation_Root.pem
+        158,/etc/ssl/certs/d4dae3dd.0
+        159,/etc/ssl/certs/8cb5ee0f.0
+        160,/etc/ssl/certs/d7e8dc79.0
+        161,/etc/ssl/certs/1636090b.0
+        162,/etc/ssl/certs/Microsoft_RSA_Root_Certificate_Authority_2017.pem
+        163,/etc/ssl/certs/T-TeleSec_GlobalRoot_Class_3.pem
+        164,/etc/ssl/certs/Starfield_Services_Root_Certificate_Authority_-_G2.pem
+        165,/etc/ssl/certs/GDCA_TrustAUTH_R5_ROOT.pem
+        166,/etc/ssl/certs/1e09d511.0
+        167,/etc/ssl/certs/emSign_Root_CA_-_C1.pem
+        168,/etc/ssl/certs/d887a5bb.0
+        169,/etc/ssl/certs/d853d49e.0
+        170,/etc/ssl/certs/QuoVadis_Root_CA_3_G3.pem
+        171,/etc/ssl/certs/773e07ad.0
+        172,/etc/ssl/certs/988a38cb.0
+        173,/etc/ssl/certs/c28a8a30.0
+        174,/etc/ssl/certs/SwissSign_Gold_CA_-_G2.pem
+        175,/etc/ssl/certs/6fa5da56.0
+        176,/etc/ssl/certs/6b99d060.0
+        177,/etc/ssl/certs/fc5a8f99.0
+        178,/etc/ssl/certs/b727005e.0
+        179,/etc/ssl/certs/e868b802.0
+        180,/etc/ssl/certs/DigiCert_Global_Root_G2.pem
+        181,/etc/ssl/certs/1e08bfd1.0
+        182,/etc/ssl/certs/8d86cdd1.0
+        183,/etc/ssl/certs/a3418fda.0
+        184,/etc/ssl/certs/certSIGN_Root_CA_G2.pem
+        185,/etc/ssl/certs/EC-ACC.pem
+        186,/etc/ssl/certs/Autoridad_de_Certificacion_Firmaprofesional_CIF_A62634068.pem
+        187,/etc/ssl/certs/d6325660.0
+        188,/etc/ssl/certs/Global_Chambersign_Root_-_2008.pem
+        189,/etc/ssl/certs/ce5e74ef.0
+        190,/etc/ssl/certs/Trustwave_Global_ECC_P384_Certification_Authority.pem
+        191,/etc/ssl/certs/c47d9980.0
+        192,/etc/ssl/certs/Entrust_Root_Certification_Authority_-_EC1.pem
+        193,/etc/ssl/certs/Buypass_Class_3_Root_CA.pem
+        194,/etc/ssl/certs/607986c7.0
+        195,/etc/ssl/certs/Amazon_Root_CA_3.pem
+        196,/etc/ssl/certs/GTS_Root_R4.pem
+        197,/etc/ssl/certs/Hellenic_Academic_and_Research_Institutions_RootCA_2015.pem
+        198,/etc/ssl/certs/09789157.0
+        199,/etc/ssl/certs/Network_Solutions_Certificate_Authority.pem
+        200,/etc/ssl/certs/40547a79.0
+        201,/etc/ssl/certs/0b1b94ef.0
+        202,/etc/ssl/certs/e-Szigno_Root_CA_2017.pem
+        203,/etc/ssl/certs/3bde41ac.0
+        204,/etc/ssl/certs/GTS_Root_R1.pem
+        205,/etc/ssl/certs/e18bfb83.0
+        206,/etc/ssl/certs/certSIGN_ROOT_CA.pem
+        207,/etc/ssl/certs/062cdee6.0
+        208,/etc/ssl/certs/GlobalSign_Root_CA_-_R6.pem
+        209,/etc/ssl/certs/Trustwave_Global_Certification_Authority.pem
+        210,/etc/ssl/certs/Chambers_of_Commerce_Root_-_2008.pem
+        211,/etc/ssl/certs/aee5f10d.0
+        212,/etc/ssl/certs/e73d606e.0
+        213,/etc/ssl/certs/3fb36b73.0
+        214,/etc/ssl/certs/7f3d5d1d.0
+        215,/etc/ssl/certs/emSign_ECC_Root_CA_-_G3.pem
+        216,/etc/ssl/certs/ISRG_Root_X1.pem
+        217,/etc/ssl/certs/Go_Daddy_Root_Certificate_Authority_-_G2.pem
+        218,/etc/ssl/certs/5cd81ad7.0
+        219,/etc/ssl/certs/DigiCert_Assured_ID_Root_CA.pem
+        220,/etc/ssl/certs/Staat_der_Nederlanden_EV_Root_CA.pem
+        221,/etc/ssl/certs/Cybertrust_Global_Root.pem
+        222,/etc/ssl/certs/Entrust.net_Premium_2048_Secure_Server_CA.pem
+        223,/etc/ssl/certs/TrustCor_RootCert_CA-2.pem
+        224,/etc/ssl/certs/de6d66f3.0
+        225,/etc/ssl/certs/ee64a828.0
+        226,/etc/ssl/certs/68dd7389.0
+        227,/etc/ssl/certs/USERTrust_RSA_Certification_Authority.pem
+        228,/etc/ssl/certs/406c9bb1.0
+        229,/etc/ssl/certs/SSL.com_Root_Certification_Authority_RSA.pem
+        230,/etc/ssl/certs/f3377b1b.0
+        231,/etc/ssl/certs/Trustwave_Global_ECC_P256_Certification_Authority.pem
+        232,/etc/ssl/certs/0c4c9b6c.0
+        233,/etc/ssl/certs/f39fc864.0
+        234,/etc/ssl/certs/SSL.com_EV_Root_Certification_Authority_RSA_R2.pem
+        235,/etc/ssl/certs/f51bb24c.0
+        236,/etc/ssl/certs/SwissSign_Silver_CA_-_G2.pem
+        237,/etc/ssl/certs/COMODO_Certification_Authority.pem
+        238,/etc/ssl/certs/Actalis_Authentication_Root_CA.pem
+        239,/etc/ssl/certs/Amazon_Root_CA_1.pem
+        240,/etc/ssl/certs/0a775a30.0
+        241,/etc/ssl/certs/14bc7599.0
+        242,/etc/ssl/certs/48bec511.0
+        243,/etc/ssl/certs/ca-certificates.crt
+        244,/etc/ssl/certs/ef954a4e.0
+        245,/etc/ssl/certs/Amazon_Root_CA_4.pem
+        246,/etc/ssl/certs/cbf06781.0
+        247,/etc/ssl/certs/XRamp_Global_CA_Root.pem
+        248,/etc/ssl/certs/SecureTrust_CA.pem
+        249,/etc/ssl/certs/9c2e7d30.0
+
+workloads:
+  - scenario: scenarios/linux/sysmon/file-delete/emulated-binary-deletes-etc-file
+    loop: 250
+    bindings:
+      computer:         "${ref.host_base}-${ref.host_suffix}"
+      host_guid_prefix: ref.host_guid_prefix
+      guid_1:           ref.process_guid
+      pid_1:            ref.process_id
+      sysmon_pid:       ref.sysmon_pid
+      # One pool draw per iteration, so each path keeps its own sequence number.
+      path_row:         pool.emulated-binary-deleted-etc-paths
+      target_file:      ref.path_row.target_file
+      record_id:        "${ref.record_base}${ref.path_row.record_seq}"
+      # Interpolation yields a string; min=max turns it into the integer EventRecordID needs.
+      event_record_id_1: gen.int(min=ref.record_id, max=ref.record_id)
+    expectation:
+      expected: alert
+      summary: "qemu-mips-static deletes 250 distinct files under /etc"
+      mitre:
+        tactics: [impact]
+        techniques: [T1485]
+      correlation:
+        dest: "${ref.host_base}-${ref.host_suffix}"
+        process_guid: ref.process_guid
