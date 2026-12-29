@@ -1,0 +1,352 @@
+type: job
+name: Linux High Frequency Of File Deletion In Boot Folder
+detection:
+  source: escu
+  name: "ESCU - Linux High Frequency Of File Deletion In Boot Folder - Rule"
+  id: e27fbc5d-0445-4c4a-bc39-87f060d5c602
+description: |
+  Validates detection of one process deleting 200 or more distinct files
+  under /boot within an hour. Sysmon for Linux EID 23 (File Delete)
+  records rm deleting 290 distinct paths under /boot, among them kernel
+  images, initrd images, System.map files and GRUB files.
+mitre:
+  tactics: [defense-evasion, impact]
+  techniques: [T1070.004, T1485]
+
+state:
+  host_base:        gen.hostname(class=linux)
+  host_suffix:      gen.hex(len=6, case=lower)
+  host_guid_prefix: gen.hex(len=8, case=lower)
+  guid_b:           gen.hex(len=4, case=lower)
+  guid_c:           gen.hex(len=4, case=lower)
+  guid_d:           gen.hex(len=4, case=lower)
+  guid_e:           gen.hex(len=8, case=lower)
+  process_guid:     "{${ref.host_guid_prefix}-${ref.guid_b}-${ref.guid_c}-${ref.guid_d}-${ref.guid_e}0000}"
+  process_id:       gen.int(min=10000, max=49999)
+  sysmon_pid:       gen.int(min=700, max=9999)
+  record_base:      gen.int(min=100, max=99999)
+
+pools:
+  # Paths rm deleted under /boot, in capture order. Round-robin over
+  # exactly the loop count keeps every path and record ID distinct.
+  - id: rm-deleted-boot-paths
+    sampling:
+      mode: round_robin
+    csv:
+      data: |
+        record_seq,target_file
+        000,/boot/grub/gfxblacklist.txt
+        001,/boot/grub/grub.cfg
+        002,/boot/grub/default
+        003,/boot/grub/menu.lst~
+        004,/boot/System.map-5.4.0-1071-aws
+        005,/boot/vmlinuz-5.4.0-1071-aws
+        006,/boot/grub/fonts/unicode.pf2
+        007,/boot/grub/menu.lst
+        008,/boot/grub/grubenv
+        009,/boot/grub/unicode.pf2
+        010,/boot/grub/i386-pc/keylayouts.mod
+        011,/boot/grub/i386-pc/ntfs.mod
+        012,/boot/grub/i386-pc/video_colors.mod
+        013,/boot/grub/i386-pc/verify.mod
+        014,/boot/grub/i386-pc/search_fs_uuid.mod
+        015,/boot/grub/i386-pc/gcry_rijndael.mod
+        016,/boot/grub/i386-pc/probe.mod
+        017,/boot/grub/i386-pc/usbserial_common.mod
+        018,/boot/grub/i386-pc/affs.mod
+        019,/boot/grub/i386-pc/lsapm.mod
+        020,/boot/grub/i386-pc/gcry_tiger.mod
+        021,/boot/grub/i386-pc/cmp_test.mod
+        022,/boot/grub/i386-pc/minix3_be.mod
+        023,/boot/grub/i386-pc/terminfo.mod
+        024,/boot/grub/i386-pc/part_acorn.mod
+        025,/boot/grub/i386-pc/datetime.mod
+        026,/boot/grub/i386-pc/terminal.mod
+        027,/boot/grub/i386-pc/reboot.mod
+        028,/boot/grub/i386-pc/ctz_test.mod
+        029,/boot/grub/i386-pc/adler32.mod
+        030,/boot/grub/i386-pc/gcry_rmd160.mod
+        031,/boot/grub/i386-pc/boot.mod
+        032,/boot/grub/i386-pc/search_label.mod
+        033,/boot/grub/i386-pc/video.lst
+        034,/boot/grub/i386-pc/romfs.mod
+        035,/boot/grub/i386-pc/gcry_twofish.mod
+        036,/boot/grub/i386-pc/videotest.mod
+        037,/boot/grub/i386-pc/morse.mod
+        038,/boot/grub/i386-pc/password.mod
+        039,/boot/grub/i386-pc/part_bsd.mod
+        040,/boot/grub/i386-pc/blocklist.mod
+        041,/boot/grub/i386-pc/ufs1.mod
+        042,/boot/grub/i386-pc/gcry_serpent.mod
+        043,/boot/grub/i386-pc/xnu_uuid_test.mod
+        044,/boot/grub/i386-pc/xfs.mod
+        045,/boot/grub/i386-pc/bfs.mod
+        046,/boot/grub/i386-pc/part_msdos.mod
+        047,/boot/grub/i386-pc/efiemu64.o
+        048,/boot/grub/i386-pc/lvm.mod
+        049,/boot/grub/i386-pc/jfs.mod
+        050,/boot/grub/i386-pc/functional_test.mod
+        051,/boot/grub/i386-pc/bufio.mod
+        052,/boot/grub/i386-pc/extcmd.mod
+        053,/boot/grub/i386-pc/cbfs.mod
+        054,/boot/grub/i386-pc/setjmp_test.mod
+        055,/boot/grub/i386-pc/mpi.mod
+        056,/boot/grub/i386-pc/sendkey.mod
+        057,/boot/grub/i386-pc/relocator.mod
+        058,/boot/grub/i386-pc/date.mod
+        059,/boot/grub/i386-pc/test.mod
+        060,/boot/grub/i386-pc/gcry_crc.mod
+        061,/boot/grub/i386-pc/nilfs2.mod
+        062,/boot/grub/i386-pc/xnu_uuid.mod
+        063,/boot/grub/i386-pc/gcry_camellia.mod
+        064,/boot/grub/i386-pc/cpio_be.mod
+        065,/boot/grub/i386-pc/font.mod
+        066,/boot/grub/i386-pc/ata.mod
+        067,/boot/grub/i386-pc/loopback.mod
+        068,/boot/grub/i386-pc/plan9.mod
+        069,/boot/grub/i386-pc/uhci.mod
+        070,/boot/grub/i386-pc/cs5536.mod
+        071,/boot/grub/i386-pc/minix.mod
+        072,/boot/grub/i386-pc/lsmmap.mod
+        073,/boot/grub/i386-pc/gcry_md5.mod
+        074,/boot/grub/i386-pc/cpio.mod
+        075,/boot/grub/i386-pc/memdisk.mod
+        076,/boot/grub/i386-pc/partmap.lst
+        077,/boot/grub/i386-pc/progress.mod
+        078,/boot/grub/i386-pc/efiemu32.o
+        079,/boot/grub/i386-pc/gcry_dsa.mod
+        080,/boot/grub/i386-pc/terminal.lst
+        081,/boot/grub/i386-pc/spkmodem.mod
+        082,/boot/grub/i386-pc/core.img
+        083,/boot/grub/i386-pc/mul_test.mod
+        084,/boot/grub/i386-pc/normal.mod
+        085,/boot/grub/i386-pc/biosdisk.mod
+        086,/boot/grub/i386-pc/tftp.mod
+        087,/boot/grub/i386-pc/hello.mod
+        088,/boot/grub/i386-pc/usbserial_ftdi.mod
+        089,/boot/grub/i386-pc/sleep.mod
+        090,/boot/grub/i386-pc/part_plan.mod
+        091,/boot/grub/i386-pc/ldm.mod
+        092,/boot/grub/i386-pc/udf.mod
+        093,/boot/grub/i386-pc/pcidump.mod
+        094,/boot/grub/i386-pc/hfsplus.mod
+        095,/boot/grub/i386-pc/msdospart.mod
+        096,/boot/grub/i386-pc/moddep.lst
+        097,/boot/grub/i386-pc/regexp.mod
+        098,/boot/grub/i386-pc/freedos.mod
+        099,/boot/grub/i386-pc/multiboot.mod
+        100,/boot/grub/i386-pc/btrfs.mod
+        101,/boot/grub/i386-pc/odc.mod
+        102,/boot/grub/i386-pc/all_video.mod
+        103,/boot/grub/i386-pc/gptsync.mod
+        104,/boot/grub/i386-pc/sleep_test.mod
+        105,/boot/grub/i386-pc/command.lst
+        106,/boot/grub/i386-pc/tga.mod
+        107,/boot/grub/i386-pc/part_gpt.mod
+        108,/boot/grub/i386-pc/cbmemc.mod
+        109,/boot/grub/i386-pc/hwmatch.mod
+        110,/boot/grub/i386-pc/crypto.mod
+        111,/boot/grub/i386-pc/gfxterm_menu.mod
+        112,/boot/grub/i386-pc/search.mod
+        113,/boot/grub/i386-pc/gcry_blowfish.mod
+        114,/boot/grub/i386-pc/password_pbkdf2.mod
+        115,/boot/grub/i386-pc/gcry_whirlpool.mod
+        116,/boot/grub/i386-pc/offsetio.mod
+        117,/boot/grub/i386-pc/bitmap_scale.mod
+        118,/boot/grub/i386-pc/nativedisk.mod
+        119,/boot/grub/i386-pc/serial.mod
+        120,/boot/grub/i386-pc/gettext.mod
+        121,/boot/grub/i386-pc/squash4.mod
+        122,/boot/grub/i386-pc/videoinfo.mod
+        123,/boot/grub/i386-pc/truecrypt.mod
+        124,/boot/grub/i386-pc/cpuid.mod
+        125,/boot/grub/i386-pc/png.mod
+        126,/boot/grub/i386-pc/true.mod
+        127,/boot/grub/i386-pc/macbless.mod
+        128,/boot/grub/i386-pc/bitmap.mod
+        129,/boot/grub/i386-pc/usb.mod
+        130,/boot/grub/i386-pc/cmosdump.mod
+        131,/boot/grub/i386-pc/gdb.mod
+        132,/boot/grub/i386-pc/linux16.mod
+        133,/boot/grub/i386-pc/backtrace.mod
+        134,/boot/grub/i386-pc/915resolution.mod
+        135,/boot/grub/i386-pc/xzio.mod
+        136,/boot/grub/i386-pc/diskfilter.mod
+        137,/boot/grub/i386-pc/usbserial_pl2303.mod
+        138,/boot/grub/i386-pc/geli.mod
+        139,/boot/grub/i386-pc/part_sunpc.mod
+        140,/boot/grub/i386-pc/test_blockarg.mod
+        141,/boot/grub/i386-pc/pbkdf2.mod
+        142,/boot/grub/i386-pc/parttool.lst
+        143,/boot/grub/i386-pc/gfxterm.mod
+        144,/boot/grub/i386-pc/gfxterm_background.mod
+        145,/boot/grub/i386-pc/raid6rec.mod
+        146,/boot/grub/i386-pc/gcry_sha1.mod
+        147,/boot/grub/i386-pc/cbls.mod
+        148,/boot/grub/i386-pc/part_sun.mod
+        149,/boot/grub/i386-pc/eval.mod
+        150,/boot/grub/i386-pc/shift_test.mod
+        151,/boot/grub/i386-pc/priority_queue.mod
+        152,/boot/grub/i386-pc/video_fb.mod
+        153,/boot/grub/i386-pc/cbtable.mod
+        154,/boot/grub/i386-pc/vga.mod
+        155,/boot/grub/i386-pc/pxe.mod
+        156,/boot/grub/i386-pc/zfs.mod
+        157,/boot/grub/i386-pc/dm_nv.mod
+        158,/boot/grub/i386-pc/testspeed.mod
+        159,/boot/grub/i386-pc/aout.mod
+        160,/boot/grub/i386-pc/testload.mod
+        161,/boot/grub/i386-pc/memrw.mod
+        162,/boot/grub/i386-pc/help.mod
+        163,/boot/grub/i386-pc/xnu.mod
+        164,/boot/grub/i386-pc/acpi.mod
+        165,/boot/grub/i386-pc/lsacpi.mod
+        166,/boot/grub/i386-pc/play.mod
+        167,/boot/grub/i386-pc/hfspluscomp.mod
+        168,/boot/grub/i386-pc/boot.img
+        169,/boot/grub/i386-pc/gcry_arcfour.mod
+        170,/boot/grub/i386-pc/cryptodisk.mod
+        171,/boot/grub/i386-pc/mdraid09_be.mod
+        172,/boot/grub/i386-pc/hfs.mod
+        173,/boot/grub/i386-pc/zfsinfo.mod
+        174,/boot/grub/i386-pc/parttool.mod
+        175,/boot/grub/i386-pc/part_dfly.mod
+        176,/boot/grub/i386-pc/exfat.mod
+        177,/boot/grub/i386-pc/video_cirrus.mod
+        178,/boot/grub/i386-pc/gcry_md4.mod
+        179,/boot/grub/i386-pc/usbms.mod
+        180,/boot/grub/i386-pc/macho.mod
+        181,/boot/grub/i386-pc/mdraid09.mod
+        182,/boot/grub/i386-pc/archelp.mod
+        183,/boot/grub/i386-pc/efiemu.mod
+        184,/boot/grub/i386-pc/loadenv.mod
+        185,/boot/grub/i386-pc/tar.mod
+        186,/boot/grub/i386-pc/pxechain.mod
+        187,/boot/grub/i386-pc/cat.mod
+        188,/boot/grub/i386-pc/halt.mod
+        189,/boot/grub/i386-pc/legacy_password_test.mod
+        190,/boot/grub/i386-pc/file.mod
+        191,/boot/grub/i386-pc/reiserfs.mod
+        192,/boot/grub/i386-pc/at_keyboard.mod
+        193,/boot/grub/i386-pc/vbe.mod
+        194,/boot/grub/i386-pc/newc.mod
+        195,/boot/grub/i386-pc/minix_be.mod
+        196,/boot/grub/i386-pc/bswap_test.mod
+        197,/boot/grub/i386-pc/sfs.mod
+        198,/boot/grub/i386-pc/ext2.mod
+        199,/boot/grub/i386-pc/search_fs_file.mod
+        200,/boot/grub/i386-pc/cmostest.mod
+        201,/boot/grub/i386-pc/gcry_sha512.mod
+        202,/boot/grub/i386-pc/cmdline_cat_test.mod
+        203,/boot/grub/i386-pc/usbtest.mod
+        204,/boot/grub/i386-pc/gzio.mod
+        205,/boot/grub/i386-pc/mmap.mod
+        206,/boot/grub/i386-pc/crypto.lst
+        207,/boot/grub/i386-pc/mdraid1x.mod
+        208,/boot/grub/i386-pc/jpeg.mod
+        209,/boot/grub/i386-pc/echo.mod
+        210,/boot/grub/i386-pc/lspci.mod
+        211,/boot/grub/i386-pc/bsd.mod
+        212,/boot/grub/i386-pc/div.mod
+        213,/boot/grub/i386-pc/usb_keyboard.mod
+        214,/boot/grub/i386-pc/disk.mod
+        215,/boot/grub/i386-pc/mda_text.mod
+        216,/boot/grub/i386-pc/minicmd.mod
+        217,/boot/grub/i386-pc/zfscrypt.mod
+        218,/boot/grub/i386-pc/vga_text.mod
+        219,/boot/grub/i386-pc/legacycfg.mod
+        220,/boot/grub/i386-pc/gcry_des.mod
+        221,/boot/grub/i386-pc/fs.lst
+        222,/boot/grub/i386-pc/luks.mod
+        223,/boot/grub/i386-pc/multiboot2.mod
+        224,/boot/grub/i386-pc/pata.mod
+        225,/boot/grub/i386-pc/raid5rec.mod
+        226,/boot/grub/i386-pc/video_bochs.mod
+        227,/boot/grub/i386-pc/gfxmenu.mod
+        228,/boot/grub/i386-pc/lzopio.mod
+        229,/boot/grub/i386-pc/modinfo.sh
+        230,/boot/grub/i386-pc/ufs2.mod
+        231,/boot/grub/i386-pc/cbtime.mod
+        232,/boot/grub/i386-pc/gcry_rsa.mod
+        233,/boot/grub/i386-pc/syslinuxcfg.mod
+        234,/boot/grub/i386-pc/drivemap.mod
+        235,/boot/grub/i386-pc/net.mod
+        236,/boot/grub/i386-pc/ohci.mod
+        237,/boot/grub/i386-pc/minix2.mod
+        238,/boot/grub/i386-pc/gcry_idea.mod
+        239,/boot/grub/i386-pc/afs.mod
+        240,/boot/grub/i386-pc/read.mod
+        241,/boot/grub/i386-pc/ehci.mod
+        242,/boot/grub/i386-pc/usbserial_usbdebug.mod
+        243,/boot/grub/i386-pc/elf.mod
+        244,/boot/grub/i386-pc/cmp.mod
+        245,/boot/grub/i386-pc/scsi.mod
+        246,/boot/grub/i386-pc/hexdump.mod
+        247,/boot/grub/i386-pc/hdparm.mod
+        248,/boot/grub/i386-pc/part_dvh.mod
+        249,/boot/grub/i386-pc/configfile.mod
+        250,/boot/grub/i386-pc/ufs1_be.mod
+        251,/boot/grub/i386-pc/minix3.mod
+        252,/boot/grub/i386-pc/fshelp.mod
+        253,/boot/grub/i386-pc/trig.mod
+        254,/boot/grub/i386-pc/pci.mod
+        255,/boot/grub/i386-pc/minix2_be.mod
+        256,/boot/grub/i386-pc/div_test.mod
+        257,/boot/grub/i386-pc/ntldr.mod
+        258,/boot/grub/i386-pc/fat.mod
+        259,/boot/grub/i386-pc/iso9660.mod
+        260,/boot/grub/i386-pc/crc64.mod
+        261,/boot/grub/i386-pc/http.mod
+        262,/boot/config-5.4.0-1071-aws
+        263,/boot/initrd.img-5.4.0-1071-aws
+        264,/boot/grub/i386-pc/keystatus.mod
+        265,/boot/grub/i386-pc/gcry_sha256.mod
+        266,/boot/grub/i386-pc/datehook.mod
+        267,/boot/grub/i386-pc/chain.mod
+        268,/boot/grub/i386-pc/random.mod
+        269,/boot/grub/i386-pc/pbkdf2_test.mod
+        270,/boot/grub/i386-pc/gcry_rfc2268.mod
+        271,/boot/grub/i386-pc/setjmp.mod
+        272,/boot/grub/i386-pc/videotest_checksum.mod
+        273,/boot/grub/i386-pc/ahci.mod
+        274,/boot/grub/i386-pc/exfctest.mod
+        275,/boot/grub/i386-pc/setpci.mod
+        276,/boot/grub/i386-pc/procfs.mod
+        277,/boot/grub/i386-pc/time.mod
+        278,/boot/grub/i386-pc/gcry_cast5.mod
+        279,/boot/grub/i386-pc/signature_test.mod
+        280,/boot/grub/i386-pc/tr.mod
+        281,/boot/grub/i386-pc/video.mod
+        282,/boot/grub/i386-pc/iorw.mod
+        283,/boot/grub/i386-pc/ntfscomp.mod
+        284,/boot/grub/i386-pc/part_amiga.mod
+        285,/boot/grub/i386-pc/linux.mod
+        286,/boot/grub/i386-pc/part_apple.mod
+        287,/boot/grub/i386-pc/ls.mod
+        288,/boot/grub/i386-pc/hashsum.mod
+        289,/boot/grub/i386-pc/gcry_seed.mod
+
+workloads:
+  - scenario: scenarios/linux/sysmon/file-delete/rm-deletes-boot-file
+    loop: 290
+    bindings:
+      computer:         "${ref.host_base}-${ref.host_suffix}"
+      host_guid_prefix: ref.host_guid_prefix
+      guid_1:           ref.process_guid
+      pid_1:            ref.process_id
+      sysmon_pid:       ref.sysmon_pid
+      # One pool draw per iteration, so each path keeps its own sequence number.
+      path_row:         pool.rm-deleted-boot-paths
+      target_file:      ref.path_row.target_file
+      record_id:        "${ref.record_base}${ref.path_row.record_seq}"
+      # Interpolation yields a string; min=max turns it into the integer EventRecordID needs.
+      event_record_id_1: gen.int(min=ref.record_id, max=ref.record_id)
+    expectation:
+      expected: alert
+      summary: "rm deletes 290 distinct files under /boot"
+      mitre:
+        tactics: [impact]
+        techniques: [T1485]
+      correlation:
+        dest: "${ref.host_base}-${ref.host_suffix}"
+        process_guid: ref.process_guid
