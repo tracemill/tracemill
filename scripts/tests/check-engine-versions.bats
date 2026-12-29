@@ -51,7 +51,7 @@ declare_version() { echo "min_engine_version: $2" >> "$1"; }
 }
 
 @test "fails on a malformed declared version" {
-  for version in 0.12 v0.12.0 0.12.0-rc1 '""' ''; do
+  for version in 0.12 v0.12.0 0.12.0-rc1 0.012.0 '"0.12.0\n"' '""' ''; do
     echo 'type: job' > jobs/example/a.yaml
     declare_version jobs/example/a.yaml "$version"
     run "$script"
@@ -61,9 +61,12 @@ declare_version() { echo "min_engine_version: $2" >> "$1"; }
 }
 
 @test "fails on a missing or malformed min_cli_version" {
-  set_min latest
-  run "$script"
-  [ "$status" -eq 1 ]
+  for version in latest '0.12.0\\n' ''; do
+    set_min "$version"
+    run "$script"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"is not MAJOR.MINOR.PATCH"* ]]
+  done
   echo '{}' > library.json
   run "$script"
   [ "$status" -eq 1 ]
@@ -105,11 +108,23 @@ declare_version() { echo "min_engine_version: $2" >> "$1"; }
   [[ "$output" == *"0 files declare"* ]]
 }
 
-@test "fails when a file that names the field is not valid YAML" {
-  printf 'type: [job\nmin_engine_version: 0.12.0\n' > jobs/example/a.yaml
+@test "fails when a content file cannot be read" {
+  declare_version jobs/example/a.yaml 0.12.0
+  echo 'type: [pool' > pools/broken.yaml
   run "$script"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"jobs/example/a.yaml (cannot be read as YAML)"* ]]
+  [[ "$output" == *"could not read every content file"* ]]
+}
+
+@test "reads a declaration the way the engine does" {
+  printf 'type: job\nmin_engine_version: 0.13.0\n---\n' > jobs/example/a.yaml
+  printf 'type: pool\nmin_engine_version: 0.14.0\n' | iconv -f UTF-8 -t UTF-16 > pools/utf16.yaml
+  printf 'type: pool\n---\nmin_engine_version: 9.9.9\n' > pools/second-document.yaml
+  run "$script"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"0.13.0 is above"* ]]
+  [[ "$output" == *"0.14.0 is above"* ]]
+  [[ "$output" != *"9.9.9"* ]]
 }
 
 @test "annotates the file in CI" {

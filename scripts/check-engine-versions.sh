@@ -1,9 +1,6 @@
 #!/usr/bin/env bash
-# Check min_cli_version in library.json against the min_engine_version values
-# declared in content files. With a base commit, also check that a raise of
-# min_cli_version since that commit is declared by a file.
-#
 # Usage: scripts/check-engine-versions.sh [base-commit]
+# With a base commit, a raise of min_cli_version since it must be declared by a file.
 
 set -euo pipefail
 
@@ -28,12 +25,14 @@ fail() {
     echo "FAIL: $1 ($2)" >&2
   fi
 }
-is_version() { [[ "$1" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; }
+# Prints a JSON value back if it is a version. jq checks it because $(...) would
+# strip a trailing newline that the engine rejects.
+as_version='def as_version: if type == "string" and test("\\A(0|[1-9][0-9]*)([.](0|[1-9][0-9]*)){2}\\z") then . else "" end;'
 older() { [[ "$1" != "$2" && "$(printf '%s\n%s\n' "$1" "$2" | sort -V | head -1)" == "$1" ]]; }
 
-min="$(jq -r '.min_cli_version // ""' library.json)"
-if ! is_version "$min"; then
-  fail library.json "min_cli_version '$min' is not MAJOR.MINOR.PATCH"
+min="$(jq -r "$as_version .min_cli_version | as_version" library.json)"
+if [[ -z "$min" ]]; then
+  fail library.json "min_cli_version $(jq -c .min_cli_version library.json) is not MAJOR.MINOR.PATCH"
   exit 1
 fi
 
@@ -46,18 +45,21 @@ if [[ ${#dirs[@]} -eq 0 ]]; then
   exit 2
 fi
 
+# Only the first document counts, as in the engine.
+if ! found="$(find "${dirs[@]}" -type f -name '*.yaml' -print0 | xargs -0 yq -N -r \
+  'select(document_index == 0 and has("min_engine_version")) | [filename, .min_engine_version] | @json')"; then
+  echo "error: could not read every content file" >&2
+  exit 1
+fi
+rows="$(jq -r "$as_version select(length == 2) | [.[0], (.[1] | as_version), (.[1] | tojson)] | join(\"|\")" <<< "$found")"
+
 highest=""
 declared=0
-while IFS= read -r file; do
-  if ! has="$(yq 'has("min_engine_version")' "$file")"; then
-    fail "$file" "cannot be read as YAML"
-    continue
-  fi
-  [[ "$has" == "true" ]] || continue
+while IFS='|' read -r file version raw; do
+  [[ -n "$file" ]] || continue
   declared=$((declared + 1))
-  version="$(yq -r '.min_engine_version' "$file")"
-  if ! is_version "$version"; then
-    fail "$file" "min_engine_version '$version' is not MAJOR.MINOR.PATCH"
+  if [[ -z "$version" ]]; then
+    fail "$file" "min_engine_version $raw is not MAJOR.MINOR.PATCH"
     continue
   fi
   if older "$version" "$field_since"; then
@@ -69,12 +71,12 @@ while IFS= read -r file; do
   if [[ -z "$highest" ]] || older "$highest" "$version"; then
     highest="$version"
   fi
-done < <(grep -rl --include='*.yaml' min_engine_version "${dirs[@]}" | LC_ALL=C sort)
+done <<< "$rows"
 
 if [[ -n "$base" ]]; then
-  base_min="$(git show "$base:library.json" | jq -r '.min_cli_version // ""')"
-  if ! is_version "$base_min"; then
-    echo "error: min_cli_version '$base_min' at $base is not MAJOR.MINOR.PATCH" >&2
+  base_min="$(git show "$base:library.json" | jq -r "$as_version .min_cli_version | as_version")"
+  if [[ -z "$base_min" ]]; then
+    echo "error: min_cli_version at $base is not MAJOR.MINOR.PATCH" >&2
     exit 2
   fi
   if older "$base_min" "$min" && [[ "$min" != "$highest" ]]; then
