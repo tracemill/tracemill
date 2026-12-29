@@ -1,11 +1,11 @@
 type: scenario
 description: |
-  Browser update checks switched off by policy: Sysmon EID 13
+  Browser update checks marked as disabled by policy: Sysmon EID 13
   (RegistryEvent value-set) records reg.exe setting
   DisableAutoUpdateChecksCheckboxValue to 1 under
-  SOFTWARE\Policies\Google\Update. With that policy value present the
-  browser stops checking for updates, so a version with known flaws stays
-  installed and keeps being used.
+  SOFTWARE\Policies\Google\Update. The value records that the
+  disable-checks policy box was selected; the check interval itself is a
+  separate value.
 tags: [eid13]
 mitre:
   tactics: [collection]

@@ -3,8 +3,8 @@ description: |
   Browser update checks stopped by setting their interval to zero: Sysmon
   EID 13 (RegistryEvent value-set) records reg.exe setting
   AutoUpdateCheckPeriodMinutes to 0 under SOFTWARE\Policies\Google\Update.
-  With no check interval the updater never looks for a new version, so
-  whatever version is installed stays in place.
+  With no check interval the updater stops its periodic automatic
+  update checks.
 tags: [eid13]
 mitre:
   tactics: [collection]

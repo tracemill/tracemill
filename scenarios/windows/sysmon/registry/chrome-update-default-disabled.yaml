@@ -3,8 +3,8 @@ description: |
   Browser update policy set to never install: Sysmon EID 13 (RegistryEvent
   value-set) records reg.exe setting UpdateDefault to 0 under
   SOFTWARE\Policies\Google\Update, the policy that governs whether
-  updates are applied at all. Set this way the browser neither installs
-  updates nor offers them, leaving whatever version is present in place.
+  updates are applied at all. Unless an application-specific policy
+  overrides it, the browser then neither installs nor offers updates.
 tags: [eid13]
 mitre:
   tactics: [collection]

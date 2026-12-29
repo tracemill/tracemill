@@ -7,11 +7,9 @@ detection:
 description: |
   Validates detection of browser updates being switched off by policy.
   Sysmon EID 13 (RegistryEvent value set) records reg.exe writing the four
-  Google Update policy values the rule watches: the checkbox value that
-  stops update checks, a zero check interval, the default policy that
-  governs whether updates are applied at all, and Chrome's own update
-  policy. Each leaves whatever browser version is installed in place,
-  including one with known flaws.
+  Google Update policy values the rule watches: the disable-checks
+  checkbox marker, a zero check interval, the default policy that governs
+  whether updates are applied at all, and Chrome's own update policy.
 
 mitre:
   tactics: [collection]
@@ -31,17 +29,21 @@ state:
 workloads:
   - scenario: scenarios/windows/sysmon/registry/chrome-update-checks-disabled
     bindings:
+      domain_short:     ref.domain_short
+      domain_tld:       ref.domain_tld
       computer:         ref.computer
       event_record_id:  ref.checks_record_id
     expectation:
       expected: alert
-      summary: "The update-checks policy value is set to disabled"
+      summary: "The disable-checks checkbox marker is set to 1"
       mitre:
         tactics: [collection]
         techniques: [T1185]
 
   - scenario: scenarios/windows/sysmon/registry/chrome-update-default-disabled
     bindings:
+      domain_short:     ref.domain_short
+      domain_tld:       ref.domain_tld
       computer:         ref.computer
       event_record_id:  ref.default_record_id
     expectation:
@@ -53,6 +55,8 @@ workloads:
 
   - scenario: scenarios/windows/sysmon/registry/chrome-update-check-period-disabled
     bindings:
+      domain_short:     ref.domain_short
+      domain_tld:       ref.domain_tld
       computer:         ref.computer
       event_record_id:  ref.period_record_id
     expectation:
@@ -64,6 +68,8 @@ workloads:
 
   - scenario: scenarios/windows/sysmon/registry/chrome-app-update-disabled
     bindings:
+      domain_short:     ref.domain_short
+      domain_tld:       ref.domain_tld
       computer:         ref.computer
       event_record_id:  ref.app_record_id
     expectation:
