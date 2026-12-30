@@ -1,0 +1,51 @@
+type: scenario
+description: |
+  root runs split, the tool that cuts a file into fixed-size chunks. The
+  Linux audit log, as ausearch -i prints it, records the SYSCALL record of
+  the program. The record shows the call, not what the program did with
+  it.
+mitre:
+  tactics: [exfiltration]
+  techniques: [T1030]
+
+state:
+  serial: gen.int(min=1000, max=9999999)
+  ppid: gen.int(min=1000, max=49999)
+  pid: gen.int(min=50000, max=99999)
+  comm: 'split'
+  exe: '/usr/bin/split'
+  uid: 'root'
+  syscall: 'execve'
+
+steps:
+  - emit:
+      event_type: linux.auditd.interpreted@v1
+      fields:
+        type: SYSCALL
+        serial: ref.serial
+        arch: 'x86_64'
+        syscall: ref.syscall
+        success: 'yes'
+        exit: '0'
+        a0: '0x5bb5511644d0'
+        a1: '0x5bb551165220'
+        a2: '0x5bb55115e5d0'
+        a3: '0x8'
+        items: '2'
+        ppid: ref.ppid
+        pid: ref.pid
+        auid: 'ubuntu'
+        uid: ref.uid
+        gid: 'root'
+        euid: ref.uid
+        suid: ref.uid
+        fsuid: ref.uid
+        egid: 'root'
+        sgid: 'root'
+        fsgid: 'root'
+        tty: 'pts1'
+        ses: '3'
+        comm: ref.comm
+        exe: ref.exe
+        subj: 'unconfined'
+        key: 'rootcmd'
