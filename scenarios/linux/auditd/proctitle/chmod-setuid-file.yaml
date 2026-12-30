@@ -1,0 +1,21 @@
+type: scenario
+description: |
+  chmod u+s is run to set the setuid bit on a file, so it runs with the
+  privileges of its owner. The Linux audit log, as ausearch -i prints it,
+  records the PROCTITLE record of the command line. The record shows the
+  command, not whether it succeeded.
+mitre:
+  tactics: [privilege-escalation, defense-evasion]
+  techniques: [T1548.001]
+
+state:
+  serial: gen.int(min=1000, max=9999999)
+  proctitle: 'chmod u+s vulnerable'
+
+steps:
+  - emit:
+      event_type: linux.auditd.interpreted@v1
+      fields:
+        type: PROCTITLE
+        serial: ref.serial
+        proctitle: ref.proctitle
