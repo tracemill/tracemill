@@ -1,0 +1,18 @@
+type: job
+name: Linux Auditd Dd File Overwrite
+detection:
+  source: escu
+  name: "ESCU - Linux Auditd Dd File Overwrite - Rule"
+  id: d1b74420-4cea-4752-a123-9b40dfcca49a
+description: |
+  Validates detection of dd run to copy /dev/zero over a file, recorded as
+  a PROCTITLE record in the Linux audit log.
+mitre:
+  tactics: [impact]
+  techniques: [T1485]
+
+workloads:
+  - scenario: scenarios/linux/auditd/proctitle/dd-overwrite-file-with-zeros
+    expectation:
+      expected: alert
+      summary: "dd runs with if=/dev/zero and an output file"
