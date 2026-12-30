@@ -1,0 +1,18 @@
+type: job
+name: Linux Auditd Hidden Files And Directories Creation
+detection:
+  source: escu
+  name: "ESCU - Linux Auditd Hidden Files And Directories Creation - Rule"
+  id: 555cc358-bf16-4e05-9b3a-0f89c73b7261
+description: |
+  Validates detection of touch run to create a dot-prefixed file, recorded
+  as an EXECVE record in the Linux audit log.
+mitre:
+  tactics: [discovery]
+  techniques: [T1083]
+
+workloads:
+  - scenario: scenarios/linux/auditd/execve/touch-hidden-file
+    expectation:
+      expected: alert
+      summary: "touch runs on a dot-prefixed file name"
