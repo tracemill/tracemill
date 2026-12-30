@@ -1,9 +1,9 @@
 type: scenario
 description: |
-  base64 -d decodes a base64 string, a common way to unpack an obfuscated
-  payload or command on Linux. The Linux audit log, as ausearch -i prints
-  it, records the EXECVE record of base64 with the -d flag and the encoded
-  string as its arguments.
+  base64 -d decodes a file, a common way to unpack an obfuscated payload or
+  command on Linux. The Linux audit log, as ausearch -i prints it, records
+  the EXECVE record of base64 with the -d flag and the file enc.txt as its
+  arguments.
 mitre:
   tactics: [defense-evasion]
   techniques: [T1140]
@@ -20,4 +20,4 @@ steps:
         argc: "3"
         a0: base64
         a1: -d
-        a2: SGVsbG8sIFdvcmxkIQ==
+        a2: enc.txt

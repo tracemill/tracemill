@@ -1,6 +1,7 @@
 type: event-type
 id: linux.auditd
 version: v1
+min_engine_version: 0.13.0
 full_name: Linux Audit Record (audit.log)
 format: line_kv
 
@@ -50,6 +51,7 @@ line_kv_layout:
     fields:
       ADD_USER: [UID, AUID, ID]
       SERVICE_STOP: [UID, AUID]
+      SYSCALL: [ARCH, SYSCALL, AUID, UID, GID, EUID, SUID, FSUID, EGID, SGID, FSGID]
 
 schema:
   $schema: https://json-schema.org/draft/2020-12/schema
