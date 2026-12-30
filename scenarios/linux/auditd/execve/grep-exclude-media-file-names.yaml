@@ -1,0 +1,27 @@
+type: scenario
+description: |
+  grep -Ev is run with a pattern of image, video and document extensions,
+  the way enumeration scripts filter media out of a file listing. The
+  Linux audit log, as ausearch -i prints it, records the EXECVE record of
+  the command and its arguments. The record shows the command, not whether
+  it succeeded.
+mitre:
+  tactics: [discovery]
+  techniques: [T1083]
+
+state:
+  serial: gen.int(min=1000, max=9999999)
+  a0: 'grep'
+  a1: '-Ev'
+  a2: '\.tif$|\.tiff$|\.gif$|\.jpeg$|\.jpg|\.jif$|\.jfif$|\.jp2$|\.jpx$|\.j2k$|\.j2c$|\.fpx$|\.pcd$|\.png$|\.pdf$|\.flv$|\.mp4$|\.mp3$|\.gifv$|\.avi$|\.mov$|\.mpeg$|\.wav$|\.doc$|\.docx$|\.xls$|\.xlsx$|\.svg$'
+
+steps:
+  - emit:
+      event_type: linux.auditd.interpreted@v1
+      fields:
+        type: EXECVE
+        serial: ref.serial
+        argc: "3"
+        a0: ref.a0
+        a1: ref.a1
+        a2: ref.a2
