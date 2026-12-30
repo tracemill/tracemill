@@ -1,0 +1,27 @@
+type: scenario
+description: |
+  grep -E is run with a pattern for database file names (.db, .sqlite,
+  .sqlite3), the way enumeration scripts filter a file listing. The Linux
+  audit log, as ausearch -i prints it, records the EXECVE record of the
+  command and its arguments. The record shows the command, not whether it
+  succeeded.
+mitre:
+  tactics: [discovery]
+  techniques: [T1083]
+
+state:
+  serial: gen.int(min=1000, max=9999999)
+  a0: 'grep'
+  a1: '-E'
+  a2: '.*\.db$|.*\.sqlite$|.*\.sqlite3$'
+
+steps:
+  - emit:
+      event_type: linux.auditd.interpreted@v1
+      fields:
+        type: EXECVE
+        serial: ref.serial
+        argc: "3"
+        a0: ref.a0
+        a1: ref.a1
+        a2: ref.a2
