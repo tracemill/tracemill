@@ -1,0 +1,18 @@
+type: job
+name: Linux Auditd Sudo Or Su Execution
+detection:
+  source: escu
+  name: "ESCU - Linux Auditd Sudo Or Su Execution - Rule"
+  id: 817a5c89-5b92-4818-a22d-aa35e1361afe
+description: |
+  Validates detection of sudo run to unload a kernel module, recorded as a
+  PROCTITLE record in the Linux audit log.
+mitre:
+  tactics: [privilege-escalation, defense-evasion]
+  techniques: [T1548.003]
+
+workloads:
+  - scenario: scenarios/linux/auditd/proctitle/sudo-rmmod-kernel-module
+    expectation:
+      expected: alert
+      summary: "sudo runs rmmod"
