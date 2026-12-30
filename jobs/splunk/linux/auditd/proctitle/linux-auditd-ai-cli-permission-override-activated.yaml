@@ -1,0 +1,18 @@
+type: job
+name: Linux Auditd AI CLI Permission Override Activated
+detection:
+  source: escu
+  name: "ESCU - Linux Auditd AI CLI Permission Override Activated - Rule"
+  id: 737e8baa-d44e-4fa9-8281-24056ed424c0
+description: |
+  Validates detection of the Gemini CLI started with --yolo, recorded as a
+  PROCTITLE record in the Linux audit log.
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1480]
+
+workloads:
+  - scenario: scenarios/linux/auditd/proctitle/gemini-cli-yolo-mode
+    expectation:
+      expected: alert
+      summary: "gemini starts with --yolo"
