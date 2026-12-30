@@ -1,0 +1,146 @@
+type: scenario
+description: |
+  Network configuration tools run in a row on one host: ifconfig, iptables
+  (as root), netstat and ss. The Linux audit log, as ausearch -i prints
+  it, records the SYSCALL record of the program. The record shows the
+  call, not what the program did with it.
+mitre:
+  tactics: [discovery]
+  techniques: [T1016]
+
+state:
+  serial_prefix: gen.int(min=100, max=999999)
+  ppid_ifconfig: gen.int(min=1000, max=49999)
+  pid_ifconfig: gen.int(min=50000, max=62499)
+  ppid_iptables: gen.int(min=1000, max=49999)
+  pid_iptables: gen.int(min=62500, max=74999)
+  ppid_netstat: gen.int(min=1000, max=49999)
+  pid_netstat: gen.int(min=75000, max=87499)
+  ppid_ss: gen.int(min=1000, max=49999)
+  pid_ss: gen.int(min=87500, max=99999)
+
+steps:
+  - emit:
+      event_type: linux.auditd.interpreted@v1
+      fields:
+        type: SYSCALL
+        serial: '${ref.serial_prefix}0'
+        arch: 'x86_64'
+        syscall: 'execve'
+        success: 'yes'
+        exit: '0'
+        a0: '0x6212f0fbbd60'
+        a1: '0x6212f0fae240'
+        a2: '0x6212f0fc1ba0'
+        a3: '0x8'
+        items: '2'
+        ppid: ref.ppid_ifconfig
+        pid: ref.pid_ifconfig
+        auid: 'ubuntu'
+        uid: 'ubuntu'
+        gid: 'ubuntu'
+        euid: 'ubuntu'
+        suid: 'ubuntu'
+        fsuid: 'ubuntu'
+        egid: 'ubuntu'
+        sgid: 'ubuntu'
+        fsgid: 'ubuntu'
+        tty: 'pts2'
+        ses: '7'
+        comm: 'ifconfig'
+        exe: '/usr/sbin/ifconfig'
+        subj: 'unconfined'
+        key: 'sbin_susp'
+  - emit:
+      event_type: linux.auditd.interpreted@v1
+      fields:
+        type: SYSCALL
+        serial: '${ref.serial_prefix}1'
+        arch: 'x86_64'
+        syscall: 'execve'
+        success: 'yes'
+        exit: '0'
+        a0: '0x608f4f823520'
+        a1: '0x608f4f81a740'
+        a2: '0x608f4f8175d0'
+        a3: '0x8'
+        items: '2'
+        ppid: ref.ppid_iptables
+        pid: ref.pid_iptables
+        auid: 'ubuntu'
+        uid: 'root'
+        gid: 'root'
+        euid: 'root'
+        suid: 'root'
+        fsuid: 'root'
+        egid: 'root'
+        sgid: 'root'
+        fsgid: 'root'
+        tty: 'pts3'
+        ses: '7'
+        comm: 'iptables'
+        exe: '/usr/sbin/xtables-nft-multi'
+        subj: 'unconfined'
+        key: 'sbin_susp'
+  - emit:
+      event_type: linux.auditd.interpreted@v1
+      fields:
+        type: SYSCALL
+        serial: '${ref.serial_prefix}2'
+        arch: 'x86_64'
+        syscall: 'execve'
+        success: 'yes'
+        exit: '0'
+        a0: '0x6212f0fb1c00'
+        a1: '0x6212f0fc2ae0'
+        a2: '0x6212f0fc1ba0'
+        a3: '0x8'
+        items: '2'
+        ppid: ref.ppid_netstat
+        pid: ref.pid_netstat
+        auid: 'ubuntu'
+        uid: 'ubuntu'
+        gid: 'ubuntu'
+        euid: 'ubuntu'
+        suid: 'ubuntu'
+        fsuid: 'ubuntu'
+        egid: 'ubuntu'
+        sgid: 'ubuntu'
+        fsgid: 'ubuntu'
+        tty: 'pts2'
+        ses: '7'
+        comm: 'netstat'
+        exe: '/usr/bin/netstat'
+        subj: 'unconfined'
+        key: 'susp_activity'
+  - emit:
+      event_type: linux.auditd.interpreted@v1
+      fields:
+        type: SYSCALL
+        serial: '${ref.serial_prefix}3'
+        arch: 'x86_64'
+        syscall: 'execve'
+        success: 'yes'
+        exit: '0'
+        a0: '0x5f43d73c57d0'
+        a1: '0x5f43d73c56e0'
+        a2: '0x5f43d73c56f8'
+        a3: '0x8'
+        items: '2'
+        ppid: ref.ppid_ss
+        pid: ref.pid_ss
+        auid: 'ubuntu'
+        uid: 'ubuntu'
+        gid: 'ubuntu'
+        euid: 'ubuntu'
+        suid: 'ubuntu'
+        fsuid: 'ubuntu'
+        egid: 'ubuntu'
+        sgid: 'ubuntu'
+        fsgid: 'ubuntu'
+        tty: 'pts0'
+        ses: '3'
+        comm: 'ss'
+        exe: '/usr/bin/ss'
+        subj: 'unconfined'
+        key: 'susp_activity'
