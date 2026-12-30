@@ -1,0 +1,31 @@
+type: job
+name: Windows Admon Default Group Policy Object Modified
+detection:
+  source: escu
+  name: "ESCU - Windows Admon Default Group Policy Object Modified - Rule"
+  id: 83458004-db60-4170-857d-8572f16f070b
+description: |
+  Validates detection of a change to the Default Domain Policy. Active
+  Directory Monitoring reports an Update for the Group Policy Object that
+  every domain links at its root, so a setting, script or scheduled task
+  added to it can reach every computer and user in the domain.
+
+mitre:
+  tactics: [defense-impairment, privilege-escalation]
+  techniques: [T1484.001]
+
+state:
+  domain_short:        CORP
+  domain_tld:          local
+
+workloads:
+  - scenario: scenarios/windows/admon/group-policy-container/default-domain-policy-updated
+    bindings:
+      domain_short:  ref.domain_short
+      domain_tld:    ref.domain_tld
+    expectation:
+      expected: alert
+      summary: "The Default Domain Policy is reported as updated"
+      mitre:
+        tactics: [defense-impairment, privilege-escalation]
+        techniques: [T1484.001]

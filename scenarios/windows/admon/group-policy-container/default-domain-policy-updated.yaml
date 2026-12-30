@@ -1,0 +1,62 @@
+type: scenario
+description: |
+  Active Directory Monitoring reports a change to the Default Domain Policy,
+  the Group Policy Object that every domain creates with its fixed policy
+  GUID and links at the domain root, so its settings can reach every
+  computer and user in the domain. The record is an Update carrying the policy's
+  current version counter, its SYSVOL path and the domain controller that
+  recorded the change.
+
+mitre:
+  tactics: [defense-impairment, privilege-escalation]
+  techniques: [T1484.001]
+
+state:
+  domain_short:        CORP
+  domain_tld:          local
+  domain_short_lower:  fn.lower(ref.domain_short)
+  domain_fqdn:         "${ref.domain_short_lower}.${ref.domain_tld}"
+  domain_dn:           "DC=${ref.domain_short_lower},DC=${ref.domain_tld}"
+  dc_name:             gen.hostname(class=windows-server, domain=ref.domain_fqdn)
+  policy_guid:         "{31B2F340-016D-11D2-945F-00C04FB984F9}"
+  object_guid:         gen.uuid()
+  version_number:      4
+  changed_at:          gen.timestamp(format="03:04.05 PM, Mon 01/02/2006")
+  created_at:          gen.timestamp(format="03:04.05 PM, Mon 01/02/2006", offset=-2160h)
+  propagated_at:       gen.timestamp(format="20060102150405", offset=-2159h36m)
+  propagated_late_at:  gen.timestamp(format="20060102150405", offset=-2118h)
+  usn_created:         gen.int(min=4000, max=9999)
+  usn_changed:         gen.int(min=100000, max=999999)
+
+steps:
+  - emit:
+      event_type: windows.admon@v1
+      fields:
+        dcName: ref.dc_name
+        admonEventType: Update
+        objectCategory: "CN=Group-Policy-Container,CN=Schema,CN=Configuration,${ref.domain_dn}"
+        name: ref.policy_guid
+        displayName: "Default Domain Policy"
+        distinguishedName: "CN=${ref.policy_guid},CN=Policies,CN=System,${ref.domain_dn}"
+        cn: ref.policy_guid
+        objectGUID: ref.object_guid
+        whenChanged: ref.changed_at
+        whenCreated: ref.created_at
+        objectClass: [top, container, groupPolicyContainer]
+        uSNChanged: ref.usn_changed
+        uSNCreated: ref.usn_created
+        instanceType: 4
+        dSCorePropagationData:
+          - "${ref.propagated_late_at}.0Z"
+          - "${ref.propagated_at}.0Z"
+          - "${ref.propagated_at}.0Z"
+          - "${ref.propagated_at}.0Z"
+          - "16010101000000.0Z"
+        gPCMachineExtensionNames: "[{35378EAC-683F-11D2-A89A-00C04FBBCFA2}{53D6AB1B-2488-11D1-A28C-00C04FB94F17}{D02B1F72-3407-48AE-BA88-E8213C6761F1}][{827D319E-6EAC-11D2-A4EA-00C04F79F83A}{803E14A0-B4FB-11D0-A0D0-00A0C90F574B}][{B1BE8D72-6EAC-11D2-A4EA-00C04F79F83A}{53D6AB1B-2488-11D1-A28C-00C04FB94F17}]"
+        gPCFileSysPath: "\\\\${ref.domain_fqdn}\\sysvol\\${ref.domain_fqdn}\\Policies\\${ref.policy_guid}"
+        gPCFunctionalityVersion: 2
+        isCriticalSystemObject: "TRUE"
+        systemFlags: -1946157056
+        versionNumber: ref.version_number
+        flags: 0
+        showInAdvancedViewOnly: "TRUE"
