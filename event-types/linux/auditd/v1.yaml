@@ -1,0 +1,64 @@
+type: event-type
+id: linux.auditd
+version: v1
+min_engine_version: 0.13.0
+full_name: Linux Audit Record (audit.log)
+format: line_kv
+
+# One record of the Linux audit log as auditd writes it to
+# /var/log/audit/audit.log: `type=<TYPE> msg=audit(<epoch>.<ms>:<serial>): `
+# followed by the record's key=value pairs in the kernel's order for that type.
+# With log_format=ENRICHED, auditd appends readable forms of some values
+# (UID="root") after a 0x1D byte. An audit event is several records (SYSCALL,
+# EXECVE, PROCTITLE, ...) sharing one header; emit them as consecutive steps
+# with no wait between them so they share audit_time.
+timestamp: audit_time
+timestamp_format: unix_millis
+# Splunk_TA_nix extracts no serial; Splunk's automatic key=value extraction
+# yields the whole header, trailing colon included, as msg.
+derived:
+  msg: "audit(${ref.audit_time}:${ref.serial}):"
+correlation: [msg, type]
+
+splunk:
+  source: auditd
+  sourcetype: auditd
+
+line_kv_layout:
+  template: "type={type} msg={msg} "
+  pair_separator: " "
+  kv_separator: "="
+  hidden: [audit_time, serial]
+  # SERVICE_STOP and ADD_USER carry a quoted inner msg='...' of their own.
+  aliases:
+    inner_msg: msg
+  free_text:
+    fields:
+      ADD_USER: [inner_msg]
+      SERVICE_STOP: [inner_msg]
+  fields_by: type
+  fields:
+    ADD_USER: [pid, uid, auid, ses, subj, inner_msg]
+    CONFIG_CHANGE: [auid, ses, subj, op, key, list, res]
+    EXECVE: [argc, a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20, a21, a22, a23, a24, a25, a26, a27, a28, a29, a30, a31, a32, a33, a34, a35, a36, a37, a38, a39, a40, a41, a42, a43, a44, a45, a46, a47, a48, a49, a50, a51, a52, a53, a54, a55, a56, a57, a58, a59, a60, a61, a62, a63, a64, a65, a66, a67, a68, a69, a70, a71, a72]
+    PROCTITLE: [proctitle]
+    SERVICE_STOP: [pid, uid, auid, ses, subj, inner_msg]
+    SOCKADDR: [saddr]
+    SYSCALL: [arch, syscall, success, exit, a0, a1, a2, a3, items, ppid, pid, auid, uid, gid,
+              euid, suid, fsuid, egid, sgid, fsgid, tty, ses, comm, exe, subj, key]
+  trailer:
+    separator: "\x1d"
+    fields:
+      ADD_USER: [UID, AUID, ID]
+      SERVICE_STOP: [UID, AUID]
+      SYSCALL: [ARCH, SYSCALL, AUID, UID, GID, EUID, SUID, FSUID, EGID, SGID, FSGID]
+
+schema:
+  $schema: https://json-schema.org/draft/2020-12/schema
+  type: object
+  required: [type, serial, audit_time, msg]
+  properties:
+    type:
+      type: string
+    msg:
+      type: string

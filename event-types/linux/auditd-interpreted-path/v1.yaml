@@ -1,0 +1,46 @@
+type: event-type
+id: linux.auditd.interpreted.path
+version: v1
+min_engine_version: 0.13.0
+full_name: Linux Audit PATH Record (ausearch -i)
+
+format: line_kv
+
+# A PATH record as `ausearch -i` prints it. An audit event carries one PATH
+# record per file it touched, all under one header, told apart by item; hence
+# an event type of its own that adds item to the correlation key. Other
+# record types use linux.auditd.interpreted@v1.
+timestamp: audit_time
+timestamp_format: "01/02/2006 15:04:05.000"
+derived:
+  msg: "audit(${ref.audit_time}:${ref.serial})"
+correlation: [msg, type, item]
+
+defaults:
+  type: PATH
+
+splunk:
+  source: auditd
+  sourcetype: auditd
+
+line_kv_layout:
+  template: "type={type} msg={msg} : "
+  suffix: " "
+  pair_separator: " "
+  kv_separator: "="
+  hidden: [audit_time, serial]
+  free_text:
+    template: [msg]
+    fields: [name]
+  fields: [item, name, inode, dev, mode, ouid, ogid, rdev, nametype,
+           cap_fp, cap_fi, cap_fe, cap_fver, cap_frootid]
+
+schema:
+  $schema: https://json-schema.org/draft/2020-12/schema
+  type: object
+  required: [type, serial, audit_time, msg, item]
+  properties:
+    type:
+      const: PATH
+    msg:
+      type: string
