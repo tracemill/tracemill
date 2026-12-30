@@ -1,0 +1,18 @@
+type: job
+name: Linux Auditd Private Keys and Certificate Enumeration
+detection:
+  source: escu
+  name: "ESCU - Linux Auditd Private Keys and Certificate Enumeration - Rule"
+  id: 892eb674-3344-4143-8e52-4775b1daf3f1
+description: |
+  Validates detection of grep run with a pattern for certificate file
+  names, recorded as an EXECVE record in the Linux audit log.
+mitre:
+  tactics: [credential-access]
+  techniques: [T1552.004]
+
+workloads:
+  - scenario: scenarios/linux/auditd/execve/grep-certificate-file-names
+    expectation:
+      expected: alert
+      summary: "grep -E runs with a .pem, .cer and .crt pattern"
