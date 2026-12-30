@@ -1,0 +1,18 @@
+type: job
+name: Linux Auditd At Application Execution
+detection:
+  source: escu
+  name: "ESCU - Linux Auditd At Application Execution - Rule"
+  id: 9f306e0a-1c36-469e-8892-968ca12470dd
+description: |
+  Validates detection of at run by a user to queue a job, recorded as a
+  SYSCALL record in the Linux audit log.
+mitre:
+  tactics: [execution, persistence, privilege-escalation]
+  techniques: [T1053.002]
+
+workloads:
+  - scenario: scenarios/linux/auditd/syscall/at-schedules-job
+    expectation:
+      expected: alert
+      summary: "at runs as a regular user"
