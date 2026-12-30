@@ -5,7 +5,9 @@ description: |
   restart and a service name, for example hello_evil. The event records
   the command, not whether the service restarted.
 tags: [eid1]
-mitre: {}
+mitre:
+  tactics: [execution, persistence, privilege-escalation]
+  techniques: [T1053.006]
 
 state:
   computer:            gen.hostname(class=linux)
