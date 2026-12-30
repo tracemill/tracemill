@@ -1,0 +1,33 @@
+type: job
+name: Windows Admon Group Policy Object Created
+detection:
+  source: escu
+  name: "ESCU - Windows Admon Group Policy Object Created - Rule"
+  id: 69201633-30d9-48ef-b1b6-e680805f0582
+description: |
+  Validates detection of a new Group Policy Object. Active Directory
+  Monitoring reports an Update for a Group-Policy-Container object whose
+  version counter is still 0, the state of a policy that has just been
+  created. A Group Policy Object linked to a domain or organizational unit
+  can push settings, scripts and scheduled tasks to every computer and user
+  under it.
+
+mitre:
+  tactics: [defense-impairment, privilege-escalation]
+  techniques: [T1484.001]
+
+state:
+  domain_short:        CORP
+  domain_tld:          local
+
+workloads:
+  - scenario: scenarios/windows/admon/group-policy-container/gpo-created
+    bindings:
+      domain_short:  ref.domain_short
+      domain_tld:    ref.domain_tld
+    expectation:
+      expected: alert
+      summary: "A new Group Policy Object is reported with version counter 0"
+      mitre:
+        tactics: [defense-impairment, privilege-escalation]
+        techniques: [T1484.001]
