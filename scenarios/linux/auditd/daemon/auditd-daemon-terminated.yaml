@@ -1,0 +1,25 @@
+type: scenario
+description: |
+  auditd is told to terminate and logs a DAEMON_END record before it
+  exits, so audit records stop being written. The record is shown as
+  ausearch -i prints it.
+mitre:
+  tactics: [defense-impairment]
+  techniques: [T1685.004]
+
+state:
+  serial: gen.int(min=1000, max=9999999)
+  auid: root
+  pid: "1"
+
+steps:
+  - emit:
+      event_type: linux.auditd.interpreted@v1
+      fields:
+        type: DAEMON_END
+        serial: ref.serial
+        op: 'terminate'
+        auid: ref.auid
+        pid: ref.pid
+        subj: 'unconfined'
+        res: 'success'
