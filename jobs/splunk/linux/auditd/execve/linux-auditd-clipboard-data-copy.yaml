@@ -1,0 +1,18 @@
+type: job
+name: Linux Auditd Clipboard Data Copy
+detection:
+  source: escu
+  name: "ESCU - Linux Auditd Clipboard Data Copy - Rule"
+  id: 9ddfe470-c4d0-4e60-8668-7337bd699edd
+description: |
+  Validates detection of xclip run on the clipboard selection to set its
+  content, recorded as an EXECVE record in the Linux audit log.
+mitre:
+  tactics: [collection]
+  techniques: [T1115]
+
+workloads:
+  - scenario: scenarios/linux/auditd/execve/xclip-set-clipboard
+    expectation:
+      expected: alert
+      summary: "xclip runs with -selection clipboard to set the clipboard"
