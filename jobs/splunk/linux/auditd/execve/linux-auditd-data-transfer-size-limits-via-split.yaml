@@ -1,0 +1,18 @@
+type: job
+name: Linux Auditd Data Transfer Size Limits Via Split
+detection:
+  source: escu
+  name: "ESCU - Linux Auditd Data Transfer Size Limits Via Split - Rule"
+  id: 4669561d-3bbd-44e3-857c-0e3c6ef2120c
+description: |
+  Validates detection of split run to cut a file into fixed-size chunks,
+  recorded as an EXECVE record in the Linux audit log.
+mitre:
+  tactics: [exfiltration]
+  techniques: [T1030]
+
+workloads:
+  - scenario: scenarios/linux/auditd/execve/split-file-into-chunks
+    expectation:
+      expected: alert
+      summary: "split runs with -b on a file"
