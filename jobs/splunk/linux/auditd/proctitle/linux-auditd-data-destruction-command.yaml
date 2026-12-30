@@ -1,0 +1,18 @@
+type: job
+name: Linux Auditd Data Destruction Command
+detection:
+  source: escu
+  name: "ESCU - Linux Auditd Data Destruction Command - Rule"
+  id: 4da5ce1a-f71b-4e71-bb73-c0a3c73f3c3c
+description: |
+  Validates detection of rm -rf run with --no-preserve-root, recorded as a
+  PROCTITLE record in the Linux audit log.
+mitre:
+  tactics: [impact]
+  techniques: [T1485]
+
+workloads:
+  - scenario: scenarios/linux/auditd/proctitle/rm-recursive-no-preserve-root
+    expectation:
+      expected: alert
+      summary: "rm -rf runs with --no-preserve-root"
