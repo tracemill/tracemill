@@ -1,0 +1,18 @@
+type: job
+name: Linux Auditd Database File And Directory Discovery
+detection:
+  source: escu
+  name: "ESCU - Linux Auditd Database File And Directory Discovery - Rule"
+  id: f616c4f3-bde9-41cf-856c-019b65f668bb
+description: |
+  Validates detection of grep run with a pattern for database file names,
+  recorded as an EXECVE record in the Linux audit log.
+mitre:
+  tactics: [discovery]
+  techniques: [T1083]
+
+workloads:
+  - scenario: scenarios/linux/auditd/execve/grep-database-file-names
+    expectation:
+      expected: alert
+      summary: "grep -E runs with a .db and .sqlite pattern"
