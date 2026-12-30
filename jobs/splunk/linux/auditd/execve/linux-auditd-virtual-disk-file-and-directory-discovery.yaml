@@ -1,0 +1,18 @@
+type: job
+name: Linux Auditd Virtual Disk File And Directory Discovery
+detection:
+  source: escu
+  name: "ESCU - Linux Auditd Virtual Disk File And Directory Discovery - Rule"
+  id: eec78cef-d4c8-4b35-8f5b-6922102a4a41
+description: |
+  Validates detection of grep run with a pattern for virtual disk file
+  names, recorded as an EXECVE record in the Linux audit log.
+mitre:
+  tactics: [discovery]
+  techniques: [T1083]
+
+workloads:
+  - scenario: scenarios/linux/auditd/execve/grep-virtual-disk-file-names
+    expectation:
+      expected: alert
+      summary: "grep -E runs with a .vhd and .vmdk pattern"
