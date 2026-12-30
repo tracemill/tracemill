@@ -1,0 +1,18 @@
+type: job
+name: Linux Auditd Add User Account
+detection:
+  source: escu
+  name: "ESCU - Linux Auditd Add User Account - Rule"
+  id: aae66dc0-74b4-4807-b480-b35f8027abb4
+description: |
+  Validates detection of useradd run to create a local account, recorded
+  as a PROCTITLE record in the Linux audit log.
+mitre:
+  tactics: [persistence]
+  techniques: [T1136.001]
+
+workloads:
+  - scenario: scenarios/linux/auditd/proctitle/useradd-account-created
+    expectation:
+      expected: alert
+      summary: "useradd runs to create a local account"
