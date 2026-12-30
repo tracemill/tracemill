@@ -8,28 +8,24 @@ description: |
   Validates detection of a change to the Default Domain Policy. Active
   Directory Monitoring reports an Update for the Group Policy Object that
   every domain links at its root, so a setting, script or scheduled task
-  added to it reaches every computer and user in the domain.
+  added to it can reach every computer and user in the domain.
 
 mitre:
-  tactics: [defense-evasion, privilege-escalation]
+  tactics: [defense-impairment, privilege-escalation]
   techniques: [T1484.001]
 
 state:
   domain_short:        CORP
   domain_tld:          local
-  domain_short_lower:  fn.lower(ref.domain_short)
-  domain_fqdn:         "${ref.domain_short_lower}.${ref.domain_tld}"
-  dc_name:             gen.hostname(class=windows-server, domain=ref.domain_fqdn)
 
 workloads:
   - scenario: scenarios/windows/admon/group-policy-container/default-domain-policy-updated
     bindings:
       domain_short:  ref.domain_short
       domain_tld:    ref.domain_tld
-      dc_name:       ref.dc_name
     expectation:
       expected: alert
       summary: "The Default Domain Policy is reported as updated"
       mitre:
-        tactics: [defense-evasion, privilege-escalation]
+        tactics: [defense-impairment, privilege-escalation]
         techniques: [T1484.001]

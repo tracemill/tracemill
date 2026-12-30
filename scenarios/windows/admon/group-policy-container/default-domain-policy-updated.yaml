@@ -2,13 +2,13 @@ type: scenario
 description: |
   Active Directory Monitoring reports a change to the Default Domain Policy,
   the Group Policy Object that every domain creates with its fixed policy
-  GUID and links at the domain root, so its settings reach every computer
-  and user in the domain. The record is an Update carrying the policy's
+  GUID and links at the domain root, so its settings can reach every
+  computer and user in the domain. The record is an Update carrying the policy's
   current version counter, its SYSVOL path and the domain controller that
   recorded the change.
 
 mitre:
-  tactics: [defense-evasion, privilege-escalation]
+  tactics: [defense-impairment, privilege-escalation]
   techniques: [T1484.001]
 
 state:
