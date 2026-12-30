@@ -1,0 +1,56 @@
+type: event-type
+id: linux.auditd.interpreted
+version: v1
+full_name: Linux Audit Record (ausearch -i)
+format: line_kv
+
+# One audit record as `ausearch -i` prints it: numeric values translated
+# (uid=root, syscall=execve), proctitle decoded to text, the header time in
+# the host's calendar format, ` : ` after the header and a trailing space.
+# PATH records use linux.auditd.interpreted.path@v1. Records of one audit
+# event share a header; emit them as consecutive steps with no wait between
+# them so they share audit_time.
+timestamp: audit_time
+timestamp_format: "01/02/2006 15:04:05.000"
+derived:
+  msg: "audit(${ref.audit_time}:${ref.serial})"
+correlation: [msg, type]
+
+splunk:
+  source: auditd
+  sourcetype: auditd
+
+line_kv_layout:
+  template: "type={type} msg={msg} : "
+  suffix: " "
+  pair_separator: " "
+  kv_separator: "="
+  hidden: [audit_time, serial]
+  free_text:
+    template: [msg]
+    fields:
+      DAEMON_ABORT: [subj]
+      DAEMON_START: [subj]
+      EXECVE: [a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20, a21, a22, a23, a24, a25, a26, a27, a28, a29, a30, a31, a32, a33, a34, a35, a36, a37, a38, a39, a40, a41, a42, a43, a44, a45, a46, a47, a48, a49, a50, a51, a52, a53, a54, a55, a56, a57, a58, a59, a60, a61, a62, a63, a64, a65, a66, a67, a68, a69, a70, a71, a72]
+      PROCTITLE: [proctitle]
+      SYSCALL: [exit]
+  fields_by: type
+  fields:
+    CWD: [cwd]
+    DAEMON_ABORT: [op, auid, pid, uid, ses, subj, res]
+    DAEMON_END: [op, auid, pid, subj, res]
+    DAEMON_START: [op, ver, format, kernel, auid, pid, uid, ses, subj, res]
+    EXECVE: [argc, a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20, a21, a22, a23, a24, a25, a26, a27, a28, a29, a30, a31, a32, a33, a34, a35, a36, a37, a38, a39, a40, a41, a42, a43, a44, a45, a46, a47, a48, a49, a50, a51, a52, a53, a54, a55, a56, a57, a58, a59, a60, a61, a62, a63, a64, a65, a66, a67, a68, a69, a70, a71, a72]
+    PROCTITLE: [proctitle]
+    SYSCALL: [arch, syscall, success, exit, a0, a1, a2, a3, items, ppid, pid, auid, uid, gid,
+              euid, suid, fsuid, egid, sgid, fsgid, tty, ses, comm, exe, subj, key]
+
+schema:
+  $schema: https://json-schema.org/draft/2020-12/schema
+  type: object
+  required: [type, serial, audit_time, msg]
+  properties:
+    type:
+      type: string
+    msg:
+      type: string

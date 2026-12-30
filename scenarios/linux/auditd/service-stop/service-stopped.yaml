@@ -1,0 +1,28 @@
+type: scenario
+description: |
+  systemd stops a service, as an attacker does to switch off auditing or
+  endpoint monitoring before acting. The Linux audit log records a
+  SERVICE_STOP record from systemd naming the stopped unit, with the
+  enriched UID and AUID forms appended.
+mitre:
+  tactics: [impact]
+  techniques: [T1489]
+
+state:
+  unit:   auditd
+  serial: gen.int(min=1000, max=9999999)
+
+steps:
+  - emit:
+      event_type: linux.auditd@v1
+      fields:
+        type: SERVICE_STOP
+        serial: ref.serial
+        pid: "1"
+        uid: "0"
+        auid: "4294967295"
+        ses: "4294967295"
+        subj: unconfined
+        inner_msg: "'unit=${ref.unit} comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'"
+        UID: '"root"'
+        AUID: '"unset"'

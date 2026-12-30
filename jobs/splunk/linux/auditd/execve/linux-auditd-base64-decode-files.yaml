@@ -1,0 +1,18 @@
+type: job
+name: Linux Auditd Base64 Decode Files
+detection:
+  source: escu
+  name: "ESCU - Linux Auditd Base64 Decode Files - Rule"
+  id: 5890ba10-4e48-4dc0-8a40-3e1ebe75e737
+description: |
+  Validates detection of base64 -d decoding an encoded string, recorded as
+  an EXECVE record in the Linux audit log.
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1140]
+
+workloads:
+  - scenario: scenarios/linux/auditd/execve/base64-decode
+    expectation:
+      expected: alert
+      summary: "base64 runs with -d and an encoded string"

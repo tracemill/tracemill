@@ -143,6 +143,12 @@ event-types/
     audit/
       v1.yaml                              # type: event-type
   linux/
+    auditd/
+      v1.yaml                              # type: event-type
+    auditd-interpreted/
+      v1.yaml                              # type: event-type
+    auditd-interpreted-path/
+      v1.yaml                              # type: event-type
     sysmon/
       v1.yaml                              # type: event-type
   o365/
@@ -227,6 +233,9 @@ event-category level groups related events together:
 | `windows/sysmon` | `clipboard-change` | EID 24 |
 | `windows/sysmon` | `file-executable-detected` | EID 29 |
 | `windows/powershell` | `script-block` | 4104 |
+| `linux/auditd` | `execve` | EXECVE records |
+| `linux/auditd` | `path` | CWD and PATH records of one audit event |
+| `linux/auditd` | `service-stop` | SERVICE_STOP records |
 | `windows/wineventlog` | `account-management` | 4720, 4722–4728, 4731–4733, 4738, 4741, 4742, 4781, 4794, 4798 |
 | `windows/wineventlog` | `account-logon` | 4768, 4769, 4776 |
 | `windows/wineventlog` | `kerberos-authentication-service` | 4768, 4771 |
