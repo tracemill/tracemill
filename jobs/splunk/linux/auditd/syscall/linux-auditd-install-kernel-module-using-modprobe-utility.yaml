@@ -1,0 +1,18 @@
+type: job
+name: Linux Auditd Install Kernel Module Using Modprobe Utility
+detection:
+  source: escu
+  name: "ESCU - Linux Auditd Install Kernel Module Using Modprobe Utility - Rule"
+  id: 95165985-ace5-4d42-9c42-93a89a5af901
+description: |
+  Validates detection of modprobe being executed, recorded as a SYSCALL
+  record in the Linux audit log.
+mitre:
+  tactics: [persistence, privilege-escalation]
+  techniques: [T1547.006]
+
+workloads:
+  - scenario: scenarios/linux/auditd/syscall/modprobe-runs
+    expectation:
+      expected: alert
+      summary: "modprobe is executed"
