@@ -1,0 +1,18 @@
+type: job
+name: Linux Auditd Doas Tool Execution
+detection:
+  source: escu
+  name: "ESCU - Linux Auditd Doas Tool Execution - Rule"
+  id: 91b8ca78-f205-4826-a3ef-cd8d6b24e97b
+description: |
+  Validates detection of doas being run, recorded as a SYSCALL record in
+  the Linux audit log.
+mitre:
+  tactics: [privilege-escalation, defense-evasion]
+  techniques: [T1548.003]
+
+workloads:
+  - scenario: scenarios/linux/auditd/syscall/doas-runs
+    expectation:
+      expected: alert
+      summary: "doas starts with an effective user ID of root"
