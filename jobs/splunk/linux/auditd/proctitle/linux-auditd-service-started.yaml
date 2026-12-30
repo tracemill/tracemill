@@ -1,0 +1,18 @@
+type: job
+name: Linux Auditd Service Started
+detection:
+  source: escu
+  name: "ESCU - Linux Auditd Service Started - Rule"
+  id: b5eed06d-5c97-4092-a3a1-fa4b7e77c71a
+description: |
+  Validates detection of systemctl run under sudo to start a service,
+  recorded as a PROCTITLE record in the Linux audit log.
+mitre:
+  tactics: [execution]
+  techniques: [T1569.002]
+
+workloads:
+  - scenario: scenarios/linux/auditd/proctitle/sudo-systemctl-start-service
+    expectation:
+      expected: alert
+      summary: "sudo systemctl start runs on atd"
