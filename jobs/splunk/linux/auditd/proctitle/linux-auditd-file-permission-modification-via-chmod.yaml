@@ -1,0 +1,18 @@
+type: job
+name: Linux Auditd File Permission Modification Via Chmod
+detection:
+  source: escu
+  name: "ESCU - Linux Auditd File Permission Modification Via Chmod - Rule"
+  id: 5f1d2ea7-eec0-4790-8b24-6875312ad492
+description: |
+  Validates detection of chmod run with mode 777 on a file, recorded as a
+  PROCTITLE record in the Linux audit log.
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1222.002]
+
+workloads:
+  - scenario: scenarios/linux/auditd/proctitle/chmod-777-file
+    expectation:
+      expected: alert
+      summary: "chmod runs with mode 777 on a file"
