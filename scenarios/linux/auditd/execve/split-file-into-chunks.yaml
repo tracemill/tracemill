@@ -1,0 +1,28 @@
+type: scenario
+description: |
+  split is run with -b to cut a file into fixed-size chunks, which keeps
+  each piece under a transfer size limit. The Linux audit log, as ausearch
+  -i prints it, records the EXECVE record of the command and its
+  arguments. The record shows the command, not whether it succeeded.
+mitre:
+  tactics: [exfiltration]
+  techniques: [T1030]
+
+state:
+  serial: gen.int(min=1000, max=9999999)
+  a0: 'split'
+  a1: '-b'
+  a2: '1000000'
+  a3: 'split_me.txt'
+
+steps:
+  - emit:
+      event_type: linux.auditd.interpreted@v1
+      fields:
+        type: EXECVE
+        serial: ref.serial
+        argc: "4"
+        a0: ref.a0
+        a1: ref.a1
+        a2: ref.a2
+        a3: ref.a3
