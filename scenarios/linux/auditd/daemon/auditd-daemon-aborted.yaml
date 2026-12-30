@@ -1,0 +1,27 @@
+type: scenario
+description: |
+  auditd fails to register its process ID with the kernel and aborts,
+  logging a DAEMON_ABORT record for the failed set-pid operation. The
+  record is shown as ausearch -i prints it.
+mitre:
+  tactics: [defense-impairment]
+  techniques: [T1685.004]
+
+state:
+  serial: gen.int(min=1000, max=9999999)
+  auid: unset
+  pid: gen.int(min=1000, max=99999)
+
+steps:
+  - emit:
+      event_type: linux.auditd.interpreted@v1
+      fields:
+        type: DAEMON_ABORT
+        serial: ref.serial
+        op: 'set-pid'
+        auid: ref.auid
+        pid: ref.pid
+        uid: 'root'
+        ses: 'unset'
+        subj: 'unconfined '
+        res: 'failed'
