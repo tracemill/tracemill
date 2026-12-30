@@ -1,0 +1,18 @@
+type: job
+name: Linux Auditd Change File Owner To Root
+detection:
+  source: escu
+  name: "ESCU - Linux Auditd Change File Owner To Root - Rule"
+  id: 7b87c556-0ca4-47e0-b84c-6cd62a0a3e90
+description: |
+  Validates detection of chown run with root as the new owner, recorded as
+  a PROCTITLE record in the Linux audit log.
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1222.002]
+
+workloads:
+  - scenario: scenarios/linux/auditd/proctitle/chown-file-to-root
+    expectation:
+      expected: alert
+      summary: "chown runs with root:root as the owner"
