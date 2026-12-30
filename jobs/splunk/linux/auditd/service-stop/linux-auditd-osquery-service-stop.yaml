@@ -1,0 +1,20 @@
+type: job
+name: Linux Auditd Osquery Service Stop
+detection:
+  source: escu
+  name: "ESCU - Linux Auditd Osquery Service Stop - Rule"
+  id: 0c320fea-6e87-4b99-a884-74d09d4b655d
+description: |
+  Validates detection of systemd stopping the osqueryd service, recorded
+  as a SERVICE_STOP record in the Linux audit log.
+mitre:
+  tactics: [impact]
+  techniques: [T1489]
+
+workloads:
+  - scenario: scenarios/linux/auditd/service-stop/service-stopped
+    bindings:
+      unit: osqueryd
+    expectation:
+      expected: alert
+      summary: "systemd stops the osqueryd unit"
