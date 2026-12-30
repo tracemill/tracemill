@@ -1,0 +1,18 @@
+type: job
+name: Linux Auditd Whoami User Discovery
+detection:
+  source: escu
+  name: "ESCU - Linux Auditd Whoami User Discovery - Rule"
+  id: d1ff2e22-310d-446a-80b3-faedaa7b3b52
+description: |
+  Validates detection of whoami being executed, recorded as a SYSCALL
+  record in the Linux audit log.
+mitre:
+  tactics: [discovery]
+  techniques: [T1033]
+
+workloads:
+  - scenario: scenarios/linux/auditd/syscall/whoami-runs
+    expectation:
+      expected: alert
+      summary: "whoami is executed"

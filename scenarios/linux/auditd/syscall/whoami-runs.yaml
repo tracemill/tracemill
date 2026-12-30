@@ -1,0 +1,50 @@
+type: scenario
+description: |
+  A user runs whoami to print the name of the current user. The Linux
+  audit log, as ausearch -i prints it, records the SYSCALL record of the
+  program. The record shows the call, not what the program did with it.
+mitre:
+  tactics: [discovery]
+  techniques: [T1033]
+
+state:
+  serial: gen.int(min=1000, max=9999999)
+  ppid: gen.int(min=1000, max=49999)
+  pid: gen.int(min=50000, max=99999)
+  comm: 'whoami'
+  exe: '/usr/bin/whoami'
+  uid: 'ubuntu'
+  syscall: 'execve'
+
+steps:
+  - emit:
+      event_type: linux.auditd.interpreted@v1
+      fields:
+        type: SYSCALL
+        serial: ref.serial
+        arch: 'x86_64'
+        syscall: ref.syscall
+        success: 'yes'
+        exit: '0'
+        a0: '0x5f43d73edef0'
+        a1: '0x5f43a9a27798'
+        a2: '0x5f43d73ede18'
+        a3: '0x773904c1ad10'
+        items: '2'
+        ppid: ref.ppid
+        pid: ref.pid
+        auid: 'ubuntu'
+        uid: ref.uid
+        gid: 'ubuntu'
+        euid: ref.uid
+        suid: ref.uid
+        fsuid: ref.uid
+        egid: 'ubuntu'
+        sgid: 'ubuntu'
+        fsgid: 'ubuntu'
+        tty: 'pts0'
+        ses: '3'
+        comm: ref.comm
+        exe: ref.exe
+        subj: 'unconfined'
+        key: 'recon'
