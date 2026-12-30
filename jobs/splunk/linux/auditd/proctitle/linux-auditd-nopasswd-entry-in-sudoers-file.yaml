@@ -1,0 +1,18 @@
+type: job
+name: Linux Auditd Nopasswd Entry In Sudoers File
+detection:
+  source: escu
+  name: "ESCU - Linux Auditd Nopasswd Entry In Sudoers File - Rule"
+  id: 651df959-ad17-4b73-a323-90cb96d5fa1b
+description: |
+  Validates detection of echo run with a NOPASSWD sudoers rule as its
+  arguments, recorded as a PROCTITLE record in the Linux audit log.
+mitre:
+  tactics: [privilege-escalation, defense-evasion]
+  techniques: [T1548.003]
+
+workloads:
+  - scenario: scenarios/linux/auditd/proctitle/echo-nopasswd-sudoers-entry
+    expectation:
+      expected: alert
+      summary: "echo runs with a NOPASSWD sudoers rule as its arguments"
