@@ -1,0 +1,18 @@
+type: job
+name: Linux Auditd Shred Overwrite Command
+detection:
+  source: escu
+  name: "ESCU - Linux Auditd Shred Overwrite Command - Rule"
+  id: ce2bde4d-a1d4-4452-8c87-98440e5adfb3
+description: |
+  Validates detection of shred run to overwrite and delete a file,
+  recorded as a PROCTITLE record in the Linux audit log.
+mitre:
+  tactics: [impact]
+  techniques: [T1485]
+
+workloads:
+  - scenario: scenarios/linux/auditd/proctitle/shred-overwrite-and-delete
+    expectation:
+      expected: alert
+      summary: "shred runs with -n, -u and -z"
