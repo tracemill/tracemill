@@ -1,0 +1,27 @@
+type: scenario
+description: |
+  sudo is run with LD_PRELOAD set to a shared object in the current
+  directory, which loads it into the program sudo starts ahead of its own
+  libraries. The Linux audit log, as ausearch -i prints it, records the
+  EXECVE record of the command and its arguments. The record shows the
+  command, not whether it succeeded.
+mitre:
+  tactics: [persistence, privilege-escalation, defense-evasion]
+  techniques: [T1574.006]
+
+state:
+  serial: gen.int(min=1000, max=9999999)
+  a0: 'sudo'
+  a1: 'LD_PRELOAD=./myfopen.so'
+  a2: './prog'
+
+steps:
+  - emit:
+      event_type: linux.auditd.interpreted@v1
+      fields:
+        type: EXECVE
+        serial: ref.serial
+        argc: "3"
+        a0: ref.a0
+        a1: ref.a1
+        a2: ref.a2
