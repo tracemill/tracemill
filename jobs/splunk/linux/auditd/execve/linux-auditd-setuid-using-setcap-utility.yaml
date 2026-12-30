@@ -1,0 +1,18 @@
+type: job
+name: Linux Auditd Setuid Using Setcap Utility
+detection:
+  source: escu
+  name: "ESCU - Linux Auditd Setuid Using Setcap Utility - Rule"
+  id: 1474459a-302b-4255-8add-d82f96d14cd9
+description: |
+  Validates detection of setcap run to grant cap_setuid to a file,
+  recorded as an EXECVE record in the Linux audit log.
+mitre:
+  tactics: [privilege-escalation, defense-evasion]
+  techniques: [T1548.001]
+
+workloads:
+  - scenario: scenarios/linux/auditd/execve/setcap-setuid-capability
+    expectation:
+      expected: alert
+      summary: "setcap runs with cap_setuid+ep"
