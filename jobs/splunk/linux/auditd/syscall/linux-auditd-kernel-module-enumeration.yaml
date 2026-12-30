@@ -1,0 +1,18 @@
+type: job
+name: Linux Auditd Kernel Module Enumeration
+detection:
+  source: escu
+  name: "ESCU - Linux Auditd Kernel Module Enumeration - Rule"
+  id: d1b088de-c47a-4572-9339-bdcc26493b32
+description: |
+  Validates detection of lsmod being executed, recorded as a SYSCALL
+  record in the Linux audit log.
+mitre:
+  tactics: [discovery, defense-evasion]
+  techniques: [T1082, T1014]
+
+workloads:
+  - scenario: scenarios/linux/auditd/syscall/lsmod-runs
+    expectation:
+      expected: alert
+      summary: "lsmod is executed"
