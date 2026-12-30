@@ -1,0 +1,18 @@
+type: job
+name: Linux Auditd System Network Configuration Discovery
+detection:
+  source: escu
+  name: "ESCU - Linux Auditd System Network Configuration Discovery - Rule"
+  id: 5db16825-81bd-4923-a8d6-d6a13a59832a
+description: |
+  Validates detection of four network configuration tools run within 15
+  minutes, recorded as a SYSCALL record in the Linux audit log.
+mitre:
+  tactics: [discovery]
+  techniques: [T1016]
+
+workloads:
+  - scenario: scenarios/linux/auditd/syscall/network-config-tools-run
+    expectation:
+      expected: alert
+      summary: "ifconfig, iptables, netstat and ss run in a row"
