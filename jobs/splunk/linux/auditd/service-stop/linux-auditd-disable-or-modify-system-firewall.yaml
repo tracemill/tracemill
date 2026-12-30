@@ -1,0 +1,20 @@
+type: job
+name: Linux Auditd Disable Or Modify System Firewall
+detection:
+  source: escu
+  name: "ESCU - Linux Auditd Disable Or Modify System Firewall - Rule"
+  id: 07052556-d4b5-4bae-89aa-cbdc1bb11250
+description: |
+  Validates detection of systemd stopping the firewalld service, recorded
+  as a SERVICE_STOP record in the Linux audit log.
+mitre:
+  tactics: [defense-impairment]
+  techniques: [T1686]
+
+workloads:
+  - scenario: scenarios/linux/auditd/service-stop/service-stopped
+    bindings:
+      unit: firewalld
+    expectation:
+      expected: alert
+      summary: "systemd stops the firewalld unit"
