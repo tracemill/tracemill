@@ -1,0 +1,18 @@
+type: job
+name: Linux Auditd Kernel Module Using Rmmod Utility
+detection:
+  source: escu
+  name: "ESCU - Linux Auditd Kernel Module Using Rmmod Utility - Rule"
+  id: 31810b7a-0abe-42be-a210-0dec8106afee
+description: |
+  Validates detection of rmmod being executed, recorded as a SYSCALL
+  record in the Linux audit log.
+mitre:
+  tactics: [persistence, privilege-escalation]
+  techniques: [T1547.006]
+
+workloads:
+  - scenario: scenarios/linux/auditd/syscall/rmmod-runs
+    expectation:
+      expected: alert
+      summary: "rmmod is executed"
