@@ -1,0 +1,18 @@
+type: job
+name: Linux Auditd File Permissions Modification Via Chattr
+detection:
+  source: escu
+  name: "ESCU - Linux Auditd File Permissions Modification Via Chattr - Rule"
+  id: f2d1110d-b01c-4a58-9975-90a9edeb083a
+description: |
+  Validates detection of chattr -i run to clear a file immutable flag,
+  recorded as a PROCTITLE record in the Linux audit log.
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1222.002]
+
+workloads:
+  - scenario: scenarios/linux/auditd/proctitle/chattr-remove-immutable-flag
+    expectation:
+      expected: alert
+      summary: "chattr -i runs on a cron spool file"
