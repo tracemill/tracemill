@@ -1,0 +1,18 @@
+type: job
+name: Linux Auditd Hardware Addition Swapoff
+detection:
+  source: escu
+  name: "ESCU - Linux Auditd Hardware Addition Swapoff - Rule"
+  id: 5728bb16-1a0b-4b66-bce2-0074ac839770
+description: |
+  Validates detection of swapoff -a being run, recorded as a PROCTITLE
+  record in the Linux audit log.
+mitre:
+  tactics: [initial-access]
+  techniques: [T1200]
+
+workloads:
+  - scenario: scenarios/linux/auditd/proctitle/swapoff-all
+    expectation:
+      expected: alert
+      summary: "swapoff -a runs"

@@ -235,6 +235,7 @@ event-category level groups related events together:
 | `windows/powershell` | `script-block` | 4104 |
 | `linux/auditd` | `execve` | EXECVE records |
 | `linux/auditd` | `path` | CWD and PATH records of one audit event |
+| `linux/auditd` | `proctitle` | PROCTITLE records |
 | `linux/auditd` | `service-stop` | SERVICE_STOP records |
 | `windows/wineventlog` | `account-management` | 4720, 4722–4728, 4731–4733, 4738, 4741, 4742, 4781, 4794, 4798 |
 | `windows/wineventlog` | `account-logon` | 4768, 4769, 4776 |
