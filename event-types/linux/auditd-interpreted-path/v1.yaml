@@ -31,6 +31,7 @@ line_kv_layout:
   hidden: [audit_time, serial]
   free_text:
     template: [msg]
+    fields: [name]
   fields: [item, name, inode, dev, mode, ouid, ogid, rdev, nametype,
            cap_fp, cap_fi, cap_fe, cap_fver, cap_frootid]
 
