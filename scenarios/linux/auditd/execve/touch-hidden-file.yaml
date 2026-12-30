@@ -1,0 +1,24 @@
+type: scenario
+description: |
+  touch is run to create a file whose name starts with a dot, which hides
+  it from a plain ls. The Linux audit log, as ausearch -i prints it,
+  records the EXECVE record of the command and its arguments. The record
+  shows the command, not whether it succeeded.
+mitre:
+  tactics: [defense-evasion]
+  techniques: [T1564.001]
+
+state:
+  serial: gen.int(min=1000, max=9999999)
+  a0: 'touch'
+  a1: './.hide_this_data.txt'
+
+steps:
+  - emit:
+      event_type: linux.auditd.interpreted@v1
+      fields:
+        type: EXECVE
+        serial: ref.serial
+        argc: "2"
+        a0: ref.a0
+        a1: ref.a1
