@@ -1,0 +1,18 @@
+type: job
+name: Linux Auditd Insert Kernel Module Using Insmod Utility
+detection:
+  source: escu
+  name: "ESCU - Linux Auditd Insert Kernel Module Using Insmod Utility - Rule"
+  id: bc0ca53f-dea6-4906-9b12-09c396fdf1d3
+description: |
+  Validates detection of insmod being executed, recorded as a SYSCALL
+  record in the Linux audit log.
+mitre:
+  tactics: [persistence, privilege-escalation]
+  techniques: [T1547.006]
+
+workloads:
+  - scenario: scenarios/linux/auditd/syscall/insmod-runs
+    expectation:
+      expected: alert
+      summary: "insmod is executed"

@@ -1,0 +1,51 @@
+type: scenario
+description: |
+  root runs insmod, the kmod tool that loads a kernel module from a file.
+  The Linux audit log, as ausearch -i prints it, records the SYSCALL
+  record of the program. The record shows the call, not what the program
+  did with it.
+mitre:
+  tactics: [persistence, privilege-escalation]
+  techniques: [T1547.006]
+
+state:
+  serial: gen.int(min=1000, max=9999999)
+  ppid: gen.int(min=1000, max=49999)
+  pid: gen.int(min=50000, max=99999)
+  comm: 'insmod'
+  exe: '/usr/bin/kmod'
+  uid: 'root'
+  syscall: 'execve'
+
+steps:
+  - emit:
+      event_type: linux.auditd.interpreted@v1
+      fields:
+        type: SYSCALL
+        serial: ref.serial
+        arch: 'x86_64'
+        syscall: ref.syscall
+        success: 'yes'
+        exit: '0'
+        a0: '0x57f75f4c9758'
+        a1: '0x57f75f4b8ce0'
+        a2: '0x57f75f4ca790'
+        a3: '0x0'
+        items: '2'
+        ppid: ref.ppid
+        pid: ref.pid
+        auid: 'ubuntu'
+        uid: ref.uid
+        gid: 'root'
+        euid: ref.uid
+        suid: ref.uid
+        fsuid: ref.uid
+        egid: 'root'
+        sgid: 'root'
+        fsgid: 'root'
+        tty: 'pts1'
+        ses: '3'
+        comm: ref.comm
+        exe: ref.exe
+        subj: 'unconfined'
+        key: 'rootcmd'
