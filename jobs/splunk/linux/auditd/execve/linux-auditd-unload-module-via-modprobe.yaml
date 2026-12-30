@@ -1,0 +1,18 @@
+type: job
+name: Linux Auditd Unload Module Via Modprobe
+detection:
+  source: escu
+  name: "ESCU - Linux Auditd Unload Module Via Modprobe - Rule"
+  id: 90964d6a-4b5f-409a-85bd-95e261e03fe9
+description: |
+  Validates detection of modprobe -r run to unload a kernel module,
+  recorded as an EXECVE record in the Linux audit log.
+mitre:
+  tactics: [persistence, privilege-escalation]
+  techniques: [T1547.006]
+
+workloads:
+  - scenario: scenarios/linux/auditd/execve/modprobe-remove-module
+    expectation:
+      expected: alert
+      summary: "modprobe -r runs on a module"
