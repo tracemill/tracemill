@@ -1,0 +1,18 @@
+type: job
+name: Linux Auditd Edit Cron Table Parameter
+detection:
+  source: escu
+  name: "ESCU - Linux Auditd Edit Cron Table Parameter - Rule"
+  id: f4bb7321-7e64-4d1e-b1aa-21f8b019a91f
+description: |
+  Validates detection of crontab being executed, recorded as a SYSCALL
+  record in the Linux audit log.
+mitre:
+  tactics: [execution, persistence, privilege-escalation]
+  techniques: [T1053.003]
+
+workloads:
+  - scenario: scenarios/linux/auditd/syscall/crontab-runs
+    expectation:
+      expected: alert
+      summary: "crontab is executed"

@@ -1,0 +1,50 @@
+type: scenario
+description: |
+  root runs crontab, the tool that edits a user cron table. The Linux
+  audit log, as ausearch -i prints it, records the SYSCALL record of the
+  program. The record shows the call, not what the program did with it.
+mitre:
+  tactics: [execution, persistence, privilege-escalation]
+  techniques: [T1053.003]
+
+state:
+  serial: gen.int(min=1000, max=9999999)
+  ppid: gen.int(min=1000, max=49999)
+  pid: gen.int(min=50000, max=99999)
+  comm: 'crontab'
+  exe: '/usr/bin/crontab'
+  uid: 'root'
+  syscall: 'execve'
+
+steps:
+  - emit:
+      event_type: linux.auditd.interpreted@v1
+      fields:
+        type: SYSCALL
+        serial: ref.serial
+        arch: 'x86_64'
+        syscall: ref.syscall
+        success: 'yes'
+        exit: '0'
+        a0: '0x608f4f823420'
+        a1: '0x608f4f8234e0'
+        a2: '0x608f4f8175d0'
+        a3: '0x8'
+        items: '2'
+        ppid: ref.ppid
+        pid: ref.pid
+        auid: 'ubuntu'
+        uid: ref.uid
+        gid: 'root'
+        euid: ref.uid
+        suid: ref.uid
+        fsuid: ref.uid
+        egid: 'crontab'
+        sgid: 'crontab'
+        fsgid: 'crontab'
+        tty: 'pts3'
+        ses: '7'
+        comm: ref.comm
+        exe: ref.exe
+        subj: 'unconfined'
+        key: 'rootcmd'
