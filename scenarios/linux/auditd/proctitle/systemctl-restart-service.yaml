@@ -1,0 +1,19 @@
+type: scenario
+description: |
+  systemctl is run to restart atd, the service that runs commands queued
+  with at. The Linux audit log, as ausearch -i prints it, records the
+  PROCTITLE record of the command line. The record shows the command, not
+  whether it succeeded.
+mitre: {}
+
+state:
+  serial: gen.int(min=1000, max=9999999)
+  proctitle: 'systemctl restart atd'
+
+steps:
+  - emit:
+      event_type: linux.auditd.interpreted@v1
+      fields:
+        type: PROCTITLE
+        serial: ref.serial
+        proctitle: ref.proctitle

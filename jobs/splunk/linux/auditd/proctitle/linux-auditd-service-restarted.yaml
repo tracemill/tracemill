@@ -1,0 +1,18 @@
+type: job
+name: Linux Auditd Service Restarted
+detection:
+  source: escu
+  name: "ESCU - Linux Auditd Service Restarted - Rule"
+  id: 8eb3e858-18d3-44a4-a514-52cfa39f154a
+description: |
+  Validates detection of systemctl run to restart a service, recorded as a
+  PROCTITLE record in the Linux audit log.
+mitre:
+  tactics: [execution, persistence, privilege-escalation]
+  techniques: [T1053.006]
+
+workloads:
+  - scenario: scenarios/linux/auditd/proctitle/systemctl-restart-service
+    expectation:
+      expected: alert
+      summary: "systemctl restart runs on atd"
