@@ -4,7 +4,9 @@ description: |
   Create) records a bash shell starting /sbin/swapoff with -a. The event
   records the command, not whether swap was turned off.
 tags: [eid1]
-mitre: {}
+mitre:
+  tactics: [initial-access]
+  techniques: [T1200]
 
 state:
   computer:            gen.hostname(class=linux)
