@@ -1,0 +1,18 @@
+type: job
+name: Linux Auditd Preload Hijack Library Calls
+detection:
+  source: escu
+  name: "ESCU - Linux Auditd Preload Hijack Library Calls - Rule"
+  id: 35c50572-a70b-452f-afa9-bebdf3c3ce36
+description: |
+  Validates detection of sudo run with LD_PRELOAD set to a local shared
+  object, recorded as an EXECVE record in the Linux audit log.
+mitre:
+  tactics: [persistence, privilege-escalation, defense-evasion]
+  techniques: [T1574.006]
+
+workloads:
+  - scenario: scenarios/linux/auditd/execve/sudo-ld-preload-run-program
+    expectation:
+      expected: alert
+      summary: "sudo runs a program with LD_PRELOAD set"
