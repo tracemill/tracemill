@@ -1,11 +1,11 @@
 type: event-type
 id: suricata.eve
 version: v1
-full_name: Suricata EVE JSON Event
+full_name: Suricata EVE JSON Flow Event
 
 timestamp: timestamp
 timestamp_format: "2006-01-02T15:04:05.000000-0700"
-correlation: [flow_id]
+correlation: [flow_id, event_type, timestamp, src_ip]
 
 splunk:
   sourcetype: "suricata"
@@ -22,13 +22,21 @@ splunk:
 # Nothing at search time is keyed on source.
 #
 # --- Records and flows ----------------------------------------------------------
-# `event_type` discriminates the record family (alert, http, fileinfo, flow,
-# dns, tls, anomaly, ...). Every record carries the flow's 5-tuple and its
-# `flow_id`, a 64-bit identifier Suricata assigns to the flow; all records of
-# one flow share it, which makes it the correlation key. Records of one HTTP
-# transaction also share `tx_id`. A record nests its family's fields under a
-# key named after the family (`http`, `fileinfo`, `flow`, `alert`); fileinfo
+# This event type covers the records Suricata writes for a flow; `event_type`
+# discriminates the family (alert, http, fileinfo, flow, dns, tls, anomaly,
+# ...). Sensor statistics records (event_type stats) carry no flow and are
+# not modeled. Every flow record carries the flow's 5-tuple and its
+# `flow_id`, a 64-bit identifier Suricata assigns to the flow and shares
+# across all of the flow's records. A record nests its family's fields under
+# a key named after the family (`http`, `fileinfo`, `flow`, `alert`); fileinfo
 # and alert records also carry the transaction's `http` object.
+#
+# --- Correlation ----------------------------------------------------------------
+# Records carry no per-record identifier, and the records of one flow share
+# `flow_id`. The key adds the record family, its time and its sender, which
+# separates the records of one flow: a request and the file record of its
+# response differ in `src_ip`, and records written at the same time differ
+# in `event_type`.
 schema:
   $schema: https://json-schema.org/draft/2020-12/schema
   type: object
