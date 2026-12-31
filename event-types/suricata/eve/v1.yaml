@@ -1,0 +1,90 @@
+type: event-type
+id: suricata.eve
+version: v1
+full_name: Suricata EVE JSON Event
+
+timestamp: timestamp
+timestamp_format: "2006-01-02T15:04:05.000000-0700"
+correlation: [flow_id]
+
+splunk:
+  sourcetype: "suricata"
+
+# One Suricata EVE JSON record per event, as Suricata writes it to eve.json:
+#   https://docs.suricata.io/en/latest/output/eve/eve-json-format.html
+#
+# --- Collector ----------------------------------------------------------------
+# eve.json is a file of one JSON object per line, read by a forwarder and
+# indexed as sourcetype=suricata with no wrapper and no added keys. Field
+# extraction (KV_MODE = json), the CIM aliases (src, dest, url, http_method,
+# status, ...) and the eventtypes and tags that place http records in the Web
+# data model are all keyed on the sourcetype, in the CCX Add-on for Suricata.
+# Nothing at search time is keyed on source.
+#
+# --- Records and flows ----------------------------------------------------------
+# `event_type` discriminates the record family (alert, http, fileinfo, flow,
+# dns, tls, anomaly, ...). Every record carries the flow's 5-tuple and its
+# `flow_id`, a 64-bit identifier Suricata assigns to the flow; all records of
+# one flow share it, which makes it the correlation key. Records of one HTTP
+# transaction also share `tx_id`. A record nests its family's fields under a
+# key named after the family (`http`, `fileinfo`, `flow`, `alert`); fileinfo
+# and alert records also carry the transaction's `http` object.
+schema:
+  $schema: https://json-schema.org/draft/2020-12/schema
+  type: object
+  required:
+    - timestamp
+    - flow_id
+    - event_type
+    - src_ip
+    - dest_ip
+    - proto
+  properties:
+    timestamp:
+      type: string
+      description: "Record time with microseconds and UTC offset (e.g. 2023-10-30T11:47:05.593664+0000)."
+    flow_id:
+      type: integer
+      description: "Suricata's identifier for the flow, shared by every record of it."
+    in_iface:
+      type: string
+      description: "Capture interface (e.g. ens5)."
+    event_type:
+      type: string
+      description: "Record family (alert, http, fileinfo, flow, dns, tls, anomaly, ...)."
+    src_ip:
+      type: string
+    src_port:
+      type: integer
+    dest_ip:
+      type: string
+    dest_port:
+      type: integer
+    proto:
+      type: string
+      description: "Transport protocol (e.g. TCP, UDP)."
+    pkt_src:
+      type: string
+      description: "Packet source (e.g. wire/pcap)."
+    tx_id:
+      type: integer
+      description: "Application-layer transaction index within the flow."
+    app_proto:
+      type: string
+      description: "Detected application protocol (e.g. http, tls)."
+    http:
+      type: object
+      description: "HTTP transaction: hostname, url, http_user_agent, xff, http_content_type, http_method, protocol, status, redirect, length, ..."
+    fileinfo:
+      type: object
+      description: "File seen in the transaction: filename, gaps, state, stored, size, tx_id, ..."
+    flow:
+      type: object
+      description: "Flow summary: packet and byte counts, start, end, age, state, reason, alerted."
+    tcp:
+      type: object
+      description: "TCP flags and state of the flow."
+    alert:
+      type: object
+      description: "Signature match: action, gid, signature_id, rev, signature, category, severity, metadata."
+  additionalProperties: true
