@@ -1,0 +1,245 @@
+type: scenario
+description: |
+  An attacker exploits the BIG-IP configuration utility authentication
+  bypass. Through a request path with a "..;" segment, it sends a PATCH to
+  the iControl REST endpoint /mgmt/tm/auth/user/<name>, which answers 200,
+  then logs in as that user with a POST to /mgmt/shared/authn/login.
+  Suricata records the flow as EVE JSON: an alert on the unencrypted Basic
+  authorization header of the PATCH, an http record and a fileinfo record
+  for each request, a fileinfo record for the login request body, and, once
+  the idle flow times out, the flow record, all sharing one flow_id.
+mitre:
+  tactics: [initial-access]
+  techniques: [T1190]
+
+state:
+  flow_id:      gen.int(min=100000000000000, max=2251799813685247)
+  in_iface:     "ens5"
+  client_ip:    gen.ipv4(cidr=203.0.113.0/24)
+  client_port:  gen.int(min=32768, max=60999)
+  server_ip:    gen.ipv4(cidr=192.0.2.0/24)
+  xff_ip:       gen.ipv4(cidr=198.51.100.0/24)
+  hostname:     "example.com"
+  new_user:     gen.regex(pattern="[A-Z0-9]{5}")
+  patch_url:    "/..;/mgmt/tm/auth/user/${ref.new_user}"
+  login_url:    "/..;/mgmt/shared/authn/login"
+  patch_user_agent: "Mozilla/5.0 (X11; Ubuntu; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/55.0.2919.83 Safari/537.36"
+  login_user_agent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_8_4) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/49.0.2656.18 Safari/537.36"
+
+steps:
+  - emit:
+      event_type: suricata.eve@v1
+      fields:
+        flow_id: ref.flow_id
+        in_iface: ref.in_iface
+        event_type: alert
+        src_ip: ref.client_ip
+        src_port: ref.client_port
+        dest_ip: ref.server_ip
+        dest_port: 80
+        proto: TCP
+        tx_id: 0
+        alert:
+          action: allowed
+          gid: 1
+          signature_id: 2006380
+          rev: 15
+          signature: "ET POLICY Outgoing Basic Auth Base64 HTTP Password detected unencrypted"
+          category: "Potential Corporate Privacy Violation"
+          severity: 1
+          metadata:
+            created_at: ["2010_07_30"]
+            former_category: ["POLICY"]
+            updated_at: ["2022_06_14"]
+        http:
+          hostname: ref.hostname
+          url: ref.patch_url
+          http_user_agent: ref.patch_user_agent
+          xff: ref.xff_ip
+          http_method: PATCH
+          protocol: HTTP/1.1
+          length: 0
+        app_proto: http
+        flow:
+          pkts_toserver: 4
+          pkts_toclient: 3
+          bytes_toserver: 740
+          bytes_toclient: 600
+          start: gen.timestamp(format="2006-01-02T15:04:05.000000-0700", offset=-37s)
+  - emit:
+      event_type: suricata.eve@v1
+      fields:
+        flow_id: ref.flow_id
+        in_iface: ref.in_iface
+        event_type: http
+        src_ip: ref.client_ip
+        src_port: ref.client_port
+        dest_ip: ref.server_ip
+        dest_port: 80
+        proto: TCP
+        tx_id: 0
+        http:
+          hostname: ref.hostname
+          url: ref.patch_url
+          http_user_agent: ref.patch_user_agent
+          xff: ref.xff_ip
+          http_content_type: text/html
+          http_method: PATCH
+          protocol: HTTP/1.1
+          status: 200
+          redirect: "https://${ref.hostname}${ref.patch_url}"
+          length: 162
+  - emit:
+      event_type: suricata.eve@v1
+      fields:
+        flow_id: ref.flow_id
+        in_iface: ref.in_iface
+        event_type: fileinfo
+        src_ip: ref.server_ip
+        src_port: 80
+        dest_ip: ref.client_ip
+        dest_port: ref.client_port
+        proto: TCP
+        http:
+          hostname: ref.hostname
+          url: ref.patch_url
+          http_user_agent: ref.patch_user_agent
+          xff: ref.xff_ip
+          http_content_type: text/html
+          http_method: PATCH
+          protocol: HTTP/1.1
+          status: 200
+          redirect: "https://${ref.hostname}${ref.patch_url}"
+          length: 162
+        app_proto: http
+        fileinfo:
+          filename: ref.patch_url
+          sid: []
+          gaps: false
+          state: CLOSED
+          stored: false
+          size: 162
+          tx_id: 0
+  - wait:
+      duration: 14s
+  - emit:
+      event_type: suricata.eve@v1
+      fields:
+        flow_id: ref.flow_id
+        in_iface: ref.in_iface
+        event_type: http
+        src_ip: ref.client_ip
+        src_port: ref.client_port
+        dest_ip: ref.server_ip
+        dest_port: 80
+        proto: TCP
+        tx_id: 1
+        http:
+          hostname: ref.hostname
+          url: ref.login_url
+          http_user_agent: ref.login_user_agent
+          xff: ref.xff_ip
+          http_content_type: text/html
+          http_method: POST
+          protocol: HTTP/1.1
+          status: 200
+          redirect: "https://${ref.hostname}${ref.login_url}"
+          length: 162
+  - emit:
+      event_type: suricata.eve@v1
+      fields:
+        flow_id: ref.flow_id
+        in_iface: ref.in_iface
+        event_type: fileinfo
+        src_ip: ref.server_ip
+        src_port: 80
+        dest_ip: ref.client_ip
+        dest_port: ref.client_port
+        proto: TCP
+        http:
+          hostname: ref.hostname
+          url: ref.login_url
+          http_user_agent: ref.login_user_agent
+          xff: ref.xff_ip
+          http_content_type: text/html
+          http_method: POST
+          protocol: HTTP/1.1
+          status: 200
+          redirect: "https://${ref.hostname}${ref.login_url}"
+          length: 162
+        app_proto: http
+        fileinfo:
+          filename: ref.login_url
+          sid: []
+          gaps: false
+          state: CLOSED
+          stored: false
+          size: 162
+          tx_id: 1
+  - wait:
+      duration: 59s
+  - emit:
+      event_type: suricata.eve@v1
+      fields:
+        flow_id: ref.flow_id
+        in_iface: ref.in_iface
+        event_type: fileinfo
+        src_ip: ref.client_ip
+        src_port: ref.client_port
+        dest_ip: ref.server_ip
+        dest_port: 80
+        proto: TCP
+        http:
+          hostname: ref.hostname
+          url: ref.login_url
+          http_user_agent: ref.login_user_agent
+          xff: ref.xff_ip
+          http_content_type: text/html
+          http_method: POST
+          protocol: HTTP/1.1
+          status: 200
+          redirect: "https://${ref.hostname}${ref.login_url}"
+          length: 162
+        app_proto: http
+        fileinfo:
+          filename: ref.login_url
+          sid: []
+          gaps: false
+          state: CLOSED
+          stored: false
+          size: 51
+          tx_id: 1
+  - wait:
+      duration: 298s
+  - emit:
+      event_type: suricata.eve@v1
+      fields:
+        flow_id: ref.flow_id
+        in_iface: ref.in_iface
+        event_type: flow
+        src_ip: ref.client_ip
+        src_port: ref.client_port
+        dest_ip: ref.server_ip
+        dest_port: 80
+        proto: TCP
+        app_proto: http
+        flow:
+          pkts_toserver: 10
+          pkts_toclient: 8
+          bytes_toserver: 1582
+          bytes_toclient: 1324
+          start: gen.timestamp(format="2006-01-02T15:04:05.000000-0700", offset=-408s)
+          end: gen.timestamp(format="2006-01-02T15:04:05.000000-0700", offset=-298s)
+          age: 110
+          state: closed
+          reason: timeout
+          alerted: true
+        tcp:
+          tcp_flags: "1b"
+          tcp_flags_ts: "1b"
+          tcp_flags_tc: "1b"
+          syn: true
+          fin: true
+          psh: true
+          ack: true
+          state: closed

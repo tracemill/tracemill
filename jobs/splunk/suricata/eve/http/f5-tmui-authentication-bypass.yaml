@@ -1,0 +1,22 @@
+type: job
+name: F5 TMUI Authentication Bypass
+detection:
+  source: escu
+  name: "ESCU - F5 TMUI Authentication Bypass - Rule"
+  id: 88bf127c-613e-4579-99e4-c4d4b02f3840
+description: |
+  Validates detection of the BIG-IP configuration utility authentication
+  bypass (CVE-2023-46747): a PATCH to the iControl REST endpoint
+  /mgmt/tm/auth/user/<name> through a "..;" request path, answered 200 and
+  followed by a login as that user, recorded as Suricata EVE JSON alert,
+  http, fileinfo and flow records of one flow.
+tags: [cve-2023-46747]
+mitre:
+  tactics: [initial-access]
+  techniques: [T1190]
+
+workloads:
+  - scenario: scenarios/suricata/eve/http/big-ip-auth-bypass-user-change
+    expectation:
+      expected: alert
+      summary: "PATCH /..;/mgmt/tm/auth/user/<name> answered 200"
