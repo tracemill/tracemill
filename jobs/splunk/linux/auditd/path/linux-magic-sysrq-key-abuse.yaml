@@ -1,0 +1,26 @@
+type: job
+name: Linux Magic SysRq Key Abuse
+detection:
+  source: escu
+  name: "ESCU - Linux Magic SysRq Key Abuse - Rule"
+  id: 22c03600-f84a-47fa-abaa-ffbe3e72c782
+description: |
+  Validates detection of access to the kernel SysRq setting, recorded as
+  CWD and PATH records of one audit event in the Linux audit log.
+mitre:
+  tactics: [execution, impact]
+  techniques: [T1059.004, T1529, T1489, T1499]
+
+state:
+  serial: gen.int(min=1000, max=9999999)
+
+workloads:
+  - scenario: scenarios/linux/auditd/path/sysrq-setting-opened
+    bindings:
+      serial: ref.serial
+    expectation:
+      expected: alert
+      summary: "a process opens /proc/sys/kernel/sysrq"
+      correlation:
+        audit_id: "${ref.serial}"
+        reconstructed_path: /proc/sys/kernel/sysrq
