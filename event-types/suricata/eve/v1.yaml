@@ -22,14 +22,10 @@ splunk:
 # Nothing at search time is keyed on source.
 #
 # --- Records and flows ----------------------------------------------------------
-# This event type covers the records Suricata writes for a flow; `event_type`
-# discriminates the family (alert, http, fileinfo, flow, dns, tls, anomaly,
-# ...). Sensor statistics records (event_type stats) carry no flow and are
-# not modeled. Every flow record carries the flow's 5-tuple and its
-# `flow_id`, a 64-bit identifier Suricata assigns to the flow and shares
-# across all of the flow's records. A record nests its family's fields under
-# a key named after the family (`http`, `fileinfo`, `flow`, `alert`); fileinfo
-# and alert records also carry the transaction's `http` object.
+# Covers the records Suricata writes for a flow, discriminated by
+# `event_type`. Sensor statistics records (event_type stats) carry no flow
+# and are not modeled. `flow_id` is the identifier Suricata assigns to a flow
+# and shares across all of its records.
 #
 # --- Correlation ----------------------------------------------------------------
 # Records carry no per-record identifier, and the records of one flow share

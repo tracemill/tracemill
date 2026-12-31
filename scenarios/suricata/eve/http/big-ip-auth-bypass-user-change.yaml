@@ -6,8 +6,8 @@ description: |
   then logs in as that user with a POST to /mgmt/shared/authn/login.
   Suricata records the flow as EVE JSON: an alert on the unencrypted Basic
   authorization header of the PATCH, an http record and a fileinfo record
-  for each request, a fileinfo record for the login request body, and the
-  closing flow record, all sharing one flow_id.
+  for each request, a fileinfo record for the login request body, and, once
+  the idle flow times out, the flow record, all sharing one flow_id.
 mitre:
   tactics: [initial-access]
   techniques: [T1190]
@@ -209,6 +209,8 @@ steps:
           stored: false
           size: 51
           tx_id: 1
+  - wait:
+      duration: 298s
   - emit:
       event_type: suricata.eve@v1
       fields:
@@ -226,8 +228,8 @@ steps:
           pkts_toclient: 8
           bytes_toserver: 1582
           bytes_toclient: 1324
-          start: gen.timestamp(format="2006-01-02T15:04:05.000000-0700", offset=-110s)
-          end: gen.timestamp(format="2006-01-02T15:04:05.000000-0700")
+          start: gen.timestamp(format="2006-01-02T15:04:05.000000-0700", offset=-408s)
+          end: gen.timestamp(format="2006-01-02T15:04:05.000000-0700", offset=-298s)
           age: 110
           state: closed
           reason: timeout
