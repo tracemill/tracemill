@@ -1,0 +1,61 @@
+type: scenario
+description: |
+  An unprivileged process calls unshare to create new user and network
+  namespaces, the first step of kernel exploits that gain capabilities
+  inside a namespace and then escalate on the host. The Linux audit log
+  records the call as a SYSCALL record with numeric IDs, as auditd writes
+  it to audit.log, with the enriched names appended: the syscall name
+  unshare and the flags in a0.
+mitre:
+  tactics: [privilege-escalation]
+  techniques: [T1068]
+
+state:
+  serial: gen.int(min=1000, max=9999999)
+  ppid: gen.int(min=1000, max=49999)
+  pid: gen.int(min=50000, max=99999)
+  flags: '50000000'
+
+steps:
+  - emit:
+      event_type: linux.auditd@v1
+      fields:
+        type: SYSCALL
+        serial: ref.serial
+        arch: 'c000003e'
+        syscall: '272'
+        success: 'yes'
+        exit: '0'
+        a0: ref.flags
+        a1: '0'
+        a2: '7e2788295a00'
+        a3: '7e27882e60c8'
+        items: '0'
+        ppid: ref.ppid
+        pid: ref.pid
+        auid: '1000'
+        uid: '1000'
+        gid: '1000'
+        euid: '1000'
+        suid: '1000'
+        fsuid: '1000'
+        egid: '1000'
+        sgid: '1000'
+        fsgid: '1000'
+        tty: 'pts0'
+        ses: '1'
+        comm: '"exp"'
+        exe: '"/home/ubuntu/Downloads/dirtyfrag-master/exp"'
+        subj: 'unconfined'
+        key: '"namespaces"'
+        ARCH: x86_64
+        SYSCALL: unshare
+        AUID: '"ubuntu"'
+        UID: '"ubuntu"'
+        GID: '"ubuntu"'
+        EUID: '"ubuntu"'
+        SUID: '"ubuntu"'
+        FSUID: '"ubuntu"'
+        EGID: '"ubuntu"'
+        SGID: '"ubuntu"'
+        FSGID: '"ubuntu"'
