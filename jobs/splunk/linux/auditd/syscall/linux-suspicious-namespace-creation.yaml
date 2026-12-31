@@ -1,0 +1,36 @@
+type: job
+name: Linux Suspicious Namespace Creation
+detection:
+  source: escu
+  name: "ESCU - Linux Suspicious Namespace Creation - Rule"
+  id: 039dbee4-39d8-4ad0-a43a-df4db3a41990
+description: |
+  Validates detection of a non-root process creating user and network
+  namespaces with unshare and a shell then starting as root under the same
+  parent process, recorded as a SYSCALL record in the Linux audit log and
+  a Sysmon for Linux EID 1 (Process Create) event.
+mitre:
+  tactics: [privilege-escalation]
+  techniques: [T1068]
+
+state:
+  ppid:      gen.int(min=10000, max=29999)
+  shell_pid: gen.int(min=60000, max=79999)
+  caller_pid: gen.int(min=80000, max=99999)
+
+workloads:
+  - scenario: scenarios/linux/auditd/syscall/unshare-user-namespace
+    bindings:
+      ppid: ref.ppid
+      pid:  ref.caller_pid
+  - scenario: scenarios/linux/sysmon/process-create/exploit-spawns-root-shell
+    bindings:
+      parent_process_id: ref.ppid
+      process_id:        ref.shell_pid
+    expectation:
+      expected: alert
+      summary: "a uid 1000 process calls unshare, then dash starts as root under the same parent"
+      correlation:
+        unshare_ppid: "${ref.ppid}"
+        unshare_pid: "${ref.caller_pid}"
+        root_pid: "${ref.shell_pid}"
