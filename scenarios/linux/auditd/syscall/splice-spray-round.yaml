@@ -1,0 +1,115 @@
+type: scenario
+description: |
+  An exploit binary run from a home directory makes one round of the
+  vmsplice and splice calls it repeats to groom the kernel page cache: one
+  vmsplice and two splice calls. The Linux audit log records each call as
+  a SYSCALL record with numeric IDs, as auditd writes it to audit.log.
+mitre:
+  tactics: [privilege-escalation, defense-evasion]
+  techniques: [T1548.001, T1068]
+
+state:
+  serial_prefix: gen.int(min=100, max=999999)
+  ppid: gen.int(min=1000, max=49999)
+  pid: gen.int(min=50000, max=99999)
+  auid: '1000'
+  uid: '1000'
+  ses: '2'
+  tty: 'pts2'
+  comm: '"exp"'
+  exe: '"/home/quiet/Documents/Infosec/dirtyFrag/dirtyfrag/exp"'
+
+steps:
+  - emit:
+      event_type: linux.auditd@v1
+      fields:
+        type: SYSCALL
+        serial: '${ref.serial_prefix}0'
+        arch: 'c000003e'
+        syscall: '278'
+        success: 'yes'
+        exit: '24'
+        a0: '8'
+        a1: '7fff1fba96b0'
+        a2: '1'
+        a3: '0'
+        items: '0'
+        ppid: ref.ppid
+        pid: ref.pid
+        auid: ref.auid
+        uid: ref.uid
+        gid: '1000'
+        euid: ref.uid
+        suid: ref.uid
+        fsuid: ref.uid
+        egid: '1000'
+        sgid: '1000'
+        fsgid: '1000'
+        tty: ref.tty
+        ses: ref.ses
+        comm: ref.comm
+        exe: ref.exe
+        subj: 'unconfined'
+        key: '"splice_user"'
+  - emit:
+      event_type: linux.auditd@v1
+      fields:
+        type: SYSCALL
+        serial: '${ref.serial_prefix}1'
+        arch: 'c000003e'
+        syscall: '275'
+        success: 'yes'
+        exit: '16'
+        a0: '6'
+        a1: '7fff1fba96a0'
+        a2: '8'
+        a3: '0'
+        items: '0'
+        ppid: ref.ppid
+        pid: ref.pid
+        auid: ref.auid
+        uid: ref.uid
+        gid: '1000'
+        euid: ref.uid
+        suid: ref.uid
+        fsuid: ref.uid
+        egid: '1000'
+        sgid: '1000'
+        fsgid: '1000'
+        tty: ref.tty
+        ses: ref.ses
+        comm: ref.comm
+        exe: ref.exe
+        subj: 'unconfined'
+        key: '"splice_user"'
+  - emit:
+      event_type: linux.auditd@v1
+      fields:
+        type: SYSCALL
+        serial: '${ref.serial_prefix}2'
+        arch: 'c000003e'
+        syscall: '275'
+        success: 'yes'
+        exit: '40'
+        a0: '7'
+        a1: '0'
+        a2: '5'
+        a3: '0'
+        items: '0'
+        ppid: ref.ppid
+        pid: ref.pid
+        auid: ref.auid
+        uid: ref.uid
+        gid: '1000'
+        euid: ref.uid
+        suid: ref.uid
+        fsuid: ref.uid
+        egid: '1000'
+        sgid: '1000'
+        fsgid: '1000'
+        tty: ref.tty
+        ses: ref.ses
+        comm: ref.comm
+        exe: ref.exe
+        subj: 'unconfined'
+        key: '"splice_user"'

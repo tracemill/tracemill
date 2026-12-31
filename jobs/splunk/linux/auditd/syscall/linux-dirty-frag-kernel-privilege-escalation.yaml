@@ -1,0 +1,54 @@
+type: job
+name: Linux Dirty Frag Kernel Privilege Escalation
+detection:
+  source: escu
+  name: "ESCU - Linux Dirty Frag Kernel Privilege Escalation - Rule"
+  id: 517e7bf8-d0aa-46ac-80e1-f9f498944b71
+description: |
+  Validates detection of a burst of splice calls from a binary in a home
+  directory followed within minutes by a setuid su exec in the same
+  session, recorded as SYSCALL records in the Linux audit log.
+mitre:
+  tactics: [privilege-escalation, defense-evasion]
+  techniques: [T1548.001, T1068]
+
+state:
+  auid: gen.int(min=1000, max=59999)
+  ses:  gen.int(min=3, max=99999)
+  serial_base: gen.int(min=100, max=99999)
+  ppid: gen.int(min=1000, max=49999)
+  pid:  gen.int(min=50000, max=74999)
+
+workloads:
+  - scenario: scenarios/linux/auditd/syscall/splice-spray-round
+    matrix:
+      round: [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57]
+    bindings:
+      serial_prefix: "${ref.serial_base}${ref.round}"
+      auid: ref.auid
+      uid:  ref.auid
+      ses:  ref.ses
+      ppid: ref.ppid
+      pid:  ref.pid
+  - scenario: scenarios/linux/auditd/syscall/su-setuid-exec
+    bindings:
+      serial: "${ref.serial_base}580"
+      auid:  ref.auid
+      uid:   ref.auid
+      ses:   ref.ses
+      ppid:  ref.ppid
+      pid:   gen.int(min=75000, max=99999)
+      a0:    "55a4ad55a59a"
+      a1:    "7fff1fba85a0"
+      a2:    "7fff1fba9908"
+      a3:    "18"
+      items: "1"
+      tty:   pts3
+      key:   '"process_creation"'
+    expectation:
+      expected: alert
+      summary: "48 vmsplice and 96 splice calls from a home-directory binary, then su in the same session"
+      correlation:
+        auid: "${ref.auid}"
+        ses: "${ref.ses}"
+        spray_pid: "${ref.pid}"
