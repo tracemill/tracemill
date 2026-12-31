@@ -1,0 +1,27 @@
+type: job
+name: Linux Auditd Preload Hijack Via Preload File
+detection:
+  source: escu
+  name: "ESCU - Linux Auditd Preload Hijack Via Preload File - Rule"
+  id: c1b7abca-55cb-4a39-bdfb-e28c1c12745f
+description: |
+  Validates detection of the /etc/ld.so.preload file being created,
+  recorded as CWD and PATH records of one audit event in the Linux audit
+  log.
+mitre:
+  tactics: [persistence, privilege-escalation, defense-evasion]
+  techniques: [T1574.006]
+
+state:
+  serial: gen.int(min=1000, max=9999999)
+
+workloads:
+  - scenario: scenarios/linux/auditd/path/ld-so-preload-created
+    bindings:
+      serial: ref.serial
+    expectation:
+      expected: alert
+      summary: "ld.so.preload is created in /etc"
+      correlation:
+        audit_id: "${ref.serial}"
+        reconstructed_path: /etc/ld.so.preload
