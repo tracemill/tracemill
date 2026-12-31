@@ -1,0 +1,54 @@
+type: job
+name: Linux Auditd Copy Fail Privilege Escalation
+detection:
+  source: escu
+  name: "ESCU - Linux Auditd Copy Fail Privilege Escalation - Rule"
+  id: dd16294f-44d2-40b4-a869-542c0b85113a
+description: |
+  Validates detection of one login user opening an AF_ALG socket, calling
+  splice and running the setuid su binary, recorded as SYSCALL records in
+  the Linux audit log.
+mitre:
+  tactics: [privilege-escalation]
+  techniques: [T1068]
+
+state:
+  auid: gen.int(min=1000, max=59999)
+  ses:  gen.int(min=3, max=99999)
+  serial_base: gen.int(min=100, max=999999)
+  ppid: gen.int(min=1000, max=49999)
+  pid:  gen.int(min=50000, max=74999)
+
+workloads:
+  - scenario: scenarios/linux/auditd/syscall/af-alg-socket-opened
+    bindings:
+      serial: "${ref.serial_base}0"
+      auid: ref.auid
+      uid:  ref.auid
+      ses:  ref.ses
+      ppid: ref.ppid
+      pid:  ref.pid
+  - scenario: scenarios/linux/auditd/syscall/splice-called
+    bindings:
+      serial: "${ref.serial_base}1"
+      auid: ref.auid
+      uid:  ref.auid
+      ses:  ref.ses
+      ppid: ref.ppid
+      pid:  ref.pid
+  - scenario: scenarios/linux/auditd/syscall/su-setuid-exec
+    bindings:
+      serial: "${ref.serial_base}2"
+      auid:  ref.auid
+      uid:   ref.auid
+      ses:   ref.ses
+      pid:   gen.int(min=75000, max=99999)
+      a0:    "5762bc039d58"
+      a1:    "5762b4b3f6d8"
+      a2:    "5762b4b3f6e8"
+      a3:    "8"
+      items: "1"
+      key:   '"process_creation"'
+    expectation:
+      expected: alert
+      summary: "one auid shows an AF_ALG socket, a splice call and a setuid su exec"
