@@ -1,0 +1,18 @@
+type: job
+name: Linux Auditd Auditd Daemon Abort
+detection:
+  source: escu
+  name: "ESCU - Linux Auditd Auditd Daemon Abort - Rule"
+  id: 76d6573f-c4ab-4fa1-8390-c036416d4add
+description: |
+  Validates detection of the audit daemon aborting, recorded as a
+  DAEMON_ABORT record in the Linux audit log.
+mitre:
+  tactics: [defense-impairment]
+  techniques: [T1685.004]
+
+workloads:
+  - scenario: scenarios/linux/auditd/daemon/auditd-daemon-aborted
+    expectation:
+      expected: alert
+      summary: "auditd logs DAEMON_ABORT for a failed set-pid"
