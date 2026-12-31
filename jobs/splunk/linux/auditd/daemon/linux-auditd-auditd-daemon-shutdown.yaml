@@ -1,0 +1,18 @@
+type: job
+name: Linux Auditd Auditd Daemon Shutdown
+detection:
+  source: escu
+  name: "ESCU - Linux Auditd Auditd Daemon Shutdown - Rule"
+  id: 6e2574b3-e24b-4321-ae3c-ba83a75bb714
+description: |
+  Validates detection of the audit daemon shutting down, recorded as a
+  DAEMON_END record in the Linux audit log.
+mitre:
+  tactics: [defense-impairment]
+  techniques: [T1685.004]
+
+workloads:
+  - scenario: scenarios/linux/auditd/daemon/auditd-daemon-terminated
+    expectation:
+      expected: alert
+      summary: "auditd logs DAEMON_END"
