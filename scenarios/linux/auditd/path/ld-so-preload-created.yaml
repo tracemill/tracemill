@@ -1,0 +1,57 @@
+type: scenario
+description: |
+  A process creates /etc/ld.so.preload, the file that lists shared
+  libraries the dynamic linker loads into every program, working from the
+  /etc directory. The Linux audit log, as ausearch -i prints it, records
+  the audit event's CWD record (/etc) and two PATH records: /etc as the
+  parent directory and ld.so.preload as the created name.
+mitre:
+  tactics: [persistence, privilege-escalation, defense-evasion]
+  techniques: [T1574.006]
+
+state:
+  serial: gen.int(min=1000, max=9999999)
+
+steps:
+  - emit:
+      event_type: linux.auditd.interpreted@v1
+      fields:
+        type: CWD
+        serial: ref.serial
+        cwd: /etc
+  - emit:
+      event_type: linux.auditd.interpreted.path@v1
+      fields:
+        serial: ref.serial
+        item: "0"
+        name: /etc
+        inode: "41"
+        dev: "103:01"
+        mode: "dir,755"
+        ouid: root
+        ogid: root
+        rdev: "00:00"
+        nametype: PARENT
+        cap_fp: none
+        cap_fi: none
+        cap_fe: "0"
+        cap_fver: "0"
+        cap_frootid: "0"
+  - emit:
+      event_type: linux.auditd.interpreted.path@v1
+      fields:
+        serial: ref.serial
+        item: "1"
+        name: ld.so.preload
+        inode: "72831"
+        dev: "103:01"
+        mode: "file,644"
+        ouid: root
+        ogid: root
+        rdev: "00:00"
+        nametype: CREATE
+        cap_fp: none
+        cap_fi: none
+        cap_fe: "0"
+        cap_fver: "0"
+        cap_frootid: "0"
