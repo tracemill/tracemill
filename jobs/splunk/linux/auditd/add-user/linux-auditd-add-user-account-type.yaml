@@ -1,0 +1,18 @@
+type: job
+name: Linux Auditd Add User Account Type
+detection:
+  source: escu
+  name: "ESCU - Linux Auditd Add User Account Type - Rule"
+  id: f8c325ea-506e-4105-8ccf-da1492e90115
+description: |
+  Validates detection of a local account being created, recorded as an
+  ADD_USER record in the Linux audit log.
+mitre:
+  tactics: [persistence]
+  techniques: [T1136.001]
+
+workloads:
+  - scenario: scenarios/linux/auditd/add-user/user-account-added
+    expectation:
+      expected: alert
+      summary: "useradd logs ADD_USER for a new account"
