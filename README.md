@@ -233,6 +233,7 @@ event-category level groups related events together:
 | `windows/sysmon` | `clipboard-change` | EID 24 |
 | `windows/sysmon` | `file-executable-detected` | EID 29 |
 | `windows/powershell` | `script-block` | 4104 |
+| `linux/auditd` | `add-user` | ADD_USER records |
 | `linux/auditd` | `daemon` | DAEMON_START, DAEMON_END and DAEMON_ABORT records |
 | `linux/auditd` | `execve` | EXECVE records |
 | `linux/auditd` | `path` | CWD and PATH records of one audit event |

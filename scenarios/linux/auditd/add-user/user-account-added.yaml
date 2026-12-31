@@ -1,0 +1,31 @@
+type: scenario
+description: |
+  useradd, run from a user's terminal session under sudo, creates a local
+  account. The Linux audit log records an ADD_USER record from useradd
+  for the new user ID, with the enriched UID, AUID and ID forms appended.
+mitre:
+  tactics: [persistence]
+  techniques: [T1136.001]
+
+state:
+  serial:   gen.int(min=1000, max=9999999)
+  pid:      gen.int(min=1000, max=99999)
+  hostname: gen.hostname(class=linux)
+  new_uid:  "1002"
+  exe:      /usr/sbin/useradd
+
+steps:
+  - emit:
+      event_type: linux.auditd@v1
+      fields:
+        type: ADD_USER
+        serial: ref.serial
+        pid: ref.pid
+        uid: "0"
+        auid: "1000"
+        ses: "1"
+        subj: unconfined
+        inner_msg: "'op=adding user id=${ref.new_uid} exe=\"${ref.exe}\" hostname=${ref.hostname} addr=? terminal=pts/1 res=success'"
+        UID: '"root"'
+        AUID: '"ubuntu"'
+        ID: '"unknown(${ref.new_uid})"'
