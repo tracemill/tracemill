@@ -1,0 +1,20 @@
+type: job
+name: Linux Auditd Sysmon Service Stop
+detection:
+  source: escu
+  name: "ESCU - Linux Auditd Sysmon Service Stop - Rule"
+  id: 20901256-633a-40de-8753-7b88811a460f
+description: |
+  Validates detection of systemd stopping the Sysmon for Linux service,
+  recorded as a SERVICE_STOP record in the Linux audit log.
+mitre:
+  tactics: [impact]
+  techniques: [T1489]
+
+workloads:
+  - scenario: scenarios/linux/auditd/service-stop/service-stopped
+    bindings:
+      unit: sysmon
+    expectation:
+      expected: alert
+      summary: "systemd stops the sysmon unit"
