@@ -1,0 +1,18 @@
+type: job
+name: Linux Auditd Auditd Daemon Start
+detection:
+  source: escu
+  name: "ESCU - Linux Auditd Auditd Daemon Start - Rule"
+  id: 6b0cb0ff-9a7e-4475-a687-43827fdb31d6
+description: |
+  Validates detection of the audit daemon starting, recorded as a
+  DAEMON_START record in the Linux audit log.
+mitre:
+  tactics: [defense-impairment]
+  techniques: [T1685.004]
+
+workloads:
+  - scenario: scenarios/linux/auditd/daemon/auditd-daemon-started
+    expectation:
+      expected: alert
+      summary: "auditd logs DAEMON_START"
