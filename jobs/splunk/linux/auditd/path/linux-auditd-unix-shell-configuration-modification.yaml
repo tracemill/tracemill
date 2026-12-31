@@ -1,0 +1,26 @@
+type: job
+name: Linux Auditd Unix Shell Configuration Modification
+detection:
+  source: escu
+  name: "ESCU - Linux Auditd Unix Shell Configuration Modification - Rule"
+  id: 66f737c6-3f7f-46ed-8e9b-cc0e5bf01f04
+description: |
+  Validates detection of access to the /etc/profile.d shell startup
+  directory, recorded as a PATH record in the Linux audit log.
+mitre:
+  tactics: [privilege-escalation, persistence]
+  techniques: [T1546.004]
+
+state:
+  serial: gen.int(min=1000, max=9999999)
+
+workloads:
+  - scenario: scenarios/linux/auditd/path/profile-d-accessed
+    bindings:
+      serial: ref.serial
+    expectation:
+      expected: alert
+      summary: "a process opens /etc/profile.d"
+      correlation:
+        audit_id: "${ref.serial}"
+        reconstructed_path: /etc/profile.d
